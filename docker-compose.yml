@@ -1,0 +1,93 @@
+services:
+  beat-eval:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    volumes:
+      - .:/taiko
+    working_dir: /taiko
+    command: >
+      python workspace/variable_bpm_eval.py
+      --backends librosa,aubio,madmom
+
+  genre-chunks:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.genre
+    volumes:
+      - .:/taiko
+    working_dir: /taiko
+    command: >
+      python workspace/build_genre_chunks.py --resume
+
+  genre-chunks-gpu:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.genre.gpu
+    gpus:
+      - count: all
+        capabilities: [gpu]
+    volumes:
+      - .:/taiko
+    working_dir: /taiko
+    environment:
+      TF_CPP_MIN_LOG_LEVEL: "2"
+      TF_FORCE_GPU_ALLOW_GROWTH: "true"
+    command: >
+      python workspace/build_genre_chunks.py --resume
+
+  train-gpu:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.train.gpu
+    gpus:
+      - count: all
+        capabilities: [gpu]
+    shm_size: "8gb"
+    volumes:
+      - .:/taiko
+    working_dir: /taiko
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      PYTHONUNBUFFERED: "1"
+    command: >
+      python workspace/train/train_v09.py
+      --device cuda
+      --epochs 1
+      --max-batches 2
+      --batch-size 2
+      --golden-every 1
+      --golden-limit 2
+
+  # Taiko SD inpaint LoRA (mel → chart). Kill: docker compose kill sd-inpaint-train
+  sd-inpaint-train:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.sd_inpaint.gpu
+    gpus:
+      - count: all
+        capabilities: [gpu]
+    volumes:
+      - .:/taiko
+    working_dir: /taiko
+    environment:
+      NVIDIA_VISIBLE_DEVICES: all
+      PYTHONUNBUFFERED: "1"
+      HF_HOME: /taiko/workspace/sd_inpaint/.cache/huggingface
+    command: >
+      python workspace/sd_inpaint/train_lora.py
+      --data-dir workspace/train/datasets/sd_strip_slices
+      --pretrained workspace/sd_inpaint/models/sd15-inpaint
+      --output-dir workspace/sd_inpaint/outputs/strip_run1
+      --width 1024
+      --height 128
+      --train-batch-size 4
+      --gradient-accumulation-steps 2
+      --max-train-steps 16000
+      --lr-warmup-steps 200
+      --learning-rate 1e-4
+      --rank 32
+      --save-every 1000
+      --loss-mode mixed
+      --outside-weight 1.0
+      --mixed-precision fp16

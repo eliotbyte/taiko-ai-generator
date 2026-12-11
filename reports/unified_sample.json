@@ -1,0 +1,1477 @@
+[
+  {
+    "schema_version": 1,
+    "id": "01 Pop/1・2・3 ～Koi ga Hajimaru～",
+    "tja_path": "dataset/ESE/01 Pop/1・2・3 ～Koi ga Hajimaru～/1 2 3 Koi ga Hajimaru.tja",
+    "audio_path": "dataset/ESE/01 Pop/1・2・3 ～Koi ga Hajimaru～/1 2 3 Koi ga Hajimaru.ogg",
+    "pack": "01 Pop",
+    "title": "1・2・3 ～Koi ga Hajimaru～",
+    "subtitle": "--Ikimono-gakari/Calpis Water",
+    "bpm": 159.0,
+    "offset": -1.714,
+    "demostart": 92.28,
+    "duration_sec": 121.685,
+    "has_bpmchange": false,
+    "difficulties": {
+      "Easy": {
+        "level": 3,
+        "note_count": 137,
+        "balloon": [
+          20
+        ],
+        "events_head": [
+          {
+            "time": -1.714,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.3049,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.3237,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 6.3992,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 7.3426,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 7.72,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 112.6256,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 113.003,
+            "type": "ROLL_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 115.4558,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 137
+      },
+      "Normal": {
+        "level": 4,
+        "note_count": 247,
+        "balloon": [],
+        "events_head": [
+          {
+            "time": -1.714,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.3932,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.5502,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.9275,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.3049,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0596,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 112.6256,
+            "type": "KA",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 113.003,
+            "type": "ROLL_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 115.4558,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 247
+      },
+      "Hard": {
+        "level": 4,
+        "note_count": 357,
+        "balloon": [],
+        "events_head": [
+          {
+            "time": -1.714,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.9593,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.7706,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.5819,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.3932,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.5502,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 112.6256,
+            "type": "DON",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 113.003,
+            "type": "ROLL_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 115.4558,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 357
+      },
+      "Oni": {
+        "level": 6,
+        "note_count": 431,
+        "balloon": [],
+        "events_head": [
+          {
+            "time": -1.714,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.9593,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.7706,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.5819,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.3932,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.5502,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 112.8143,
+            "type": "KA",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 113.003,
+            "type": "ROLL_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 115.613,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 431
+      }
+    },
+    "cascade_overlap": {
+      "easy_in_normal": 0.8248,
+      "normal_in_hard": 0.9514,
+      "hard_in_oni": 0.944
+    },
+    "split": "train"
+  },
+  {
+    "schema_version": 1,
+    "id": "01 Pop/24karats TRIBE OF GOLD",
+    "tja_path": "dataset/ESE/01 Pop/24karats TRIBE OF GOLD/24karats TRIBE OF GOLD.tja",
+    "audio_path": "dataset/ESE/01 Pop/24karats TRIBE OF GOLD/24karats TRIBE OF GOLD.ogg",
+    "pack": "01 Pop",
+    "title": "24karats TRIBE OF GOLD",
+    "subtitle": "--EXILE TRIBE",
+    "bpm": 103.0,
+    "offset": -6.02,
+    "demostart": 17.7,
+    "duration_sec": 110.624,
+    "has_bpmchange": false,
+    "difficulties": {
+      "Easy": {
+        "level": 3,
+        "note_count": 101,
+        "balloon": [
+          8,
+          5,
+          5,
+          5,
+          5,
+          8
+        ],
+        "events_head": [
+          {
+            "time": -6.02,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -4.1753,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -3.6899,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -1.8452,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -1.3598,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": 0.4849,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 2.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 87.1839,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.8
+          },
+          {
+            "time": 90.679,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 2.0
+          },
+          {
+            "time": 91.8441,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 2.0
+          }
+        ],
+        "events_total": 101
+      },
+      "Normal": {
+        "level": 4,
+        "note_count": 153,
+        "balloon": [
+          14,
+          5,
+          5,
+          5,
+          5,
+          14
+        ],
+        "events_head": [
+          {
+            "time": -6.02,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -5.5831,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -5.1462,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -4.321,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -3.6899,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -3.253,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 87.1839,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.8
+          },
+          {
+            "time": 90.679,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 2.0
+          },
+          {
+            "time": 91.8441,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 2.0
+          }
+        ],
+        "events_total": 153
+      },
+      "Hard": {
+        "level": 4,
+        "note_count": 204,
+        "balloon": [
+          20,
+          20
+        ],
+        "events_head": [
+          {
+            "time": -6.02,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -5.5831,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -5.1462,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -4.7093,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -4.2724,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -3.9812,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 87.1839,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.8
+          },
+          {
+            "time": 90.679,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 2.0
+          },
+          {
+            "time": 91.8441,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 2.0
+          }
+        ],
+        "events_total": 204
+      },
+      "Oni": {
+        "level": 7,
+        "note_count": 309,
+        "balloon": [],
+        "events_head": [
+          {
+            "time": -6.02,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -5.7287,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -5.5831,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -5.2918,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -5.1462,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 2.0
+          },
+          {
+            "time": -4.855,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 2.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 91.213,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 2.0
+          },
+          {
+            "time": 91.5528,
+            "type": "KA_BIG",
+            "gogo": true,
+            "scroll": 2.0
+          },
+          {
+            "time": 91.8441,
+            "type": "DON_BIG",
+            "gogo": false,
+            "scroll": 2.0
+          }
+        ],
+        "events_total": 309
+      }
+    },
+    "cascade_overlap": {
+      "easy_in_normal": 0.9703,
+      "normal_in_hard": 0.9477,
+      "hard_in_oni": 0.9265
+    },
+    "split": "train"
+  },
+  {
+    "schema_version": 1,
+    "id": "01 Pop/360°",
+    "tja_path": "dataset/ESE/01 Pop/360°/360.tja",
+    "audio_path": "dataset/ESE/01 Pop/360°/360.ogg",
+    "pack": "01 Pop",
+    "title": "360°",
+    "subtitle": "--NAOKI-T/Doraemon： Nobita’s Space Heroes",
+    "bpm": 158.0,
+    "offset": -1.723,
+    "demostart": 13.864,
+    "duration_sec": 110.914,
+    "has_bpmchange": false,
+    "difficulties": {
+      "Easy": {
+        "level": 2,
+        "note_count": 109,
+        "balloon": [
+          5,
+          6,
+          6,
+          6
+        ],
+        "events_head": [
+          {
+            "time": -1.723,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.6154,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.315,
+            "type": "ROLL_BIG_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.4226,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.3529,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 5.8719,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 102.3276,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 102.8973,
+            "type": "ROLL_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.3846,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 109
+      },
+      "Normal": {
+        "level": 3,
+        "note_count": 153,
+        "balloon": [
+          6,
+          8,
+          10,
+          8,
+          8
+        ],
+        "events_head": [
+          {
+            "time": -1.723,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.6154,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.315,
+            "type": "ROLL_BIG_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.4226,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.3529,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.7327,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 103.4669,
+            "type": "KA_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 103.8466,
+            "type": "KA_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.2264,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 153
+      },
+      "Hard": {
+        "level": 5,
+        "note_count": 318,
+        "balloon": [
+          12,
+          12,
+          12,
+          12,
+          11,
+          17,
+          12,
+          11
+        ],
+        "events_head": [
+          {
+            "time": -1.723,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.6154,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.3939,
+            "type": "BALLOON_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.9352,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.315,
+            "type": "ROLL_BIG_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.4226,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 103.8466,
+            "type": "KA_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.2264,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.4162,
+            "type": "KA_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 318
+      },
+      "Oni": {
+        "level": 7,
+        "note_count": 419,
+        "balloon": [
+          14,
+          14,
+          14,
+          14,
+          13,
+          19,
+          14,
+          13
+        ],
+        "events_head": [
+          {
+            "time": -1.723,
+            "type": "ROLL_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.6154,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": -0.3939,
+            "type": "BALLOON_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.9352,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.315,
+            "type": "ROLL_BIG_START",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.4226,
+            "type": "ROLL_END",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 103.8466,
+            "type": "KA_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.2264,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.4162,
+            "type": "KA_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 419
+      }
+    },
+    "cascade_overlap": {
+      "easy_in_normal": 0.9358,
+      "normal_in_hard": 0.9216,
+      "hard_in_oni": 0.9937
+    },
+    "split": "train"
+  },
+  {
+    "schema_version": 1,
+    "id": "01 Pop/365 Nichi no Kamihikouki",
+    "tja_path": "dataset/ESE/01 Pop/365 Nichi no Kamihikouki/365 Nichi no Kamihikouki.tja",
+    "audio_path": "dataset/ESE/01 Pop/365 Nichi no Kamihikouki/365 Nichi no Kamihikouki.ogg",
+    "pack": "01 Pop",
+    "title": "365 Nichi no Kamihikouki",
+    "subtitle": "--AKB48",
+    "bpm": 106.0,
+    "offset": -2.468,
+    "demostart": 66.984,
+    "duration_sec": 111.374,
+    "has_bpmchange": false,
+    "difficulties": {
+      "Easy": {
+        "level": 3,
+        "note_count": 118,
+        "balloon": [
+          14,
+          4,
+          6
+        ],
+        "events_head": [
+          {
+            "time": -0.2038,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.9282,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0603,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.1924,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.7584,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.3245,
+            "type": "BALLOON_START",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 101.6829,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 102.9565,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 103.3811,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 118
+      },
+      "Normal": {
+        "level": 3,
+        "note_count": 152,
+        "balloon": [
+          20,
+          7,
+          10
+        ],
+        "events_head": [
+          {
+            "time": -0.2038,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.3622,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.9282,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0603,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.6263,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.1924,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 101.6829,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 102.9565,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 103.3811,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 152
+      },
+      "Hard": {
+        "level": 4,
+        "note_count": 233,
+        "balloon": [
+          28,
+          8,
+          8,
+          15
+        ],
+        "events_head": [
+          {
+            "time": -0.2038,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.3622,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.9282,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.2112,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.4943,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0603,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 101.6829,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 102.9565,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 103.3811,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 233
+      },
+      "Oni": {
+        "level": 5,
+        "note_count": 271,
+        "balloon": [
+          33,
+          9,
+          9,
+          17
+        ],
+        "events_head": [
+          {
+            "time": -0.2038,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.3622,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.9282,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.2112,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 1.4943,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0603,
+            "type": "DON",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 101.3999,
+            "type": "KA",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 101.6829,
+            "type": "BALLOON_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 103.3811,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 271
+      }
+    },
+    "cascade_overlap": {
+      "easy_in_normal": 1.0,
+      "normal_in_hard": 0.9342,
+      "hard_in_oni": 0.9914
+    },
+    "split": "train"
+  },
+  {
+    "schema_version": 1,
+    "id": "01 Pop/365 Nichi no Love Story",
+    "tja_path": "dataset/ESE/01 Pop/365 Nichi no Love Story/365 Nichi no Love Story..tja",
+    "audio_path": "dataset/ESE/01 Pop/365 Nichi no Love Story/365 Nichi no Love Story..ogg",
+    "pack": "01 Pop",
+    "title": "365 Nichi no Love Story.",
+    "subtitle": "--Sonar Pocket & GRP/Onegai! Ranking",
+    "bpm": 125.28,
+    "offset": -2.278,
+    "demostart": 17.278,
+    "duration_sec": 118.363,
+    "has_bpmchange": true,
+    "difficulties": {
+      "Easy": {
+        "level": 3,
+        "note_count": 127,
+        "balloon": [
+          6,
+          4,
+          6
+        ],
+        "events_head": [
+          {
+            "time": -1.7991,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.1239,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0628,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.0235,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.9908,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.9646,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 103.1865,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.1542,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 106.0897,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 127
+      },
+      "Normal": {
+        "level": 3,
+        "note_count": 161,
+        "balloon": [
+          11,
+          8,
+          11,
+          11
+        ],
+        "events_head": [
+          {
+            "time": -1.7991,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.1239,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0628,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.0235,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.9908,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.9646,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 103.1865,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.1542,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 106.0897,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 161
+      },
+      "Hard": {
+        "level": 3,
+        "note_count": 243,
+        "balloon": [
+          13,
+          10,
+          13,
+          13
+        ],
+        "events_head": [
+          {
+            "time": -1.7991,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.1239,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0628,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.0235,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.9908,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.9646,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 103.9123,
+            "type": "DON_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 104.1542,
+            "type": "BALLOON_BIG_START",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 106.0897,
+            "type": "ROLL_END",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 243
+      },
+      "Oni": {
+        "level": 6,
+        "note_count": 361,
+        "balloon": [
+          14,
+          10,
+          13,
+          14
+        ],
+        "events_head": [
+          {
+            "time": -1.7991,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 0.1239,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 2.0628,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.0235,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 3.9908,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          },
+          {
+            "time": 4.9646,
+            "type": "KA",
+            "gogo": false,
+            "scroll": 1.0
+          }
+        ],
+        "events_tail": [
+          {
+            "time": 107.1784,
+            "type": "DON",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 107.2994,
+            "type": "DON",
+            "gogo": true,
+            "scroll": 1.0
+          },
+          {
+            "time": 107.5413,
+            "type": "KA_BIG",
+            "gogo": true,
+            "scroll": 1.0
+          }
+        ],
+        "events_total": 361
+      }
+    },
+    "cascade_overlap": {
+      "easy_in_normal": 0.9921,
+      "normal_in_hard": 0.9627,
+      "hard_in_oni": 0.9424
+    },
+    "split": "train"
+  }
+]

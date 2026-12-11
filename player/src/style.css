@@ -1,0 +1,280 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+  background: #0f0f14;
+  color: #eee;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding: 12px 16px;
+  background: #181820;
+  border-bottom: 1px solid #333;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.controls label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+
+.controls select {
+  min-width: 160px;
+  padding: 4px 8px;
+}
+
+.controls button {
+  padding: 6px 12px;
+  cursor: pointer;
+  border: 1px solid #555;
+  background: #2a2a35;
+  color: #fff;
+  border-radius: 4px;
+}
+
+.controls button:hover {
+  background: #3a3a48;
+}
+
+.chk {
+  user-select: none;
+}
+
+main {
+  padding: 12px 16px 24px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.lane-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin: 8px 0 4px;
+  opacity: 0.8;
+}
+
+.lane-label.gt {
+  color: #6eb5ff;
+}
+
+.lane-label.pred {
+  color: #ff8a8a;
+}
+
+canvas#canvas-gt,
+canvas#canvas-pred {
+  width: 100%;
+  height: 140px;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid #333;
+}
+
+canvas {
+  display: block;
+  border-radius: 8px;
+  border: 1px solid #333;
+}
+
+.hud {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  font-size: 0.9rem;
+  color: #aaa;
+}
+
+#time-display {
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.lane-label.sd {
+  color: #c9a0ff;
+  margin-top: 0;
+}
+
+.lane-label.sd.chart {
+  color: #f0c060;
+}
+
+.lane-label.sd.mask {
+  color: #8ec8ff;
+}
+
+.lane-label.sd.pred {
+  color: #e090ff;
+}
+
+.sd-col-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 1.5rem;
+  margin-bottom: 4px;
+  overflow: hidden;
+}
+
+.sd-col-head .lane-label {
+  margin: 0;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.5rem;
+}
+
+select.sd-pred-ckpt {
+  flex: 0 0 auto;
+  width: 5.5rem;
+  height: 1.35rem;
+  padding: 0 2px;
+  font-size: 0.7rem;
+  line-height: 1.35rem;
+  color: #eee;
+  background: #1a1520;
+  border: 1px solid #554;
+  border-radius: 4px;
+}
+
+.lane-label.sd.caption {
+  color: #9dcea0;
+  margin-top: 12px;
+}
+
+.sd-caption-block {
+  margin-top: 8px;
+}
+
+textarea.sd-caption {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 6px;
+  padding: 10px 12px;
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: #d8e0d8;
+  background: #141814;
+  border: 1px solid #333;
+  border-radius: 8px;
+  resize: vertical;
+  min-height: 3.5rem;
+}
+
+.sd-scroll {
+  width: 100%;
+  margin-top: 16px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.sd-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  /* grow to longest canvas so one scrollbar moves all strips together */
+  width: max-content;
+  min-width: 100%;
+}
+
+.sd-col.hidden {
+  display: none;
+}
+
+.sd-col {
+  min-width: 0;
+  overflow: visible;
+}
+
+.sd-col-head {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: max-content;
+  max-width: 100vw;
+  background: #1a1a1a;
+  padding: 2px 0 4px;
+}
+
+canvas.sd-preview {
+  height: 96px !important;
+  width: auto !important;
+  max-width: none !important;
+  aspect-ratio: unset !important;
+  cursor: zoom-in;
+  background: #111;
+  display: block;
+}
+
+.sd-lightbox {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(0, 0, 0, 0.88);
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.sd-lightbox.open {
+  display: flex;
+}
+
+.sd-lightbox-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+  justify-content: center;
+  max-width: 100%;
+  width: min(96vw, 1400px);
+}
+
+.sd-lightbox canvas {
+  width: 100%;
+  height: auto;
+  max-height: 28vh;
+  object-fit: contain;
+  border: 1px solid #555;
+  border-radius: 4px;
+  background: #000;
+}
+
+.sd-lightbox-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  font-size: 2rem;
+  line-height: 1;
+  border: none;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+}

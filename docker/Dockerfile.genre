@@ -1,0 +1,16 @@
+FROM python:3.10-bookworm
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libsndfile1 \
+    ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /taiko
+
+COPY docker/requirements-genre.txt /tmp/requirements-genre.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-genre.txt
+
+ENV PYTHONUNBUFFERED=1
+ENV TF_CPP_MIN_LOG_LEVEL=2
+
+CMD ["python", "workspace/build_genre_chunks.py", "--resume"]

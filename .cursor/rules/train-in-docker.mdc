@@ -1,0 +1,32 @@
+---
+description: Train / long GPU jobs only via Docker train-gpu — never host python
+alwaysApply: true
+---
+
+# Training runs in Docker only
+
+## Hard rules
+
+1. **Never** run training, golden chart generation, MERT warm, or other long ML jobs with host `python.exe` on Windows.
+2. Use `docker compose run --rm train-gpu ...` (service in `docker-compose.yml`, image `docker/Dockerfile.train.gpu`).
+3. Log to a file under `workspace/train/outputs/...` via compose redirect or script args that write inside the mounted `/taiko` volume.
+4. Kill stuck jobs with `docker compose kill train-gpu` (or `docker kill <container>`), not by leaving host processes.
+5. Do **not** leave background `while True` pollers, `--device cpu` generate scripts, or detached host python. If something must run long: Docker + `--rm`, or document PID/container id and how to kill it.
+
+## Canonical commands
+
+```bash
+docker compose build train-gpu
+docker compose run --rm train-gpu python workspace/train/v10/train.py --run-name <name> --device cuda ...
+docker compose kill train-gpu
+```
+
+Smoke GPU:
+
+```bash
+docker compose run --rm train-gpu python -c "import torch; print(torch.cuda.get_device_name(0))"
+```
+
+## Why
+
+Host Python jobs on Windows get orphaned (Cursor shells, Tee-Object), eat CPU for days, and ignore GPU isolation. Docker containers are killable and match the project's documented workflow (`docker/README.md`).

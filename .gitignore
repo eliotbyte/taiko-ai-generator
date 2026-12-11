@@ -1,0 +1,23 @@
+# data (read-only, own repo)
+dataset/
+
+# generated / heavy
+workspace/cache/
+workspace/train/outputs/
+workspace/train/datasets/
+workspace/sd_inpaint/models/
+workspace/sd_inpaint/outputs/
+workspace/sd_inpaint/.cache/
+workspace/models/
+workspace/data/*.jsonl
+*.pt
+*.pth
+*.pb
+*.safetensors
+*.npz
+
+# tooling
+__pycache__/
+.pytest_cache/
+player/node_modules/
+player/dist/

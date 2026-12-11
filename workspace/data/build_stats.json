@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "total_tja": 3048,
+  "included": 2737,
+  "skipped": 311,
+  "skip_reasons": {
+    "missing_difficulty": 190,
+    "empty_difficulty": 1,
+    "excluded_pack": 120
+  },
+  "train_count": 2486,
+  "val_count": 251,
+  "events_by_difficulty": {
+    "Easy": 398606,
+    "Normal": 581273,
+    "Hard": 954924,
+    "Oni": 1431386
+  },
+  "excluded_packs": [
+    "08 Live Festival Mode",
+    "10 Taiko Towers",
+    "11 Dan Dojo"
+  ]
+}

@@ -1,0 +1,1310 @@
+{
+  "totals": {
+    "tja_files": 3048,
+    "chart_blocks": 11972,
+    "charts_with_audio_duration": 11972,
+    "missing_audio_for_wave": 0
+  },
+  "difficulty_distribution": {
+    "Hard": 2882,
+    "Oni": 2834,
+    "Easy": 2823,
+    "Normal": 2813,
+    "Edit": 386,
+    "Dan": 100,
+    "1": 53,
+    "0": 53,
+    "Tower": 20,
+    "2": 7,
+    "3": 1
+  },
+  "standard_course_stats": {
+    "Easy": {
+      "chart_count": 2823,
+      "note_count": {
+        "count": 2823,
+        "min": 1,
+        "max": 2356,
+        "mean": 199.7768,
+        "median": 156,
+        "p10": 83.0,
+        "p90": 339.8,
+        "p95": 463.9,
+        "p99": 939.24
+      },
+      "measure_count": {
+        "count": 2823,
+        "min": 9,
+        "max": 334,
+        "mean": 73.406,
+        "median": 68,
+        "p10": 43.0,
+        "p90": 108.0,
+        "p95": 123.0,
+        "p99": 166.0
+      },
+      "notes_per_sec": {
+        "count": 2823,
+        "min": 0.0107,
+        "max": 20.7822,
+        "mean": 1.693,
+        "median": 1.3546,
+        "p10": 0.8781,
+        "p90": 2.679,
+        "p95": 3.938,
+        "p99": 7.0289
+      },
+      "level": {
+        "count": 2823,
+        "min": 1,
+        "max": 6,
+        "mean": 3.1817,
+        "median": 3,
+        "p10": 2.0,
+        "p90": 5.0,
+        "p95": 5.0,
+        "p99": 5.0
+      }
+    },
+    "Normal": {
+      "chart_count": 2813,
+      "note_count": {
+        "count": 2813,
+        "min": 0,
+        "max": 2514,
+        "mean": 268.3221,
+        "median": 221,
+        "p10": 122.0,
+        "p90": 444.8,
+        "p95": 554.2,
+        "p99": 1003.16
+      },
+      "measure_count": {
+        "count": 2813,
+        "min": 0,
+        "max": 334,
+        "mean": 74.2023,
+        "median": 69,
+        "p10": 44.0,
+        "p90": 108.0,
+        "p95": 123.0,
+        "p99": 166.0
+      },
+      "notes_per_sec": {
+        "count": 2812,
+        "min": 0.0107,
+        "max": 21.117,
+        "mean": 2.2683,
+        "median": 1.9293,
+        "p10": 1.2545,
+        "p90": 3.4288,
+        "p95": 4.6288,
+        "p99": 7.8504
+      },
+      "level": {
+        "count": 2813,
+        "min": 1,
+        "max": 7,
+        "mean": 4.3224,
+        "median": 4,
+        "p10": 2.0,
+        "p90": 6.0,
+        "p95": 7.0,
+        "p99": 7.0
+      }
+    },
+    "Hard": {
+      "chart_count": 2882,
+      "note_count": {
+        "count": 2882,
+        "min": 1,
+        "max": 2677,
+        "mean": 419.0239,
+        "median": 360.0,
+        "p10": 209.0,
+        "p90": 677.9,
+        "p95": 847.9,
+        "p99": 1371.14
+      },
+      "measure_count": {
+        "count": 2882,
+        "min": 9,
+        "max": 334,
+        "mean": 76.4108,
+        "median": 70.0,
+        "p10": 44.0,
+        "p90": 113.0,
+        "p95": 136.95,
+        "p99": 203.0
+      },
+      "notes_per_sec": {
+        "count": 2882,
+        "min": 0.0107,
+        "max": 27.2631,
+        "mean": 3.5755,
+        "median": 3.171,
+        "p10": 2.1399,
+        "p90": 5.2987,
+        "p95": 7.0728,
+        "p99": 10.4825
+      },
+      "level": {
+        "count": 2882,
+        "min": 1,
+        "max": 8,
+        "mean": 5.3921,
+        "median": 5.0,
+        "p10": 3.0,
+        "p90": 7.0,
+        "p95": 8.0,
+        "p99": 8.0
+      }
+    },
+    "Oni": {
+      "chart_count": 2834,
+      "note_count": {
+        "count": 2834,
+        "min": 1,
+        "max": 3665,
+        "mean": 618.8155,
+        "median": 533.0,
+        "p10": 309.0,
+        "p90": 989.4,
+        "p95": 1214.7,
+        "p99": 1988.05
+      },
+      "measure_count": {
+        "count": 2834,
+        "min": 9,
+        "max": 494,
+        "mean": 78.3539,
+        "median": 70.0,
+        "p10": 45.0,
+        "p90": 116.7,
+        "p95": 143.0,
+        "p99": 238.01
+      },
+      "notes_per_sec": {
+        "count": 2834,
+        "min": 0.0107,
+        "max": 30.1448,
+        "mean": 5.2566,
+        "median": 4.7088,
+        "p10": 3.1192,
+        "p90": 7.7492,
+        "p95": 9.5197,
+        "p99": 15.3864
+      },
+      "level": {
+        "count": 2834,
+        "min": 1,
+        "max": 10,
+        "mean": 7.2509,
+        "median": 7.0,
+        "p10": 5.0,
+        "p90": 9.0,
+        "p95": 10.0,
+        "p99": 10.0
+      }
+    },
+    "Edit": {
+      "chart_count": 386,
+      "note_count": {
+        "count": 386,
+        "min": 36,
+        "max": 3236,
+        "mean": 907.8005,
+        "median": 839.5,
+        "p10": 494.0,
+        "p90": 1360.5,
+        "p95": 1575.75,
+        "p99": 2518.45
+      },
+      "measure_count": {
+        "count": 386,
+        "min": 26,
+        "max": 462,
+        "mean": 94.4378,
+        "median": 85.0,
+        "p10": 53.0,
+        "p90": 143.0,
+        "p95": 174.0,
+        "p99": 273.35
+      },
+      "notes_per_sec": {
+        "count": 386,
+        "min": 0.4819,
+        "max": 23.5176,
+        "mean": 7.2883,
+        "median": 6.7932,
+        "p10": 4.6801,
+        "p90": 10.3819,
+        "p95": 11.7495,
+        "p99": 19.8388
+      },
+      "level": {
+        "count": 386,
+        "min": 1,
+        "max": 10,
+        "mean": 9.0415,
+        "median": 9.0,
+        "p10": 8.0,
+        "p90": 10.0,
+        "p95": 10.0,
+        "p99": 10.0
+      }
+    },
+    "Dan": {
+      "chart_count": 100,
+      "note_count": {
+        "count": 100,
+        "min": 284,
+        "max": 3910,
+        "mean": 2065.62,
+        "median": 2022.5,
+        "p10": 1037.3,
+        "p90": 3121.2,
+        "p95": 3403.25,
+        "p99": 3777.34
+      },
+      "measure_count": {
+        "count": 100,
+        "min": 47,
+        "max": 470,
+        "mean": 254.05,
+        "median": 253.5,
+        "p10": 147.0,
+        "p90": 351.0,
+        "p95": 380.3,
+        "p99": 431.39
+      },
+      "notes_per_sec": {
+        "count": 100,
+        "min": 2.0288,
+        "max": 29.5509,
+        "mean": 16.0002,
+        "median": 15.4651,
+        "p10": 8.5524,
+        "p90": 23.6605,
+        "p95": 25.9198,
+        "p99": 29.3107
+      },
+      "level": {
+        "count": 100,
+        "min": 3,
+        "max": 10,
+        "mean": 7.86,
+        "median": 8.0,
+        "p10": 6.0,
+        "p90": 10.0,
+        "p95": 10.0,
+        "p99": 10.0
+      }
+    },
+    "Tower": {
+      "chart_count": 20,
+      "note_count": {
+        "count": 20,
+        "min": 116,
+        "max": 1136,
+        "mean": 474.15,
+        "median": 329.5,
+        "p10": 167.2,
+        "p90": 1075.6,
+        "p95": 1092.3,
+        "p99": 1127.26
+      },
+      "measure_count": {
+        "count": 20,
+        "min": 21,
+        "max": 216,
+        "mean": 63.8,
+        "median": 41.5,
+        "p10": 33.0,
+        "p90": 89.4,
+        "p95": 184.65,
+        "p99": 209.73
+      },
+      "notes_per_sec": {
+        "count": 20,
+        "min": 1.4936,
+        "max": 10.5434,
+        "mean": 4.5403,
+        "median": 3.7514,
+        "p10": 1.8844,
+        "p90": 8.3489,
+        "p95": 8.8684,
+        "p99": 10.2084
+      },
+      "level": {
+        "count": 20,
+        "min": 1,
+        "max": 10,
+        "mean": 5.5,
+        "median": 5.5,
+        "p10": 1.9,
+        "p90": 9.1,
+        "p95": 10.0,
+        "p99": 10.0
+      }
+    }
+  },
+  "multi_difficulty": {
+    "files_with_full_easy_normal_hard_oni": 2738,
+    "pct_files_full_quad": 89.83,
+    "measure_width_match_rate": {
+      "count": 2737,
+      "min": 0.0,
+      "max": 1.0,
+      "mean": 0.2302,
+      "median": 0.1327,
+      "p10": 0.0269,
+      "p90": 0.85,
+      "p95": 1.0,
+      "p99": 1.0
+    },
+    "easy_position_overlap_in_normal": {
+      "count": 2737,
+      "min": 0.2483,
+      "max": 1.0,
+      "mean": 0.8551,
+      "median": 0.8716,
+      "p10": 0.7251,
+      "p90": 0.9708,
+      "p95": 0.989,
+      "p99": 1.0
+    },
+    "normal_position_overlap_in_hard": {
+      "count": 2737,
+      "min": 0.1029,
+      "max": 1.0,
+      "mean": 0.7913,
+      "median": 0.8046,
+      "p10": 0.6516,
+      "p90": 0.927,
+      "p95": 0.9529,
+      "p99": 0.9932
+    },
+    "note_count_ratio_normal_per_easy": {
+      "count": 2738,
+      "min": 0.0,
+      "max": 4.3333,
+      "mean": 1.402,
+      "median": 1.38,
+      "p10": 1.1575,
+      "p90": 1.664,
+      "p95": 1.7672,
+      "p99": 2.0576
+    },
+    "note_count_ratio_hard_per_normal": {
+      "count": 2737,
+      "min": 0.2243,
+      "max": 7.1811,
+      "mean": 1.6829,
+      "median": 1.5792,
+      "p10": 1.2806,
+      "p90": 2.0075,
+      "p95": 2.2393,
+      "p99": 4.8563
+    },
+    "note_count_ratio_oni_per_hard": {
+      "count": 2738,
+      "min": 0.2991,
+      "max": 6.352,
+      "mean": 1.5397,
+      "median": 1.4548,
+      "p10": 1.1778,
+      "p90": 1.8879,
+      "p95": 2.1629,
+      "p99": 4.341
+    }
+  },
+  "bpm": {
+    "count": 3048,
+    "min": 52.86,
+    "max": 376.0,
+    "mean": 152.6726,
+    "median": 150.0,
+    "p10": 103.7572,
+    "p90": 200.0,
+    "p95": 220.0,
+    "p99": 278.355
+  },
+  "bpm_variable_files": 1073,
+  "song_duration_sec": {
+    "count": 11972,
+    "min": 18.97,
+    "max": 327.408,
+    "mean": 115.5536,
+    "median": 117.903,
+    "p10": 88.094,
+    "p90": 144.929,
+    "p95": 153.071,
+    "p99": 173.636
+  },
+  "chart_note_count": {
+    "count": 11972,
+    "min": 0,
+    "max": 3910,
+    "mean": 406.7835,
+    "median": 307.0,
+    "p10": 118.0,
+    "p90": 804.9,
+    "p95": 1014.0,
+    "p99": 1872.35
+  },
+  "chart_measure_count": {
+    "count": 11972,
+    "min": 0,
+    "max": 494,
+    "mean": 77.6635,
+    "median": 70.0,
+    "p10": 44.0,
+    "p90": 114.0,
+    "p95": 139.0,
+    "p99": 241.0
+  },
+  "chart_level": {
+    "count": 11972,
+    "min": 1.0,
+    "max": 10.0,
+    "mean": 5.1803,
+    "median": 5.0,
+    "p10": 2.0,
+    "p90": 8.0,
+    "p95": 9.0,
+    "p99": 10.0
+  },
+  "notes_per_second": {
+    "count": 11972,
+    "min": 0.0,
+    "max": 30.1448,
+    "mean": 3.4298,
+    "median": 2.7376,
+    "p10": 1.1721,
+    "p90": 6.3841,
+    "p95": 7.9812,
+    "p99": 14.7194
+  },
+  "note_type_ratios": {
+    "don": 49.1,
+    "ka": 30.11,
+    "don_big": 5.3,
+    "ka_big": 3.04,
+    "don_2p": 2.87,
+    "roll_end": 2.63,
+    "roll_start": 1.92,
+    "ka_2p": 1.55,
+    "balloon_start": 1.22,
+    "balloon_big_start": 1.04,
+    "roll_big_start": 0.99,
+    "hidden": 0.23
+  },
+  "note_type_raw_counts": {
+    "1": 2390997,
+    "2": 1466428,
+    "3": 258168,
+    "4": 148063,
+    "A": 139736,
+    "8": 127930,
+    "5": 93664,
+    "B": 75419,
+    "7": 59292,
+    "9": 50777,
+    "6": 48294,
+    "F": 11244
+  },
+  "per_pack": {
+    "01 Pop": {
+      "chart_count": 2718,
+      "file_count": 675,
+      "note_count_median": 240.0,
+      "full_quad_files": 655
+    },
+    "02 Anime": {
+      "chart_count": 2313,
+      "file_count": 568,
+      "note_count_median": 218,
+      "full_quad_files": 547
+    },
+    "03 Vocaloid": {
+      "chart_count": 535,
+      "file_count": 125,
+      "note_count_median": 385,
+      "full_quad_files": 122
+    },
+    "04 Children and Folk": {
+      "chart_count": 460,
+      "file_count": 144,
+      "note_count_median": 137.5,
+      "full_quad_files": 85
+    },
+    "05 Variety": {
+      "chart_count": 599,
+      "file_count": 145,
+      "note_count_median": 364,
+      "full_quad_files": 136
+    },
+    "06 Classical": {
+      "chart_count": 359,
+      "file_count": 89,
+      "note_count_median": 426,
+      "full_quad_files": 85
+    },
+    "07 Game Music": {
+      "chart_count": 1875,
+      "file_count": 465,
+      "note_count_median": 356,
+      "full_quad_files": 433
+    },
+    "08 Live Festival Mode": {
+      "chart_count": 52,
+      "file_count": 52,
+      "note_count_median": 1838.5,
+      "full_quad_files": 0
+    },
+    "09 Namco Original": {
+      "chart_count": 2993,
+      "file_count": 717,
+      "note_count_median": 426,
+      "full_quad_files": 675
+    },
+    "10 Taiko Towers": {
+      "chart_count": 20,
+      "file_count": 20,
+      "note_count_median": 329.5,
+      "full_quad_files": 0
+    },
+    "11 Dan Dojo": {
+      "chart_count": 48,
+      "file_count": 48,
+      "note_count_median": 2391.5,
+      "full_quad_files": 0
+    }
+  },
+  "outliers": {
+    "densest_notes_per_sec": [
+      {
+        "file": "07 Game Music/I Want/I Want -765PRO ALLSTARS Version-.tja",
+        "pack": "07 Game Music",
+        "course": "Oni",
+        "level": 8,
+        "bpm": 177.83,
+        "has_bpmchange": true,
+        "duration_sec": 121.58,
+        "notation_chars": 10751,
+        "measure_count": 249,
+        "note_count": 3665,
+        "notes_per_sec": 30.1448,
+        "has_branch": true
+      },
+      {
+        "file": "11 Dan Dojo/02 Nijiiro 2021 Version/19 Nijiiro 2021 Tatsujin/Nijiiro 2021 Tatsujin.tja",
+        "pack": "11 Dan Dojo",
+        "course": "Dan",
+        "level": 10,
+        "bpm": 220.0,
+        "has_bpmchange": true,
+        "duration_sec": 127.779,
+        "notation_chars": 12118,
+        "measure_count": 398,
+        "note_count": 3776,
+        "notes_per_sec": 29.5509,
+        "has_branch": false
+      },
+      {
+        "file": "08 Live Festival Mode/47 ALLSTARS Commemoration Festival -Blue Version-/ALLSTARS Commemoration Festival -Blue Version-.tja",
+        "pack": "08 Live Festival Mode",
+        "course": "Dan",
+        "level": 8,
+        "bpm": 146.0,
+        "has_bpmchange": true,
+        "duration_sec": 125.971,
+        "notation_chars": 17017,
+        "measure_count": 431,
+        "note_count": 3692,
+        "notes_per_sec": 29.3083,
+        "has_branch": false
+      },
+      {
+        "file": "11 Dan Dojo/03 Nijiiro 2020 Version/19 Nijiiro 2020 Tatsujin/Nijiiro 2020 Tatsujin.tja",
+        "pack": "11 Dan Dojo",
+        "course": "Dan",
+        "level": 10,
+        "bpm": 280.0,
+        "has_bpmchange": true,
+        "duration_sec": 135.56,
+        "notation_chars": 9515,
+        "measure_count": 470,
+        "note_count": 3910,
+        "notes_per_sec": 28.8433,
+        "has_branch": true
+      },
+      {
+        "file": "01 Pop/Yaogun Zenma Liao!!/Yaogun Zenma Liao!!.tja",
+        "pack": "01 Pop",
+        "course": "Oni",
+        "level": 7,
+        "bpm": 171.22,
+        "has_bpmchange": true,
+        "duration_sec": 105.976,
+        "notation_chars": 8326,
+        "measure_count": 209,
+        "note_count": 2902,
+        "notes_per_sec": 27.3836,
+        "has_branch": true
+      },
+      {
+        "file": "02 Anime/Your World/Your World.tja",
+        "pack": "02 Anime",
+        "course": "Hard",
+        "level": 7,
+        "bpm": 195.02,
+        "has_bpmchange": true,
+        "duration_sec": 92.323,
+        "notation_chars": 8098,
+        "measure_count": 207,
+        "note_count": 2517,
+        "notes_per_sec": 27.2631,
+        "has_branch": true
+      },
+      {
+        "file": "08 Live Festival Mode/43 First ALLSTAR LIVE/First ALLSTAR LIVE.tja",
+        "pack": "08 Live Festival Mode",
+        "course": "Dan",
+        "level": 8,
+        "bpm": 168.0,
+        "has_bpmchange": true,
+        "duration_sec": 128.879,
+        "notation_chars": 16156,
+        "measure_count": 376,
+        "note_count": 3427,
+        "notes_per_sec": 26.5909,
+        "has_branch": false
+      },
+      {
+        "file": "11 Dan Dojo/04 Green Version/24 Green Choujin/Green Choujin.tja",
+        "pack": "11 Dan Dojo",
+        "course": "Dan",
+        "level": 10,
+        "bpm": 140.0,
+        "has_bpmchange": true,
+        "duration_sec": 127.331,
+        "notation_chars": 9240,
+        "measure_count": 309,
+        "note_count": 3320,
+        "notes_per_sec": 26.0739,
+        "has_branch": false
+      },
+      {
+        "file": "11 Dan Dojo/02 Nijiiro 2021 Version/13 Nijiiro 2021 Eighth Dan/Nijiiro 2021 Eighth Dan.tja",
+        "pack": "11 Dan Dojo",
+        "course": "Dan",
+        "level": 9,
+        "bpm": 180.0,
+        "has_bpmchange": true,
+        "duration_sec": 120.448,
+        "notation_chars": 11088,
+        "measure_count": 299,
+        "note_count": 3121,
+        "notes_per_sec": 25.9117,
+        "has_branch": false
+      },
+      {
+        "file": "08 Live Festival Mode/22 SP Live “Project Fairy”/SP Live “Project Fairy”.tja",
+        "pack": "08 Live Festival Mode",
+        "course": "Dan",
+        "level": 9,
+        "bpm": 147.0,
+        "has_bpmchange": true,
+        "duration_sec": 124.233,
+        "notation_chars": 15327,
+        "measure_count": 349,
+        "note_count": 3123,
+        "notes_per_sec": 25.1382,
+        "has_branch": false
+      },
+      {
+        "file": "01 Pop/Lian Ai-ING/Lian Ai-ING.tja",
+        "pack": "01 Pop",
+        "course": "Oni",
+        "level": 9,
+        "bpm": 196.05,
+        "has_bpmchange": true,
+        "duration_sec": 109.877,
+        "notation_chars": 6909,
+        "measure_count": 247,
+        "note_count": 2753,
+        "notes_per_sec": 25.0553,
+        "has_branch": true
+      },
+      {
+        "file": "11 Dan Dojo/04 Green Version/23 Green Meijin/Green Meijin.tja",
+        "pack": "11 Dan Dojo",
+        "course": "Dan",
+        "level": 10,
+        "bpm": 190.0,
+        "has_bpmchange": true,
+        "duration_sec": 136.572,
+        "notation_chars": 8237,
+        "measure_count": 351,
+        "note_count": 3401,
+        "notes_per_sec": 24.9026,
+        "has_branch": false
+      },
+      {
+        "file": "11 Dan Dojo/03 Nijiiro 2020 Version/16 Nijiiro 2020 Kurouto/Nijiiro 2020 Kurouto.tja",
+        "pack": "11 Dan Dojo",
+        "course": "Dan",
+        "level": 10,
+        "bpm": 220.0,
+        "has_bpmchange": true,
+        "duration_sec": 120.488,
+        "notation_chars": 8055,
+        "measure_count": 279,
+        "note_count": 2981,
+        "notes_per_sec": 24.741,
+        "has_branch": false
+      },
+      {
+        "file": "11 Dan Dojo/02 Nijiiro 2021 Version/18 Nijiiro 2021 Choujin/Nijiiro 2021 Choujin.tja",
+        "pack": "11 Dan Dojo",
+        "course": "Dan",
+        "level": 10,
+        "bpm": 210.0,
+        "has_bpmchange": true,
+        "duration_sec": 138.804,
+        "notation_chars": 15501,
+        "measure_count": 373,
+        "note_count": 3402,
+        "notes_per_sec": 24.5093,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Joubutsu 2000/Joubutsu 2000.tja",
+        "pack": "09 Namco Original",
+        "course": "Oni",
+        "level": 10,
+        "bpm": 220.0,
+        "has_bpmchange": false,
+        "duration_sec": 131.068,
+        "notation_chars": 8554,
+        "measure_count": 304,
+        "note_count": 3161,
+        "notes_per_sec": 24.1172,
+        "has_branch": true
+      }
+    ],
+    "sparsest_notes_per_sec": [
+      {
+        "file": "02 Anime/Together/Together.tja",
+        "pack": "02 Anime",
+        "course": "Normal",
+        "level": 1,
+        "bpm": 137.0,
+        "has_bpmchange": true,
+        "duration_sec": 86.34,
+        "notation_chars": 0,
+        "measure_count": 0,
+        "note_count": 0,
+        "notes_per_sec": 0.0,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Help Ex Machina/Help Ex Machina.tja",
+        "pack": "09 Namco Original",
+        "course": "Oni",
+        "level": 1,
+        "bpm": 120.0,
+        "has_bpmchange": false,
+        "duration_sec": 93.505,
+        "notation_chars": 94,
+        "measure_count": 24,
+        "note_count": 1,
+        "notes_per_sec": 0.0107,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Help Ex Machina/Help Ex Machina.tja",
+        "pack": "09 Namco Original",
+        "course": "Hard",
+        "level": 1,
+        "bpm": 120.0,
+        "has_bpmchange": false,
+        "duration_sec": 93.505,
+        "notation_chars": 94,
+        "measure_count": 24,
+        "note_count": 1,
+        "notes_per_sec": 0.0107,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Help Ex Machina/Help Ex Machina.tja",
+        "pack": "09 Namco Original",
+        "course": "Normal",
+        "level": 1,
+        "bpm": 120.0,
+        "has_bpmchange": false,
+        "duration_sec": 93.505,
+        "notation_chars": 94,
+        "measure_count": 24,
+        "note_count": 1,
+        "notes_per_sec": 0.0107,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Help Ex Machina/Help Ex Machina.tja",
+        "pack": "09 Namco Original",
+        "course": "Easy",
+        "level": 1,
+        "bpm": 120.0,
+        "has_bpmchange": false,
+        "duration_sec": 93.505,
+        "notation_chars": 94,
+        "measure_count": 24,
+        "note_count": 1,
+        "notes_per_sec": 0.0107,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Revival Drumroll/Revival Drumroll.tja",
+        "pack": "09 Namco Original",
+        "course": "Oni",
+        "level": 1,
+        "bpm": 200.0,
+        "has_bpmchange": true,
+        "duration_sec": 64.014,
+        "notation_chars": 89,
+        "measure_count": 14,
+        "note_count": 12,
+        "notes_per_sec": 0.1875,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Revival Drumroll/Revival Drumroll.tja",
+        "pack": "09 Namco Original",
+        "course": "Hard",
+        "level": 1,
+        "bpm": 200.0,
+        "has_bpmchange": true,
+        "duration_sec": 64.014,
+        "notation_chars": 89,
+        "measure_count": 14,
+        "note_count": 12,
+        "notes_per_sec": 0.1875,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Revival Drumroll/Revival Drumroll.tja",
+        "pack": "09 Namco Original",
+        "course": "Normal",
+        "level": 1,
+        "bpm": 200.0,
+        "has_bpmchange": true,
+        "duration_sec": 64.014,
+        "notation_chars": 89,
+        "measure_count": 14,
+        "note_count": 12,
+        "notes_per_sec": 0.1875,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Revival Drumroll/Revival Drumroll.tja",
+        "pack": "09 Namco Original",
+        "course": "Easy",
+        "level": 1,
+        "bpm": 200.0,
+        "has_bpmchange": true,
+        "duration_sec": 64.014,
+        "notation_chars": 89,
+        "measure_count": 14,
+        "note_count": 12,
+        "notes_per_sec": 0.1875,
+        "has_branch": false
+      },
+      {
+        "file": "04 Children and Folk/Momiji/Momiji.tja",
+        "pack": "04 Children and Folk",
+        "course": "Easy",
+        "level": 1,
+        "bpm": 92.0,
+        "has_bpmchange": false,
+        "duration_sec": 127.122,
+        "notation_chars": 157,
+        "measure_count": 40,
+        "note_count": 27,
+        "notes_per_sec": 0.2124,
+        "has_branch": false
+      },
+      {
+        "file": "04 Children and Folk/Ware wa Umi no Ko/Ware wa Umi no Ko.tja",
+        "pack": "04 Children and Folk",
+        "course": "Easy",
+        "level": 1,
+        "bpm": 88.0,
+        "has_bpmchange": false,
+        "duration_sec": 148.196,
+        "notation_chars": 180,
+        "measure_count": 49,
+        "note_count": 32,
+        "notes_per_sec": 0.2159,
+        "has_branch": false
+      },
+      {
+        "file": "06 Classical/Fuji no Yama/Fuji no Yama (RT).tja",
+        "pack": "06 Classical",
+        "course": "Easy",
+        "level": 1,
+        "bpm": 92.0,
+        "has_bpmchange": false,
+        "duration_sec": 120.279,
+        "notation_chars": 193,
+        "measure_count": 43,
+        "note_count": 29,
+        "notes_per_sec": 0.2411,
+        "has_branch": false
+      },
+      {
+        "file": "04 Children and Folk/Kiso Bushi/Kiso Bushi.tja",
+        "pack": "04 Children and Folk",
+        "course": "Easy",
+        "level": 1,
+        "bpm": 87.0,
+        "has_bpmchange": false,
+        "duration_sec": 99.229,
+        "notation_chars": 140,
+        "measure_count": 33,
+        "note_count": 24,
+        "notes_per_sec": 0.2419,
+        "has_branch": false
+      },
+      {
+        "file": "04 Children and Folk/Umeboshi no Uta/Umeboshi no Uta.tja",
+        "pack": "04 Children and Folk",
+        "course": "Easy",
+        "level": 1,
+        "bpm": 110.0,
+        "has_bpmchange": false,
+        "duration_sec": 169.851,
+        "notation_chars": 280,
+        "measure_count": 70,
+        "note_count": 42,
+        "notes_per_sec": 0.2473,
+        "has_branch": false
+      },
+      {
+        "file": "09 Namco Original/Dondokodon Seasons/Dondokodon Seasons.tja",
+        "pack": "09 Namco Original",
+        "course": "Easy",
+        "level": 1,
+        "bpm": 123.0,
+        "has_bpmchange": false,
+        "duration_sec": 193.211,
+        "notation_chars": 319,
+        "measure_count": 96,
+        "note_count": 50,
+        "notes_per_sec": 0.2588,
+        "has_branch": false
+      }
+    ],
+    "unusual_bpm_files": [
+      {
+        "file": "01 Pop/Mikan no Uta/Mikan no Uta.tja",
+        "pack": "01 Pop",
+        "bpm": 286.0,
+        "has_bpmchange": false,
+        "duration_sec": 71.517,
+        "course_count": 4,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "05 Variety/Asteroid/Asteroid.tja",
+        "pack": "05 Variety",
+        "bpm": 288.0,
+        "has_bpmchange": true,
+        "duration_sec": 146.232,
+        "course_count": 4,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "05 Variety/Cirno’s Perfect Math Class -⑨th Anniversary Version-/Cirnos Perfect Math Class -⑨th Anniversary Version-.tja",
+        "pack": "05 Variety",
+        "bpm": 350.0,
+        "has_bpmchange": true,
+        "duration_sec": 126.813,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "05 Variety/INSPION/INSPION.tja",
+        "pack": "05 Variety",
+        "bpm": 296.0,
+        "has_bpmchange": false,
+        "duration_sec": 156.853,
+        "course_count": 4,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "05 Variety/Pixel Galaxy/Pixel Galaxy.tja",
+        "pack": "05 Variety",
+        "bpm": 300.0,
+        "has_bpmchange": true,
+        "duration_sec": 146.466,
+        "course_count": 4,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "07 Game Music/FLOWER/FLOWER.tja",
+        "pack": "07 Game Music",
+        "bpm": 346.0,
+        "has_bpmchange": false,
+        "duration_sec": 124.067,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/2354 Prelude for The Journey of Sunlight/2354 Prelude for The Journey of Sunlight.tja",
+        "pack": "09 Namco Original",
+        "bpm": 300.0,
+        "has_bpmchange": true,
+        "duration_sec": 149.9,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Caribbean Knight/Caribbean Knight.tja",
+        "pack": "09 Namco Original",
+        "bpm": 285.0,
+        "has_bpmchange": true,
+        "duration_sec": 133.656,
+        "course_count": 4,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Central Dogma Part 1/Central Dogma Part 1.tja",
+        "pack": "09 Namco Original",
+        "bpm": 284.0,
+        "has_bpmchange": true,
+        "duration_sec": 128.215,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/CRUXNAUT/CRUXNAUT.tja",
+        "pack": "09 Namco Original",
+        "bpm": 303.0,
+        "has_bpmchange": false,
+        "duration_sec": 141.845,
+        "course_count": 4,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Dragon of Divinity Shinryu/Dragon of Divinity Shinryu.tja",
+        "pack": "09 Namco Original",
+        "bpm": 300.0,
+        "has_bpmchange": true,
+        "duration_sec": 142.153,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Emma/Emma.tja",
+        "pack": "09 Namco Original",
+        "bpm": 333.0,
+        "has_bpmchange": true,
+        "duration_sec": 130.073,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Extreme End/Extreme End.tja",
+        "pack": "09 Namco Original",
+        "bpm": 300.0,
+        "has_bpmchange": false,
+        "duration_sec": 128.834,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Jatetsu/Jatetsu.tja",
+        "pack": "09 Namco Original",
+        "bpm": 316.0,
+        "has_bpmchange": true,
+        "duration_sec": 164.02,
+        "course_count": 4,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Kokorobo/Kokorobo.tja",
+        "pack": "09 Namco Original",
+        "bpm": 360.0,
+        "has_bpmchange": false,
+        "duration_sec": 124.899,
+        "course_count": 4,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/LΔchesis/Lchesis.tja",
+        "pack": "09 Namco Original",
+        "bpm": 376.0,
+        "has_bpmchange": true,
+        "duration_sec": 121.783,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Marteau en fer/Marteau en fer.tja",
+        "pack": "09 Namco Original",
+        "bpm": 326.0,
+        "has_bpmchange": false,
+        "duration_sec": 149.166,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/RAGING FIRE/RAGING FIRE.tja",
+        "pack": "09 Namco Original",
+        "bpm": 300.0,
+        "has_bpmchange": false,
+        "duration_sec": 120.728,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Rasen Shuukai Kidou/Rasen Shuukai Kidou.tja",
+        "pack": "09 Namco Original",
+        "bpm": 284.0,
+        "has_bpmchange": false,
+        "duration_sec": 136.243,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      },
+      {
+        "file": "09 Namco Original/Ryuu to Kokuen no Himegimi/Ryuu to Kokuen no Himegimi.tja",
+        "pack": "09 Namco Original",
+        "bpm": 306.0,
+        "has_bpmchange": false,
+        "duration_sec": 117.46,
+        "course_count": 5,
+        "standard_courses": [
+          "Easy",
+          "Normal",
+          "Hard",
+          "Oni"
+        ]
+      }
+    ],
+    "zero_note_charts": [
+      {
+        "file": "02 Anime/Together/Together.tja",
+        "pack": "02 Anime",
+        "course": "Normal",
+        "level": 1,
+        "bpm": 137.0,
+        "has_bpmchange": true,
+        "duration_sec": 86.34,
+        "notation_chars": 0,
+        "measure_count": 0,
+        "note_count": 0,
+        "notes_per_sec": 0.0,
+        "has_branch": false
+      }
+    ]
+  },
+  "missing_audio_samples": []
+}

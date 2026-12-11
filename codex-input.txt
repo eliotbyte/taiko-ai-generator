@@ -1,0 +1,35 @@
+Ты senior ML + audio engineer. Репозиторий — генератор taiko-чартов (музыка → DON/KA по времени).
+
+Контекст (уже сделано, не повторяй п.1–5 старого плана):
+- v0.8 frame/slot AR коллапсирует в метроном (DON-only / KA-only). Диагноз в codex-output.txt.
+- Сделан decode-fix v0.8 (temperature + anti-repeat) и отдельный v0.9 event pipeline (GAP/DON/KA, grammar mask, golden eval, deploy_score, CUDA train).
+- Короткий train v0.9 УЖЕ прогнан (Docker GPU, 5 эпох × 200 батчей, golden=10). Результат в конце codex-output.txt и в workspace/train/outputs/v09/train_short.log + v09_report.json + v09_best.pt.
+- Итог v0.9: loss/timing растут, но playability нет — стабильный DON-only метроном (ka=0, alt=0, boredom≈1, top_bar высокий). Event-постановка сама по себе коллапс не сняла.
+
+Задача сейчас (пиши по-русски, конкретно, со ссылками на файлы/функции):
+
+1) Постмортем v0.9
+Почему после GAP/DON/KA всё равно ka=0? Проверь и скажи что верно у нас, с доказательствами из кода/логов/данных:
+- prior DON>>KA в event-токенах / датасете
+- argmax decode без type-diversity
+- слабый audio conditioning именно для типа удара
+- teacher forcing vs inference (GAP-петли, пустые/однотипные траектории)
+- loss: CE по GAP доминирует / hit_ce не учит DON↔KA
+- баг в codec/labels/grammar (если есть)
+
+2) Минимальный анти-коллапс (часы, без полного train)
+Выбери разумный дефолт и внеси правки в v0.9 (v0.8 не трогай), чтобы перестало быть DON-only:
+- type balance / class weights или отдельный DON/KA CE
+- sampling (temperature/top-p) вместо чистого argmax на типе
+- anti-repeat одинаковых hit (как идея v0.8 decode)
+- жёстче deploy_score / early reject zero-KA
+Не раздувай архитектуру. Unit-тесты на новое поведение обязательны.
+
+3) Если минимальный фикс явно недостаточен
+В 1 экран опиши v0.10 (только дизайн, код не пиши без явного «go v0.10»): что меняется в conditioning/loss/представлении и почему это бьёт именно type-collapse, а не снова timing-only.
+
+Ограничения:
+- Не запускай полное/долгое обучение. Smoke/короткие CPU-unit тесты — ок.
+- Не переписывай репо с нуля.
+- Секреты не трогай.
+- В конце: статус (что сломано → что сделал → одна команда что запускать мне на GPU через docker train-gpu).

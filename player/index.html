@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Taiko GT vs Pred</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="topbar">
+        <h1>Taiko Chart Compare</h1>
+        <div class="controls">
+          <label>
+            Track
+            <select id="track-select"></select>
+          </label>
+          <label>
+            Difficulty
+            <select id="course-select">
+              <option value="Easy">Easy</option>
+              <option value="Normal" selected>Normal</option>
+              <option value="Hard">Hard</option>
+              <option value="Oni">Oni</option>
+            </select>
+          </label>
+          <button id="btn-play" type="button">▶ Play demo</button>
+          <button id="btn-stop" type="button">■ Stop</button>
+          <label class="chk">
+            <input id="chk-demo" type="checkbox" />
+            Start @ DEMO
+          </label>
+          <label>
+            Hit SFX
+            <select id="sfx-source">
+              <option value="off">Off</option>
+              <option value="gt">GT only</option>
+              <option value="pred" selected>Pred only</option>
+              <option value="both">Both (L/R)</option>
+            </select>
+          </label>
+        </div>
+      </header>
+      <main>
+        <div class="lane-label gt">GT (top)</div>
+        <canvas id="canvas-gt" width="1200" height="140"></canvas>
+        <div class="lane-label pred">Pred (bottom)</div>
+        <canvas id="canvas-pred" width="1200" height="140"></canvas>
+        <div class="sd-scroll" id="sd-scroll">
+          <div class="sd-pair">
+            <div class="sd-col">
+              <div class="sd-col-head">
+                <div class="lane-label sd">SD mel</div>
+              </div>
+              <canvas id="canvas-sd-mel" class="sd-preview" width="1024" height="128"></canvas>
+            </div>
+            <div class="sd-col">
+              <div class="sd-col-head">
+                <div class="lane-label sd chart">SD chart</div>
+              </div>
+              <canvas id="canvas-sd-chart" class="sd-preview" width="1024" height="128"></canvas>
+            </div>
+            <div class="sd-col" id="sd-col-pred">
+              <div class="sd-col-head">
+                <div class="lane-label sd pred">Pred</div>
+                <select id="sd-pred-ckpt" class="sd-pred-ckpt" title="Model prediction variant"></select>
+              </div>
+              <canvas id="canvas-sd-pred" class="sd-preview" width="1024" height="128"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="sd-caption-block">
+          <div class="lane-label sd caption">SD caption (LoRA .txt)</div>
+          <textarea id="sd-caption" class="sd-caption" readonly rows="3" spellcheck="false"></textarea>
+        </div>
+        <div class="hud">
+          <span id="time-display">0:00</span>
+          <span id="status-display">Select a track</span>
+        </div>
+      </main>
+    </div>
+    <div id="sd-lightbox" class="sd-lightbox" aria-hidden="true">
+      <button id="sd-lightbox-close" type="button" class="sd-lightbox-close">×</button>
+      <div class="sd-lightbox-pair">
+        <canvas id="canvas-sd-full-mel" width="1024" height="128"></canvas>
+        <canvas id="canvas-sd-full-chart" width="1024" height="128"></canvas>
+        <canvas id="canvas-sd-full-pred" width="1024" height="128"></canvas>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
