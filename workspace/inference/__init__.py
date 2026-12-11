@@ -1,5 +1,1 @@
-"""M4 inference: audio → Beat This! → cascade chart → .tja export."""
-
-from .pipeline import ChartInference, InferenceResult
-
-__all__ = ["ChartInference", "InferenceResult"]
+"""Inference helpers: TJA export, beat tracking, chart composition stats."""

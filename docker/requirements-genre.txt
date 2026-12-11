@@ -1,4 +1,0 @@
-essentia-tensorflow>=2.1b6.dev1034
-numpy>=1.25
-librosa>=0.10
-soundfile>=0.12

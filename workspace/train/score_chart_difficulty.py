@@ -179,7 +179,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Score per-song chart difficulty (DON/KA only).")
     ap.add_argument("--difficulty", default="Normal")
     ap.add_argument("--storage", choices=("mmap", "ram"), default="mmap")
-    ap.add_argument("--out-dir", type=Path, default=_ROOT / "workspace" / "train" / "outputs" / "v05")
+    ap.add_argument("--out-dir", type=Path, default=_ROOT / "workspace" / "data" / "scores")
     args = ap.parse_args()
 
     course = str(args.difficulty)

@@ -180,3 +180,14 @@ cd player; npm run dev
 - [ ] Phase 3: mask sustain loss instead of exclude chunks
 - [ ] Richer deploy gate: F1 + ka_ratio + unique_bars (не только F1)
 - [ ] Update player README / PROJECT_STATE tooling checkboxes
+
+---
+
+## 2026-12-12 — постмортем и чистка
+
+- Найдена корневая причина всех неудач: время нот = `offset + chart_ms` (`chart_parser.py`), а `grid.offset_pad`
+  дополнительно паддит аудио на |offset| → ноты на 2×|OFFSET| (1.5–4 с) раньше звука.
+  Onset z-score в моменты нот: 0.39 как в пайплайне vs 1.31 после сдвига (20 train-песен).
+- Также: `chunk_mel[:64]` покрывает 29–55% чанка; AR-модели видят 1 mel-кадр на слот.
+- `git init`, снапшот всего кода (`9593699`), удалены SD-inpaint, датасеты, все чекпоинты, жанровые/стилевые признаки,
+  версионный код v02–v10. План: `PLAN_2026-12.md`.

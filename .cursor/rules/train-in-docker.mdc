@@ -17,7 +17,7 @@ alwaysApply: true
 
 ```bash
 docker compose build train-gpu
-docker compose run --rm train-gpu python workspace/train/v10/train.py --run-name <name> --device cuda ...
+docker compose run --rm train-gpu python <train script> --device cuda ...
 docker compose kill train-gpu
 ```
 

@@ -1,7 +1,0 @@
-# SD inpaint LoRA (taiko charts)
-# Large weights — keep local / Docker volume only
-models/
-outputs/
-__pycache__/
-*.pyc
-.cache/

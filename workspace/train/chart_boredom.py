@@ -274,7 +274,7 @@ def resolve_normalization_bounds(
     from pathlib import Path as _Path
 
     if json_path is None:
-        json_path = _Path(__file__).resolve().parents[0] / "outputs" / "v05" / "boredom_normal.json"
+        json_path = _Path(__file__).resolve().parents[1] / "data" / "scores" / "boredom_normal.json"
     if json_path.is_file():
         try:
             data = json.loads(json_path.read_text(encoding="utf-8"))
