@@ -1,135 +1,73 @@
 import type { NoteKind, SustainSpan, TimedNote } from "./types";
 import { chartToMedia } from "./timing";
 
-const FILL: Partial<Record<NoteKind, string>> = {
-  don: "#e74c3c",
-  don_big: "#e74c3c",
-  ka: "#3498db",
-  ka_big: "#3498db",
-  don_2p: "#e74c3c",
-  ka_2p: "#3498db",
-  roll_start: "#f1c40f",
-  roll_big: "#f1c40f",
-  balloon_start: "#e67e22",
-  balloon_big: "#e67e22",
-  other: "#95a5a6",
-};
+const DON = "#f2502e";
+const KA = "#47b8d4";
+const ROLL = "#f7c531";
+const BALLOON = "#f28a2e";
 
-function noteLabel(kind: NoteKind): string | null {
+function noteColor(kind: NoteKind): string | null {
   switch (kind) {
     case "don":
-      return "Do";
     case "don_big":
-      return "DON";
-    case "ka":
-      return "Ka";
-    case "ka_big":
-      return "KA";
     case "don_2p":
-      return "DON";
+      return DON;
+    case "ka":
+    case "ka_big":
     case "ka_2p":
-      return "KA";
+      return KA;
     case "roll_start":
-      return "Roll";
     case "roll_big":
-      return "DRUM ROLL!!";
+      return ROLL;
     case "balloon_start":
-      return "Balloon";
     case "balloon_big":
-      return "BALLOON";
+      return BALLOON;
     default:
       return null;
   }
 }
 
-function isSustainHead(kind: NoteKind): boolean {
-  return (
-    kind === "roll_start" ||
-    kind === "roll_big" ||
-    kind === "balloon_start" ||
-    kind === "balloon_big"
-  );
-}
+const isBig = (k: NoteKind) => k.endsWith("_big");
+const isSustainHead = (k: NoteKind) =>
+  k === "roll_start" || k === "roll_big" || k === "balloon_start" || k === "balloon_big";
 
-function sustainHeadKind(span: SustainSpan): NoteKind {
-  if (span.kind === "roll") return span.big ? "roll_big" : "roll_start";
-  return span.big ? "balloon_big" : "balloon_start";
-}
-
-export function buildSustainSpans(
-  _notes: TimedNote[],
-  offsetSec: number,
-  allEvents?: TimedNote[],
-): SustainSpan[] {
-  const events = [...(allEvents?.length ? allEvents : _notes)].sort(
-    (a, b) => a.timeSec - b.timeSec || a.char.localeCompare(b.char),
-  );
+/** Roll / balloon spans from head to END (or a short stub when the END is missing). */
+export function buildSustainSpans(events: TimedNote[], offsetSec: number): SustainSpan[] {
+  const sorted = [...events].sort((a, b) => a.timeSec - b.timeSec);
   const spans: SustainSpan[] = [];
-  let inSustain = false;
-  let open: { startMedia: number; big: boolean; kind: "roll" | "balloon" } | null =
-    null;
-
-  for (const e of events) {
+  let open: { start: number; big: boolean; kind: "roll" | "balloon" } | null = null;
+  for (const e of sorted) {
     const t = chartToMedia(e.timeSec, offsetSec);
     if (e.kind === "roll_end") {
-      if (open) {
-        spans.push({
-          startMedia: open.startMedia,
-          endMedia: t,
-          big: open.big,
-          kind: open.kind,
-        });
-        open = null;
-      }
-      inSustain = false;
-      continue;
-    }
-    let kind: "roll" | "balloon" | null = null;
-    let big = false;
-    if (e.kind === "roll_start" || e.kind === "roll_big") {
-      kind = "roll";
-      big = e.kind === "roll_big";
-    } else if (e.kind === "balloon_start" || e.kind === "balloon_big") {
-      kind = "balloon";
-      big = e.kind === "balloon_big";
-    }
-    if (!kind) continue;
-    if (!inSustain) {
-      inSustain = true;
-      open = { startMedia: t, big, kind };
+      if (open) spans.push({ startMedia: open.start, endMedia: t, big: open.big, kind: open.kind });
+      open = null;
+    } else if (isSustainHead(e.kind) && !open) {
+      open = { start: t, big: isBig(e.kind), kind: e.kind.startsWith("roll") ? "roll" : "balloon" };
     }
   }
-
-  if (open) {
-    spans.push({
-      startMedia: open.startMedia,
-      endMedia: open.startMedia + 0.4,
-      big: open.big,
-      kind: open.kind,
-    });
-  }
+  if (open) spans.push({ startMedia: open.start, endMedia: open.start + 0.4, big: open.big, kind: open.kind });
   return spans;
 }
 
-/** @deprecated use buildSustainSpans */
-export const buildRollSpans = buildSustainSpans;
+interface Bar {
+  media: number;
+  gogo: boolean;
+}
 
 export class LaneRenderer {
   private ctx: CanvasRenderingContext2D;
-  private w: number;
-  private h: number;
-  private notes: TimedNote[] = [];
-  private sustainSpans: SustainSpan[] = [];
-  private useSustainSpans = true;
-  readonly lookAheadSec = 2.2;
-  readonly hitXRatio = 0.12;
+  private w = 0;
+  private h = 0;
+  private notes: { media: number; kind: NoteKind; color: string; big: boolean }[] = [];
+  private spans: SustainSpan[] = [];
+  private bars: Bar[] = [];
+  lookAheadSec = 2.0;
+  readonly hitXRatio = 0.13;
 
   constructor(private canvas: HTMLCanvasElement) {
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("no 2d context");
     this.ctx = ctx;
-    this.w = canvas.width;
-    this.h = canvas.height;
   }
 
   resize() {
@@ -142,124 +80,141 @@ export class LaneRenderer {
     this.h = rect.height;
   }
 
-  setNotes(notes: TimedNote[], offsetSec = 0, allEvents?: TimedNote[]) {
-    this.notes = notes;
-    const events = allEvents?.length ? allEvents : notes;
-    this.useSustainSpans = events.some((e) => e.kind === "roll_end");
-    this.sustainSpans = this.useSustainSpans
-      ? buildSustainSpans(notes, offsetSec, allEvents)
-      : [];
+  /** Scroll speed like the game: about 1.3 bars of 4/4 across the lane at the song's BPM. */
+  setBpm(bpm: number) {
+    this.lookAheadSec = Math.min(2.4, Math.max(0.9, (1.3 * 240) / Math.max(40, bpm)));
   }
 
-  private mediaToX(mediaTime: number, t0: number, hitX: number): number {
-    const span = this.lookAheadSec;
-    const frac = (mediaTime - t0) / span;
-    return hitX + frac * (this.w - hitX - 20);
+  setChart(events: TimedNote[], bars: { timeSec: number; gogo: boolean }[], offsetSec: number) {
+    this.spans = buildSustainSpans(events, offsetSec);
+    this.notes = events
+      .filter((e) => !isSustainHead(e.kind) && noteColor(e.kind))
+      .map((e) => ({ media: chartToMedia(e.timeSec, offsetSec), kind: e.kind, color: noteColor(e.kind)!, big: isBig(e.kind) }))
+      .sort((a, b) => a.media - b.media);
+    this.bars = bars.map((b) => ({ media: chartToMedia(b.timeSec, offsetSec), gogo: b.gogo }));
   }
 
-  private drawNote(
-    ctx: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-    r: number,
-    kind: NoteKind,
-    gogo: boolean,
-  ) {
-    const fill = FILL[kind] ?? FILL.other!;
-    ctx.fillStyle = gogo ? fill : fill;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = "#fff";
-    ctx.lineWidth = Math.max(2, r * 0.1);
-    ctx.stroke();
-
-    if (gogo) {
-      ctx.strokeStyle = "#ffd70088";
-      ctx.lineWidth = Math.max(3, r * 0.14);
-      ctx.stroke();
-    }
-
-    const label = noteLabel(kind);
-    if (label) {
-      const fs = Math.max(9, Math.round(r * 0.42));
-      ctx.font = `bold ${fs}px system-ui,sans-serif`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "top";
-      ctx.fillStyle = "#fff";
-      ctx.strokeStyle = "#000";
-      ctx.lineWidth = 3;
-      ctx.strokeText(label, x, y + r + 3);
-      ctx.fillText(label, x, y + r + 3);
-    }
+  private x(media: number, t0: number, hitX: number): number {
+    return hitX + ((media - t0) / this.lookAheadSec) * (this.w - hitX);
   }
 
-  draw(mediaTimeSec: number, offsetSec: number, label: string, accent: string) {
-    const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.w, this.h);
+  private drawNote(x: number, y: number, r: number, color: string) {
+    const c = this.ctx;
+    c.beginPath();
+    c.arc(x, y, r + 3, 0, Math.PI * 2);
+    c.fillStyle = "#1b1b1f";
+    c.fill();
+    c.beginPath();
+    c.arc(x, y, r, 0, Math.PI * 2);
+    c.fillStyle = "#fbf6ec";
+    c.fill();
+    c.beginPath();
+    c.arc(x, y, r * 0.8, 0, Math.PI * 2);
+    c.fillStyle = color;
+    c.fill();
+    c.beginPath();
+    c.arc(x - r * 0.22, y - r * 0.25, r * 0.28, 0, Math.PI * 2);
+    c.fillStyle = "rgba(255,255,255,0.22)";
+    c.fill();
+  }
 
-    ctx.fillStyle = "#1a1a22";
-    ctx.fillRect(0, 0, this.w, this.h);
-    ctx.fillStyle = accent;
-    ctx.globalAlpha = 0.15;
-    ctx.fillRect(0, 0, this.w, this.h);
-    ctx.globalAlpha = 1;
+  draw(t0: number) {
+    const c = this.ctx;
+    const { w, h } = this;
+    if (!w || !h) return;
+    const hitX = Math.max(70, w * this.hitXRatio);
+    const y = h / 2;
+    const r = h * 0.17;
+    const rBig = h * 0.26;
+    const t1 = t0 + this.lookAheadSec;
 
-    const hitX = this.w * this.hitXRatio;
-    const y = this.h / 2;
-    const smallR = this.h / 6;
-    const bigR = this.h / 3;
-    const padH = this.h * 0.88;
-    const padW = padH * 1.05;
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = "#26232b";
+    c.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = "#3a3a42";
-    ctx.fillRect(hitX - padW / 2, y - padH / 2, padW, padH);
-    ctx.strokeStyle = "#666";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(hitX - padW / 2, y - padH / 2, padW, padH);
-
-    ctx.strokeStyle = "#ffffff44";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(hitX, 0);
-    ctx.lineTo(hitX, this.h);
-    ctx.stroke();
-
-    ctx.fillStyle = "#ccc";
-    ctx.font = "12px system-ui,sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText(label, 8, 16);
-
-    const t0 = mediaTimeSec;
-    const t1 = mediaTimeSec + this.lookAheadSec;
-
-    for (const span of this.sustainSpans) {
-      if (span.endMedia < t0 - 0.05 || span.startMedia > t1) continue;
-
-      const xEnd = this.mediaToX(span.endMedia, t0, hitX);
-      const xStartRaw = this.mediaToX(span.startMedia, t0, hitX);
-      const circleX = span.startMedia <= t0 ? hitX : xStartRaw;
-      const barW = xEnd - circleX;
-      if (barW < 2) continue;
-
-      const barH = span.big ? bigR * 0.35 : smallR * 0.35;
-      ctx.fillStyle = span.kind === "roll" ? "#f1c40f" : "#e67e22";
-      ctx.fillRect(circleX, y - barH / 2, barW, barH);
-
-      const r = span.big ? bigR : smallR;
-      this.drawNote(ctx, circleX, y, r, sustainHeadKind(span), false);
+    // GOGO segments
+    for (let i = 0; i < this.bars.length; i++) {
+      const b = this.bars[i];
+      if (!b.gogo) continue;
+      const end = this.bars[i + 1]?.media ?? b.media + 2;
+      if (end < t0 - 0.3 || b.media > t1) continue;
+      const xa = Math.max(0, this.x(b.media, t0, hitX));
+      const xb = Math.min(w, this.x(end, t0, hitX));
+      const g = c.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, "rgba(255,140,40,0.20)");
+      g.addColorStop(1, "rgba(255,80,40,0.06)");
+      c.fillStyle = g;
+      c.fillRect(xa, 0, xb - xa, h);
     }
 
+    // track band
+    c.fillStyle = "#34303a";
+    c.fillRect(0, y - h * 0.36, w, h * 0.72);
+
+    // bar lines
+    c.strokeStyle = "rgba(255,255,255,0.28)";
+    c.lineWidth = 1.5;
+    for (const b of this.bars) {
+      if (b.media < t0 - 0.3 || b.media > t1) continue;
+      const bx = this.x(b.media, t0, hitX);
+      c.beginPath();
+      c.moveTo(bx, y - h * 0.36);
+      c.lineTo(bx, y + h * 0.36);
+      c.stroke();
+    }
+
+    // hit target
+    c.beginPath();
+    c.arc(hitX, y, rBig + 2, 0, Math.PI * 2);
+    c.fillStyle = "#211e25";
+    c.fill();
+    c.lineWidth = 2.5;
+    c.strokeStyle = "rgba(255,255,255,0.35)";
+    c.beginPath();
+    c.arc(hitX, y, rBig, 0, Math.PI * 2);
+    c.stroke();
+    c.beginPath();
+    c.arc(hitX, y, r, 0, Math.PI * 2);
+    c.stroke();
+
+    // hit flashes: notes that crossed the line in the last 0.18 s
     for (const n of this.notes) {
-      if (isSustainHead(n.kind) && this.useSustainSpans) continue;
-      const noteMedia = chartToMedia(n.timeSec, offsetSec);
-      if (noteMedia < t0 - 0.05 || noteMedia > t1) continue;
-      const x = this.mediaToX(noteMedia, t0, hitX);
-      const isBig =
-        n.kind.includes("big") || n.kind === "don_2p" || n.kind === "ka_2p";
-      const r = isBig ? bigR : smallR;
-      this.drawNote(ctx, x, y, r, n.kind, n.gogo);
+      const dt = t0 - n.media;
+      if (dt < 0) break;
+      if (dt > 0.18) continue;
+      const k = dt / 0.18;
+      c.beginPath();
+      c.arc(hitX, y, (n.big ? rBig : r) * (1 + k * 0.9), 0, Math.PI * 2);
+      c.strokeStyle = n.color;
+      c.globalAlpha = 1 - k;
+      c.lineWidth = 5;
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+
+    // roll / balloon bodies (drawn far to near so heads overlap correctly)
+    for (const s of [...this.spans].reverse()) {
+      if (s.endMedia < t0 || s.startMedia > t1) continue;
+      const rr = s.big ? rBig : r;
+      const xa = s.startMedia <= t0 ? hitX : this.x(s.startMedia, t0, hitX);
+      const xb = Math.min(w + rr, this.x(s.endMedia, t0, hitX));
+      const color = s.kind === "roll" ? ROLL : BALLOON;
+      c.fillStyle = "#1b1b1f";
+      c.beginPath();
+      c.roundRect(xa, y - rr - 3, Math.max(0, xb - xa) + rr, 2 * rr + 6, rr + 3);
+      c.fill();
+      c.fillStyle = color;
+      c.beginPath();
+      c.roundRect(xa, y - rr * 0.8, Math.max(0, xb - xa) + rr * 0.8, rr * 1.6, rr * 0.8);
+      c.fill();
+      this.drawNote(xa, y, rr, color);
+    }
+
+    // notes, far ones first
+    for (let i = this.notes.length - 1; i >= 0; i--) {
+      const n = this.notes[i];
+      if (n.media > t1 + 0.1 || n.media < t0 - 0.02) continue;
+      this.drawNote(this.x(n.media, t0, hitX), y, n.big ? rBig : r, n.color);
     }
   }
 }

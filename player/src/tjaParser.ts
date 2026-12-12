@@ -50,6 +50,7 @@ function parseCourse(
   let skip = false;
   let tokens: Token[] = [];
   const events: TimedNote[] = [];
+  const bars: { timeSec: number; gogo: boolean }[] = [];
 
   const apply = (cmd: string, arg: string) => {
     if (cmd === "MEASURE") {
@@ -74,6 +75,7 @@ function parseCourse(
     const barLen = toks.filter((t) => typeof t === "string").length;
     if (barLen === 0) {
       for (const t of toks) apply(t[0], t[1]);
+      bars.push({ timeSec: chartMs / 1000, gogo });
       chartMs += msPerMeasure(bpm, num, den);
       return;
     }
@@ -85,6 +87,7 @@ function parseCourse(
         else apply(t[0], t[1]);
         continue;
       }
+      if (!sig) bars.push({ timeSec: chartMs / 1000, gogo });
       sig ??= [num, den];
       const kind = CHAR_KIND[t] ?? (NOTE_CHARS.has(t) ? "other" : "rest");
       if (kind !== "rest") events.push({ timeSec: chartMs / 1000, kind, gogo, char: t });
@@ -129,7 +132,7 @@ function parseCourse(
     flush();
   } else for (const t of tokens) if (typeof t !== "string") apply(t[0], t[1]);
 
-  return { name, events, bpm: initialBpm, offsetSec };
+  return { name, events, bars, bpm: initialBpm, offsetSec };
 }
 
 function metaValue(block: string, key: string): string | undefined {

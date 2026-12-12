@@ -1,13 +1,35 @@
-import type { TimedNote } from "./types";
+import type { NoteKind, TimedNote } from "./types";
 import { chartToMedia } from "./timing";
 
 export type SfxSource = "off" | "gt" | "pred" | "both";
 
+const LOOKAHEAD = 0.12; // s: hits are scheduled on the audio clock this far ahead
+
+/** Synthesised drum hits: a deep membrane "don" and a bright rim "ka". */
 export class SfxEngine {
   private ctx: AudioContext | null = null;
+  private out: GainNode | null = null;
+  private noise: AudioBuffer | null = null;
+  private volume = 1;
 
-  private ac(): AudioContext {
-    if (!this.ctx) this.ctx = new AudioContext();
+  ac(): AudioContext {
+    if (!this.ctx) {
+      const ctx = new AudioContext({ latencyHint: "interactive" });
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -10;
+      comp.ratio.value = 4;
+      comp.attack.value = 0.001;
+      comp.release.value = 0.08;
+      this.out = ctx.createGain();
+      this.out.gain.value = this.volume;
+      this.out.connect(comp);
+      comp.connect(ctx.destination);
+      const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.3), ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      this.noise = buf;
+      this.ctx = ctx;
+    }
     return this.ctx;
   }
 
@@ -16,81 +38,95 @@ export class SfxEngine {
     if (ctx.state === "suspended") await ctx.resume();
   }
 
-  playDon(pan = 0) {
-    this.hit("don", pan);
+  setVolume(v: number) {
+    this.volume = v;
+    if (this.out) this.out.gain.value = v;
   }
 
-  playKa(pan = 0) {
-    this.hit("ka", pan);
-  }
-
-  private hit(kind: "don" | "ka", pan: number) {
+  /** when: AudioContext time. */
+  hit(kind: "don" | "ka", big: boolean, pan: number, when: number) {
     const ctx = this.ac();
-    const t0 = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const noise = ctx.createBufferSource();
-    const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.04, ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) {
-      data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-    }
-
-    const oscGain = ctx.createGain();
-    const noiseGain = ctx.createGain();
+    const t = Math.max(when, ctx.currentTime);
+    const amp = big ? 1.35 : 1.0;
     const panner = ctx.createStereoPanner();
-    const master = ctx.createGain();
+    panner.pan.value = Math.max(-1, Math.min(1, pan));
+    panner.connect(this.out!);
+
+    const env = (g: GainNode, peak: number, decay: number) => {
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    };
 
     if (kind === "don") {
+      // membrane: pitched sine dropping fast, plus a soft low thump of filtered noise
+      const osc = ctx.createOscillator();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(220, t0);
-      osc.frequency.exponentialRampToValueAtTime(90, t0 + 0.07);
-      oscGain.gain.setValueAtTime(0.9, t0);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.1);
-      noiseGain.gain.setValueAtTime(0.35, t0);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.04);
+      osc.frequency.setValueAtTime(big ? 150 : 175, t);
+      osc.frequency.exponentialRampToValueAtTime(big ? 52 : 62, t + 0.14);
+      const g = ctx.createGain();
+      env(g, 0.95 * amp, big ? 0.42 : 0.3);
+      osc.connect(g).connect(panner);
+      osc.start(t);
+      osc.stop(t + 0.45);
+
+      const n = ctx.createBufferSource();
+      n.buffer = this.noise;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 900;
+      const ng = ctx.createGain();
+      env(ng, 0.45 * amp, 0.06);
+      n.connect(lp).connect(ng).connect(panner);
+      n.start(t);
+      n.stop(t + 0.08);
     } else {
-      osc.type = "square";
-      osc.frequency.setValueAtTime(920, t0);
-      osc.frequency.exponentialRampToValueAtTime(520, t0 + 0.045);
-      oscGain.gain.setValueAtTime(0.55, t0);
-      oscGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.06);
-      noiseGain.gain.setValueAtTime(0.2, t0);
-      noiseGain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.025);
+      // rim: bright band-passed noise crack plus a short wooden "tok"
+      const n = ctx.createBufferSource();
+      n.buffer = this.noise;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 3200;
+      bp.Q.value = 1.2;
+      const ng = ctx.createGain();
+      env(ng, 1.6 * amp, 0.07);
+      n.connect(bp).connect(ng).connect(panner);
+      n.start(t);
+      n.stop(t + 0.09);
+
+      const osc = ctx.createOscillator();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(1500, t);
+      osc.frequency.exponentialRampToValueAtTime(950, t + 0.05);
+      const g = ctx.createGain();
+      env(g, 0.8 * amp, 0.08);
+      osc.connect(g).connect(panner);
+      osc.start(t);
+      osc.stop(t + 0.1);
     }
-
-    panner.pan.value = Math.max(-1, Math.min(1, pan));
-    master.gain.value = 1.0;
-
-    noise.buffer = noiseBuf;
-    osc.connect(oscGain);
-    noise.connect(noiseGain);
-    oscGain.connect(panner);
-    noiseGain.connect(panner);
-    panner.connect(master);
-    master.connect(ctx.destination);
-
-    osc.start(t0);
-    noise.start(t0);
-    osc.stop(t0 + 0.12);
-    noise.stop(t0 + 0.05);
   }
 }
 
-function playNote(sfx: SfxEngine, note: TimedNote, pan: number) {
-  const k = note.kind;
-  if (
-    k === "don" ||
-    k === "don_big" ||
-    k === "don_2p" ||
-    k === "roll_start" ||
-    k === "roll_big" ||
-    k === "balloon_start" ||
-    k === "balloon_big"
-  ) {
-    sfx.playDon(pan);
-  } else if (k === "ka" || k === "ka_big" || k === "ka_2p") {
-    sfx.playKa(pan);
+function sfxOf(k: NoteKind): { kind: "don" | "ka"; big: boolean } | null {
+  switch (k) {
+    case "don":
+    case "don_2p":
+      return { kind: "don", big: false };
+    case "don_big":
+      return { kind: "don", big: true };
+    case "ka":
+    case "ka_2p":
+      return { kind: "ka", big: false };
+    case "ka_big":
+      return { kind: "ka", big: true };
+    case "roll_start":
+    case "balloon_start":
+      return { kind: "don", big: false };
+    case "roll_big":
+    case "balloon_big":
+      return { kind: "don", big: true };
+    default:
+      return null;
   }
 }
 
@@ -100,38 +136,20 @@ interface NoteStream {
   pan: number;
 }
 
-function seekStream(stream: NoteStream, offsetSec: number, mediaFrom: number) {
-  let i = 0;
-  while (
-    i < stream.notes.length &&
-    chartToMedia(stream.notes[i].timeSec, offsetSec) < mediaFrom - 0.001
-  ) {
-    i++;
-  }
-  stream.idx = i;
-}
-
 export class DemoPlayer {
   private audio: HTMLAudioElement | null = null;
   private raf = 0;
-  private gt: NoteStream = { notes: [], idx: 0, pan: -0.35 };
-  private pred: NoteStream = { notes: [], idx: 0, pan: 0.35 };
+  private gt: NoteStream = { notes: [], idx: 0, pan: -0.3 };
+  private pred: NoteStream = { notes: [], idx: 0, pan: 0.3 };
   private sfxSource: SfxSource = "pred";
   private offsetSec = 0;
-  private startMediaSec = 0;
-  private onTick: (timeSec: number) => void;
-  private onEnd: () => void;
-  private sfx: SfxEngine;
+  private musicVolume = 0.55;
 
   constructor(
-    onTick: (timeSec: number) => void,
-    onEnd: () => void,
-    sfx: SfxEngine,
-  ) {
-    this.onTick = onTick;
-    this.onEnd = onEnd;
-    this.sfx = sfx;
-  }
+    private onTick: (timeSec: number) => void,
+    private onEnd: () => void,
+    private sfx: SfxEngine,
+  ) {}
 
   setSfxSource(source: SfxSource) {
     this.sfxSource = source;
@@ -145,50 +163,62 @@ export class DemoPlayer {
     return this.offsetSec;
   }
 
-  /** Seek playback start in audio-file seconds (e.g. DEMOSTART). */
-  setStartMedia(mediaSec: number) {
-    this.startMediaSec = Math.max(0, mediaSec);
+  setMusicVolume(v: number) {
+    this.musicVolume = v;
+    if (this.audio) this.audio.volume = v;
   }
 
-  getStartMedia(): number {
-    return this.startMediaSec;
+  get playing(): boolean {
+    return !!this.audio && !this.audio.paused;
   }
 
-  async loadAudio(url: string) {
-    this.stop();
+  get currentTime(): number {
+    return this.audio?.currentTime ?? 0;
+  }
+
+  get duration(): number {
+    const d = this.audio?.duration ?? 0;
+    return Number.isFinite(d) ? d : 0;
+  }
+
+  async loadAudio(url: string, onDuration?: (d: number) => void) {
+    this.pause();
     this.audio = new Audio(url);
+    if (onDuration) this.audio.addEventListener("durationchange", () => onDuration(this.duration));
     this.audio.preload = "auto";
+    this.audio.volume = this.musicVolume;
     await new Promise<void>((resolve, reject) => {
       this.audio!.addEventListener("canplaythrough", () => resolve(), { once: true });
-      this.audio!.addEventListener("error", () => reject(new Error("audio load failed")), {
-        once: true,
-      });
+      this.audio!.addEventListener("error", () => reject(new Error("не удалось загрузить аудио")), { once: true });
+    });
+    this.audio.addEventListener("ended", () => {
+      cancelAnimationFrame(this.raf);
+      this.onEnd();
     });
   }
 
   setNoteStreams(gtNotes: TimedNote[], predNotes: TimedNote[]) {
-    this.gt = {
-      notes: [...gtNotes].sort((a, b) => a.timeSec - b.timeSec),
-      idx: 0,
-      pan: -0.35,
-    };
-    this.pred = {
-      notes: [...predNotes].sort((a, b) => a.timeSec - b.timeSec),
-      idx: 0,
-      pan: 0.35,
-    };
+    const sort = (n: TimedNote[]) => [...n].sort((a, b) => a.timeSec - b.timeSec);
+    this.gt = { notes: sort(gtNotes), idx: 0, pan: -0.3 };
+    this.pred = { notes: sort(predNotes), idx: 0, pan: 0.3 };
+    this.seekStreams(this.currentTime);
   }
 
-  private resetStreamIndices() {
-    seekStream(this.gt, this.offsetSec, this.startMediaSec);
-    seekStream(this.pred, this.offsetSec, this.startMediaSec);
+  private seekStreams(t: number) {
+    for (const s of [this.gt, this.pred]) {
+      let i = 0;
+      while (i < s.notes.length && chartToMedia(s.notes[i].timeSec, this.offsetSec) < t - 0.001) i++;
+      s.idx = i;
+    }
   }
 
-  private fireStream(stream: NoteStream, mediaTime: number) {
+  private schedule(stream: NoteStream, mediaT: number, ctxNow: number) {
     while (stream.idx < stream.notes.length) {
-      const hit = chartToMedia(stream.notes[stream.idx].timeSec, this.offsetSec);
-      if (hit > mediaTime + 0.02) break;
-      playNote(this.sfx, stream.notes[stream.idx], stream.pan);
+      const n = stream.notes[stream.idx];
+      const at = chartToMedia(n.timeSec, this.offsetSec);
+      if (at > mediaT + LOOKAHEAD) break;
+      const s = sfxOf(n.kind);
+      if (s && at >= mediaT - 0.05) this.sfx.hit(s.kind, s.big, stream.pan, ctxNow + (at - mediaT));
       stream.idx++;
     }
   }
@@ -196,43 +226,31 @@ export class DemoPlayer {
   async play() {
     if (!this.audio) return;
     await this.sfx.resume();
-    this.audio.currentTime = this.startMediaSec;
-    this.resetStreamIndices();
-    void this.audio.play();
+    this.seekStreams(this.audio.currentTime);
+    await this.audio.play();
+    const ctx = this.sfx.ac();
     const loop = () => {
       if (!this.audio) return;
       const t = this.audio.currentTime;
       this.onTick(t);
-
-      if (this.sfxSource === "gt" || this.sfxSource === "both") {
-        this.fireStream(this.gt, t);
-      }
-      if (this.sfxSource === "pred" || this.sfxSource === "both") {
-        this.fireStream(this.pred, t);
-      }
-
-      if (this.audio.ended) {
-        this.onEnd();
-        return;
-      }
-      this.raf = requestAnimationFrame(loop);
+      if (this.sfxSource === "gt" || this.sfxSource === "both") this.schedule(this.gt, t, ctx.currentTime);
+      if (this.sfxSource === "pred" || this.sfxSource === "both") this.schedule(this.pred, t, ctx.currentTime);
+      if (!this.audio.paused) this.raf = requestAnimationFrame(loop);
     };
     cancelAnimationFrame(this.raf);
     this.raf = requestAnimationFrame(loop);
   }
 
-  stop() {
+  pause() {
     cancelAnimationFrame(this.raf);
-    if (this.audio) {
-      this.audio.pause();
-      this.audio.currentTime = this.startMediaSec;
-    }
-    this.resetStreamIndices();
-    this.onTick(this.startMediaSec);
+    this.audio?.pause();
   }
 
-  get duration(): number {
-    return this.audio?.duration ?? 0;
+  seek(t: number) {
+    if (!this.audio) return;
+    this.audio.currentTime = Math.max(0, Math.min(t, this.duration || t));
+    this.seekStreams(this.audio.currentTime);
+    if (!this.playing) this.onTick(this.audio.currentTime);
   }
 }
 

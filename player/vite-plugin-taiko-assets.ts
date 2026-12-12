@@ -11,88 +11,46 @@ const MIME: Record<string, string> = {
   ".mp3": "audio/mpeg",
 };
 
-function sendFile(res: import("http").ServerResponse, filePath: string) {
+/** Serves a file, honouring a single-range Range header (audio seeking needs 206 responses). */
+function sendFile(res: import("http").ServerResponse, filePath: string, range?: string) {
   const ext = path.extname(filePath).toLowerCase();
   const type = MIME[ext] ?? "application/octet-stream";
-  res.statusCode = 200;
+  const size = fs.statSync(filePath).size;
   res.setHeader("Content-Type", type);
+  res.setHeader("Accept-Ranges", "bytes");
   res.setHeader("Access-Control-Allow-Origin", "*");
-  // no cache — otherwise browser keeps old square PNGs / manifest
+  // no cache: charts are regenerated in place
   res.setHeader("Cache-Control", "no-store");
+  const m = range?.match(/^bytes=(\d*)-(\d*)$/);
+  if (m && (m[1] || m[2])) {
+    let start = m[1] ? Number(m[1]) : size - Number(m[2]);
+    let end = m[1] && m[2] ? Number(m[2]) : size - 1;
+    start = Math.max(0, start);
+    end = Math.min(size - 1, end);
+    if (start > end) {
+      res.statusCode = 416;
+      res.setHeader("Content-Range", `bytes */${size}`);
+      res.end();
+      return;
+    }
+    res.statusCode = 206;
+    res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+    res.setHeader("Content-Length", String(end - start + 1));
+    fs.createReadStream(filePath, { start, end }).pipe(res);
+    return;
+  }
+  res.statusCode = 200;
+  res.setHeader("Content-Length", String(size));
   fs.createReadStream(filePath).pipe(res);
 }
 
-function isStripManifest(dir: string): boolean {
-  const man = path.join(dir, "manifest.json");
-  if (!fs.existsSync(man)) return false;
-  try {
-    const entries = JSON.parse(fs.readFileSync(man, "utf8")) as Array<{
-      sd_meta?: string;
-      sd_mel_png?: string;
-    }>;
-    const e = entries[0];
-    if (!e?.sd_meta) return false;
-    const metaName = String(e.sd_meta).replace(/^golden\//, "");
-    const metaPath = path.join(dir, metaName);
-    if (!fs.existsSync(metaPath)) return false;
-    const meta = JSON.parse(fs.readFileSync(metaPath, "utf8")) as {
-      layout?: string;
-    };
-    return meta.layout === "strip_split";
-  } catch {
-    return false;
-  }
-}
-
-function manifestEntryCount(dir: string): number {
-  try {
-    const man = path.join(dir, "manifest.json");
-    const entries = JSON.parse(fs.readFileSync(man, "utf8")) as unknown[];
-    return Array.isArray(entries) ? entries.length : 0;
-  } catch {
-    return 0;
-  }
-}
-
-/** TAIKO_GOLDEN_DIR if it has a manifest, else slotnet's generated charts, else legacy dirs. */
+/** TAIKO_GOLDEN_DIR if it has a manifest, else slotnet's generated charts. */
 function resolveGoldenDir(repoRoot: string): string {
   if (process.env.TAIKO_GOLDEN_DIR) {
     const envDir = path.resolve(repoRoot, process.env.TAIKO_GOLDEN_DIR);
     if (fs.existsSync(path.join(envDir, "manifest.json"))) return envDir;
   }
-  const slotnet = path.join(repoRoot, "workspace/train/outputs/slotnet/golden");
-  if (fs.existsSync(path.join(slotnet, "manifest.json"))) return slotnet;
-
-  const candidates = [
-    path.join(repoRoot, "workspace/train/outputs/v09/golden_strip"),
-    path.join(repoRoot, "workspace/train/outputs/v09/golden_strips"),
-  ];
-
-  if (process.env.TAIKO_GOLDEN_DIR) {
-    const envDir = path.resolve(repoRoot, process.env.TAIKO_GOLDEN_DIR);
-    if (isStripManifest(envDir)) return envDir;
-    console.warn(
-      `[taiko-assets] ignoring TAIKO_GOLDEN_DIR=${process.env.TAIKO_GOLDEN_DIR} (not strip_split)`,
-    );
-  }
-
-  const strips = candidates.filter(isStripManifest);
-  if (strips.length) {
-    strips.sort((a, b) => manifestEntryCount(b) - manifestEntryCount(a));
-    return strips[0];
-  }
-
-  const fallbacks = [
-    path.join(repoRoot, "workspace/train/outputs/v09/golden"),
-    path.join(repoRoot, "workspace/train/outputs/v08/golden"),
-    path.join(repoRoot, "workspace/train/outputs/v07/golden"),
-    path.join(repoRoot, "workspace/train/outputs/v05/golden"),
-    path.join(repoRoot, "workspace/train/outputs/m4/golden"),
-  ];
-  for (const d of fallbacks) {
-    if (fs.existsSync(path.join(d, "manifest.json"))) return d;
-  }
-  return candidates[0];
+  return path.join(repoRoot, "workspace/train/outputs/slotnet/golden");
 }
 
 export function taikoAssetsPlugin(repoRoot: string): Plugin {
@@ -104,9 +62,6 @@ export function taikoAssetsPlugin(repoRoot: string): Plugin {
       // resolve once per server boot; log loudly so it's obvious in the terminal
       const goldenDir = resolveGoldenDir(repoRoot);
       console.log(`[taiko-assets] golden dir: ${goldenDir}`);
-      console.log(
-        `[taiko-assets] strip_split=${isStripManifest(goldenDir)}`,
-      );
       const manifestPath = path.join(goldenDir, "manifest.json");
 
       server.middlewares.use((req, res, next) => {
@@ -119,7 +74,6 @@ export function taikoAssetsPlugin(repoRoot: string): Plugin {
             res.end(
               JSON.stringify({
                 goldenDir,
-                strip: isStripManifest(goldenDir),
                 env: process.env.TAIKO_GOLDEN_DIR ?? null,
               }),
             );
@@ -128,7 +82,7 @@ export function taikoAssetsPlugin(repoRoot: string): Plugin {
           if (url === "/api/manifest.json") {
             if (!fs.existsSync(manifestPath)) {
               res.statusCode = 404;
-              res.end("manifest not found — run generate_golden_charts.py");
+              res.end("manifest not found — run workspace/slotnet/generate.py");
               return;
             }
             return sendFile(res, manifestPath);
@@ -151,7 +105,7 @@ export function taikoAssetsPlugin(repoRoot: string): Plugin {
               res.end("not found");
               return;
             }
-            return sendFile(res, file);
+            return sendFile(res, file, req.headers.range);
           }
         } catch {
           res.statusCode = 500;

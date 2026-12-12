@@ -34,6 +34,8 @@ export type RollSpan = SustainSpan;
 export interface ParsedCourse {
   name: string;
   events: TimedNote[];
+  /** measure starts, chart seconds, with the GOGO state at that point */
+  bars: { timeSec: number; gogo: boolean }[];
   bpm: number;
   offsetSec: number;
 }
@@ -55,14 +57,4 @@ export interface ManifestEntry {
   pred_tja: string;
   offset: number;
   bpm: number;
-  sd_gt_png?: string;
-  sd_mel_png?: string;
-  sd_chart_png?: string;
-  sd_mask_png?: string;
-  sd_caption?: string;
-  sd_caption_txt?: string;
-  sd_meta?: string;
-  /** checkpoint key → golden/*.png */
-  sd_preds?: Record<string, string>;
-  sd_pred_default?: string;
 }

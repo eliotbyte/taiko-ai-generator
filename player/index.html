@@ -1,91 +1,57 @@
 <!doctype html>
-<html lang="en">
+<html lang="ru">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Taiko GT vs Pred</title>
+    <title>Taiko — оригинал и модель</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app">
-      <header class="topbar">
-        <h1>Taiko Chart Compare</h1>
-        <div class="controls">
-          <label>
-            Track
-            <select id="track-select"></select>
-          </label>
-          <label>
-            Difficulty
-            <select id="course-select">
-              <option value="Easy">Easy</option>
-              <option value="Normal" selected>Normal</option>
-              <option value="Hard">Hard</option>
-              <option value="Oni">Oni</option>
-            </select>
-          </label>
-          <button id="btn-play" type="button">▶ Play demo</button>
-          <button id="btn-stop" type="button">■ Stop</button>
-          <label class="chk">
-            <input id="chk-demo" type="checkbox" />
-            Start @ DEMO
-          </label>
-          <label>
-            Hit SFX
-            <select id="sfx-source">
-              <option value="off">Off</option>
-              <option value="gt">GT only</option>
-              <option value="pred" selected>Pred only</option>
-              <option value="both">Both (L/R)</option>
-            </select>
-          </label>
+      <header class="top">
+        <div class="brand"><span class="dot don"></span><span class="dot ka"></span>Taiko</div>
+        <select id="track-select" class="track" aria-label="Песня"></select>
+        <div class="seg" id="course-seg" role="group" aria-label="Сложность">
+          <button data-course="Easy">Easy</button>
+          <button data-course="Normal">Normal</button>
+          <button data-course="Hard">Hard</button>
+          <button data-course="Oni" class="on">Oni</button>
         </div>
       </header>
+
       <main>
-        <div class="lane-label gt">GT (top)</div>
-        <canvas id="canvas-gt" width="1200" height="140"></canvas>
-        <div class="lane-label pred">Pred (bottom)</div>
-        <canvas id="canvas-pred" width="1200" height="140"></canvas>
-        <div class="sd-scroll" id="sd-scroll">
-          <div class="sd-pair">
-            <div class="sd-col">
-              <div class="sd-col-head">
-                <div class="lane-label sd">SD mel</div>
-              </div>
-              <canvas id="canvas-sd-mel" class="sd-preview" width="1024" height="128"></canvas>
-            </div>
-            <div class="sd-col">
-              <div class="sd-col-head">
-                <div class="lane-label sd chart">SD chart</div>
-              </div>
-              <canvas id="canvas-sd-chart" class="sd-preview" width="1024" height="128"></canvas>
-            </div>
-            <div class="sd-col" id="sd-col-pred">
-              <div class="sd-col-head">
-                <div class="lane-label sd pred">Pred</div>
-                <select id="sd-pred-ckpt" class="sd-pred-ckpt" title="Model prediction variant"></select>
-              </div>
-              <canvas id="canvas-sd-pred" class="sd-preview" width="1024" height="128"></canvas>
-            </div>
+        <section class="lane-wrap">
+          <div class="lane-head">
+            <span class="lane-name gt">Оригинал</span>
+            <span class="lane-stats" id="stats-gt"></span>
           </div>
-        </div>
-        <div class="sd-caption-block">
-          <div class="lane-label sd caption">SD caption (LoRA .txt)</div>
-          <textarea id="sd-caption" class="sd-caption" readonly rows="3" spellcheck="false"></textarea>
-        </div>
-        <div class="hud">
-          <span id="time-display">0:00</span>
-          <span id="status-display">Select a track</span>
-        </div>
+          <canvas id="canvas-gt"></canvas>
+        </section>
+        <section class="lane-wrap">
+          <div class="lane-head">
+            <span class="lane-name pred">Модель</span>
+            <span class="lane-stats" id="stats-pred"></span>
+          </div>
+          <canvas id="canvas-pred"></canvas>
+        </section>
       </main>
-    </div>
-    <div id="sd-lightbox" class="sd-lightbox" aria-hidden="true">
-      <button id="sd-lightbox-close" type="button" class="sd-lightbox-close">×</button>
-      <div class="sd-lightbox-pair">
-        <canvas id="canvas-sd-full-mel" width="1024" height="128"></canvas>
-        <canvas id="canvas-sd-full-chart" width="1024" height="128"></canvas>
-        <canvas id="canvas-sd-full-pred" width="1024" height="128"></canvas>
-      </div>
+
+      <footer class="transport">
+        <button id="btn-play" class="play" type="button" aria-label="Играть">▶</button>
+        <span id="time-display" class="time">0:00</span>
+        <input id="seek" class="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Позиция" />
+        <span id="dur-display" class="time">0:00</span>
+        <div class="seg small" id="sfx-seg" role="group" aria-label="Звук ударов">
+          <span class="seg-label">Удары</span>
+          <button data-sfx="off">выкл</button>
+          <button data-sfx="gt">оригинал</button>
+          <button data-sfx="pred" class="on">модель</button>
+          <button data-sfx="both">оба</button>
+        </div>
+        <label class="vol">Музыка <input id="vol-music" type="range" min="0" max="1" step="0.01" value="0.55" /></label>
+        <label class="vol">Удары <input id="vol-sfx" type="range" min="0" max="1.5" step="0.01" value="1" /></label>
+      </footer>
+      <div class="hint">Пробел — играть/пауза · ← → — перемотка на 5 с · 1–4 — сложность</div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
