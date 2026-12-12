@@ -25,6 +25,33 @@ function stats(events: TimedNote[]): string {
   return `${hits.length} нот · KA ${Math.round((100 * ka) / hits.length)}% · больших ${big} · роллов ${sus}`;
 }
 
+/** Notes to sound: hits as they are, plus a drum roll (16ths at the song's BPM, at most
+ * ~16 hits/s) from each roll/balloon head to its END. */
+function sfxNotes(events: TimedNote[], bpm: number): TimedNote[] {
+  const out: TimedNote[] = [];
+  const step = Math.max(1 / 16, 60 / Math.max(40, bpm) / 4);
+  let open: TimedNote | null = null;
+  for (const e of [...events].sort((a, b) => a.timeSec - b.timeSec)) {
+    if (/^(roll|balloon)_(start|big)$/.test(e.kind)) {
+      if (!open) open = e;
+      continue;
+    }
+    if (e.kind === "roll_end") {
+      if (open) {
+        const big = open.kind.endsWith("_big");
+        for (let t = open.timeSec; t < e.timeSec - 1e-3; t += step) {
+          out.push({ ...open, timeSec: t, kind: big ? "don_big" : "don" });
+        }
+      }
+      open = null;
+      continue;
+    }
+    out.push(e);
+  }
+  if (open) out.push({ ...open, kind: open.kind.endsWith("_big") ? "don_big" : "don" });
+  return out;
+}
+
 async function boot() {
   const trackSelect = $<HTMLSelectElement>("track-select");
   const courseSeg = $("course-seg");
@@ -85,9 +112,8 @@ async function boot() {
     lanePred.setBpm(gtSong.bpm);
     laneGt.setChart(gt?.events ?? [], gt?.bars ?? [], gtSong.offsetSec);
     lanePred.setChart(pr?.events ?? [], pr?.bars ?? [], predSong.offsetSec);
-    const playable = (evs: TimedNote[] = []) => evs.filter((e) => e.kind !== "roll_end");
     player.setOffset(gtSong.offsetSec);
-    player.setNoteStreams(playable(gt?.events), playable(pr?.events));
+    player.setNoteStreams(sfxNotes(gt?.events ?? [], gtSong.bpm), sfxNotes(pr?.events ?? [], gtSong.bpm));
     statsGt.textContent = stats(gt?.events ?? []);
     statsPred.textContent = stats(pr?.events ?? []);
     draw(player.currentTime);
