@@ -40,6 +40,7 @@ FPS = SR / HOP
 
 CACHE_DIR = _WS / "cache" / "slotnet3"
 MERT_DIR = _WS / "cache" / "mert"  # slotnet/mert_cache.py
+DRUMS_DIR = _WS / "cache" / "drums"  # slotnet/drums_cache.py
 UNIFIED = _WS / "data" / "unified.jsonl"
 HOLDOUT = _WS / "data" / "test_holdout.json"
 
