@@ -76,6 +76,9 @@ def main() -> None:
     ap.add_argument("--level", action="store_true", help="condition on course LEVEL")
     ap.add_argument("--aug", action="store_true", help="mel gain/tilt/freq-mask augmentation")
     ap.add_argument("--heads", type=int, default=4)
+    ap.add_argument("--cnn", default="16,32,64", help="CNN channels per block")
+    ap.add_argument("--dropout", type=float, default=0.1)
+    ap.add_argument("--ema", type=float, default=0.0, help="EMA decay of weights used for eval/checkpoints (0 = off)")
     ap.add_argument("--vram-fraction", type=float, default=0.9, help="hard cap: OOM instead of silently spilling into shared RAM")
     args = ap.parse_args()
 
@@ -113,9 +116,19 @@ def main() -> None:
     n_excluded = sum(1 for r in rows if r["z"] is None or r["z"] < Z_MIN)
     log(f"songs excluded by alignment gate (z<{Z_MIN}): {n_excluded}/{len(rows)}")
 
-    cfg = NetConfig(d_model=args.d_model, n_layers=args.layers, n_heads=args.heads, masked=args.masked, use_level=args.level)
+    cfg = NetConfig(
+        d_model=args.d_model,
+        n_layers=args.layers,
+        n_heads=args.heads,
+        dropout=args.dropout,
+        cnn_channels=tuple(int(c) for c in args.cnn.split(",")),
+        masked=args.masked,
+        use_level=args.level,
+    )
     model = SlotNet(cfg).to(device)
     log(f"params: {sum(p.numel() for p in model.parameters()) / 1e6:.2f}M")
+    ema = torch.optim.swa_utils.AveragedModel(model, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema)) if args.ema else None
+    eval_model = ema.module if ema else model
     (out_dir / "config.json").write_text(json.dumps({"args": vars(args), "net": cfg.to_dict()}, indent=2), encoding="utf-8")
 
     ds = WindowDataset(train_items, store, window=args.window, samples_per_epoch=args.steps * args.batch_size, seed=args.seed, aug=args.aug)
@@ -157,6 +170,8 @@ def main() -> None:
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step()
         sched.step()
+        if ema:
+            ema.update_parameters(model)
         for k in ("loss", "presence", "type"):
             run[k] += float(losses[k])
         run["n"] += 1
@@ -167,21 +182,21 @@ def main() -> None:
             run = {"loss": 0.0, "presence": 0.0, "type": 0.0, "n": 0}
 
         if step % args.eval_every == 0 or step == args.steps:
-            res = evaluate(model, store, val_items, device, prior, window=args.window)
+            res = evaluate(eval_model, store, val_items, device, prior, window=args.window)
             score = selection_score(res["model"])
             log(fmt(f"step {step} VAL", res))
             hist.append({"step": step, "val": res, "score": score})
             if score > best:
                 best = score
-                torch.save({"model": model.state_dict(), "net": cfg.to_dict(), "step": step}, out_dir / "best.pt")
+                torch.save({"model": eval_model.state_dict(), "net": cfg.to_dict(), "step": step}, out_dir / "best.pt")
                 log(f"  best -> {score:.4f}")
         if step >= args.steps:
             break
 
-    torch.save({"model": model.state_dict(), "net": cfg.to_dict(), "step": args.steps}, out_dir / "last.pt")
+    torch.save({"model": eval_model.state_dict(), "net": cfg.to_dict(), "step": args.steps}, out_dir / "last.pt")
     ck = torch.load(out_dir / "best.pt", map_location=device)
-    model.load_state_dict(ck["model"])
-    hold = evaluate(model, store, hold_items, device, prior, window=args.window)
+    eval_model.load_state_dict(ck["model"])
+    hold = evaluate(eval_model, store, hold_items, device, prior, window=args.window)
     for c in ("all", *courses):
         if c in hold["model"]:
             log(fmt(f"HOLDOUT best@{ck['step']}", hold, c))

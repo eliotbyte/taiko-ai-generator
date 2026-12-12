@@ -110,3 +110,14 @@ def test_masked_model_and_iterative_decode(tmp_path):
              Oni_bpm=np.full(n, 150.0, dtype=np.float32), Oni_labels=np.zeros(n, dtype=np.int8))
     dec, p_ev, p_ty = decode_song(model.eval(), SongStore(tmp_path), Item(key, 3, 8), torch.device("cpu"), window=300, stride=150, n_iter=4)
     assert dec.shape == (n,) and (dec >= 0).all() and (dec <= 9).all()
+
+
+def test_make_playable_closes_rolls_and_drops_stray_ends():
+    from slotnet.generate import balloon_counts, make_playable
+
+    lab = np.array([9, 1, 5, 0, 0, 1, 7, 0, 0, 0, 9, 0, 6], dtype=np.int8)
+    out = make_playable(lab, ticks_per_beat=2)
+    assert out[0] == 0  # stray END
+    assert list(out[2:6]) == [5, 0, 9, 1]  # roll closed before the next hit
+    assert out[10] == 9 and balloon_counts(out, ticks_per_beat=2) == [8]
+    assert 9 in out[12:] or out[12] == 1  # trailing roll closed or turned into a hit

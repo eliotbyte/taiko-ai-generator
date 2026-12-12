@@ -63,8 +63,37 @@ def predict_song(model, store: SongStore, item: Item, device: torch.device, wind
     return p_ev, p_ty
 
 
+def _density_bias(p: np.ndarray) -> float:
+    """Logit shift so that thresholding at 0.5 keeps sum(p) events — the model's own expected
+    count. Iterative decoding otherwise commits the (confident) rests first and ends sparse."""
+    k = int(round(float(p.sum())))
+    if k <= 0:
+        return 0.0
+    logit = np.log(np.clip(p, 1e-6, 1 - 1e-6) / np.clip(1 - p, 1e-6, 1))
+    kth = np.sort(logit)[::-1][min(k, len(p)) - 1]
+    return float(-kth + 1e-4)
+
+
+_KA_T = _KA[1:]  # KA-coloured among type-head outputs (class - 1)
+
+
+def _ka_bias(pt: np.ndarray) -> float:
+    """Shift added to the KA-class log-probs so the share of KA among argmax types equals the
+    model's expected KA share (argmax alone is biased to the majority colour, DON)."""
+    if len(pt) == 0:
+        return 0.0
+    target = float(pt[:, _KA_T].sum(1).mean())
+    lp = np.log(np.clip(pt, 1e-9, 1))
+    best, best_err = 0.0, np.inf
+    for b in np.linspace(-1.0, 3.0, 81):
+        share = float(_KA_T[(lp + b * _KA_T).argmax(1)].mean())
+        if abs(share - target) < best_err:
+            best, best_err = float(b), abs(share - target)
+    return best
+
+
 @torch.no_grad()
-def decode_song(model, store: SongStore, item: Item, device: torch.device, window: int = 768, stride: int = 384, n_iter: int = 8) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def decode_song(model, store: SongStore, item: Item, device: torch.device, window: int = 768, stride: int = 384, n_iter: int = 8, calibrate: bool = True, hybrid: bool = True, ka_calibrate: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Iterative (MaskGIT) decoding for a masked model, windows left to right. In each window the
     ticks decided by earlier windows are given as input; the rest start as MASK and over n_iter
     passes the most confident decisions are committed (cosine schedule). Only the first `stride`
@@ -87,17 +116,41 @@ def decode_song(model, store: SongStore, item: Item, device: torch.device, windo
         known = dec[s0:s1].copy()
         todo = np.flatnonzero(known < 0)
         total = len(todo)
+        bias = None
+        ka_b = 0.0
+        if hybrid and len(todo):
+            # where: one calibrated pass with all undecided ticks masked; rests become known input
+            batch["label_in"] = torch.from_numpy(np.where(known >= 0, known, MASK)).unsqueeze(0).to(device)
+            out = model(batch)
+            logit = out["presence"][0].float()
+            bias = _density_bias(torch.sigmoid(logit).cpu().numpy()[todo]) if calibrate else 0.0
+            pe0 = torch.sigmoid(logit + bias).cpu().numpy()
+            rest = todo[pe0[todo] <= 0.5]
+            known[rest] = 0
+            p_ev[s0 + rest] = pe0[rest]
+            p_ty[s0 + rest] = torch.softmax(out["type"][0].float(), -1).cpu().numpy()[rest]
+            todo = todo[pe0[todo] > 0.5]
+            total = len(todo)
+            if ka_calibrate:  # off: forcing the KA share turns uncertain colours into coin flips (val color 0.72 -> 0.53)
+                ka_b = _ka_bias(torch.softmax(out["type"][0].float(), -1).cpu().numpy()[todo])
         for it in range(n_iter):
             if not len(todo):
                 break
             lab_in = np.where(known >= 0, known, MASK)
             batch["label_in"] = torch.from_numpy(lab_in).unsqueeze(0).to(device)
             out = model(batch)
-            pe = torch.sigmoid(out["presence"][0].float()).cpu().numpy()
+            logit = out["presence"][0].float()
+            if bias is None:
+                bias = _density_bias(torch.sigmoid(logit).cpu().numpy()[todo]) if calibrate else 0.0
+            pe = torch.sigmoid(logit + bias).cpu().numpy()
             pt = torch.softmax(out["type"][0].float(), -1).cpu().numpy()
             # joint distribution over REST + 9 classes; confidence = its max
-            joint = np.concatenate([(1 - pe)[:, None], pe[:, None] * pt], axis=1)
-            choice, conf = joint.argmax(1), joint.max(1)
+            if hybrid:  # what: event ticks only, most confident type first
+                adj = np.log(np.clip(pt, 1e-9, 1)) + ka_b * _KA_T
+                choice, conf = adj.argmax(1) + 1, adj.max(1)
+            else:
+                joint = np.concatenate([(1 - pe)[:, None], pe[:, None] * pt], axis=1)
+                choice, conf = joint.argmax(1), joint.max(1)
             remain_after = int(np.floor(total * np.cos(np.pi / 2 * (it + 1) / n_iter)))
             n_commit = len(todo) - remain_after if it < n_iter - 1 else len(todo)
             order = todo[np.argsort(-conf[todo], kind="stable")]

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "player",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "player", "run", "dev"],
+      "port": 5173
+    }
+  ]
+}

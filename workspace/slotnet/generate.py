@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Generate charts for held-out songs and write them for the player (player/, `npm run dev`).
+
+    docker compose run --rm train-gpu python workspace/slotnet/generate.py --ckpt workspace/train/outputs/slotnet/<run>/best.pt
+
+The tempo map (measures, BPM changes, GOGO, SCROLL) is taken from the song's TJA; the notes on
+it are the model's (iterative decoding, density from the model itself). GT and prediction are
+both written by tickchart.to_tja, so the player compares like with like.
+
+Output: workspace/train/outputs/slotnet/golden/{manifest.json, <key>.gt.tja, <key>.pred.tja}
+"""
+
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from slotnet.data import CACHE_DIR, COURSES, ROOT, course_charts, load_records, song_key  # noqa: E402
+from slotnet.dataset import SongStore, course_ok, items_for, load_index, select  # noqa: E402
+from slotnet.evaluate import decode_song  # noqa: E402
+from slotnet.net import NetConfig, SlotNet  # noqa: E402
+from tickchart import C, TickChart, to_tja  # noqa: E402
+
+OUT = ROOT / "workspace" / "train" / "outputs" / "slotnet" / "golden"
+_SUSTAIN = {C["ROLL"], C["ROLL_BIG"], C["BALLOON"], C["BALLOON_BIG"]}
+_BALLOONS = {C["BALLOON"], C["BALLOON_BIG"]}
+
+
+def make_playable(labels: np.ndarray, ticks_per_beat: int = 12, max_roll_beats: float = 4.0) -> np.ndarray:
+    """Valid TJA note stream: every roll/balloon is closed by END before the next note,
+    stray ENDs are dropped, and a roll without an END is closed after the gap or max_roll_beats."""
+    out = labels.copy()
+    open_at = -1
+    for i, c in enumerate(labels):
+        c = int(c)
+        if c == C["END"]:
+            if open_at < 0:
+                out[i] = 0
+            open_at = -1
+        elif c > 0:
+            if open_at >= 0:  # a note while a roll is open: close the roll on the previous tick
+                out[i - 1] = C["END"] if i - 1 > open_at else out[i - 1]
+                if i - 1 == open_at:
+                    out[open_at] = C["DON"]  # zero-length roll → a plain hit
+                open_at = -1
+            if c in _SUSTAIN:
+                open_at = i
+        elif open_at >= 0 and i - open_at >= max_roll_beats * ticks_per_beat:
+            out[i] = C["END"]
+            open_at = -1
+    if open_at >= 0:
+        end = min(len(out) - 1, open_at + ticks_per_beat)
+        if end > open_at:
+            out[end] = C["END"]
+        else:
+            out[open_at] = C["DON"]
+    return out
+
+
+def balloon_counts(labels: np.ndarray, ticks_per_beat: int = 12) -> list[int]:
+    """Hits per balloon: ~4 per beat of duration, at least 5."""
+    counts = []
+    open_at = -1
+    for i, c in enumerate(labels):
+        if c in _BALLOONS:
+            open_at = i
+        elif c == C["END"] and open_at >= 0 and labels[open_at] in _BALLOONS:
+            counts.append(max(5, int(round(4 * (i - open_at) / ticks_per_beat))))
+            open_at = -1
+        elif c == C["END"]:
+            open_at = -1
+    return counts
+
+
+def join_courses(texts: list[str]) -> str:
+    """to_tja writes one course per text with its own header; keep the first header."""
+    head = texts[0].split("COURSE:", 1)[0]
+    return head + "".join("COURSE:" + t.split("COURSE:", 1)[1] + "\n" for t in texts)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", type=Path, required=True)
+    ap.add_argument("--split", default="holdout", choices=("holdout", "golden", "val"))
+    ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--out", type=Path, default=OUT)
+    args = ap.parse_args()
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    ck = torch.load(args.ckpt, map_location=device)
+    model = SlotNet(NetConfig.from_dict(ck["net"])).to(device).eval()
+    model.load_state_dict(ck["model"])
+    store = SongStore(CACHE_DIR)
+    rows = select(load_index(CACHE_DIR), args.split)
+    if args.limit:
+        rows = rows[: args.limit]
+    recs = {song_key(r): r for r in load_records()}
+    args.out.mkdir(parents=True, exist_ok=True)
+
+    manifest, stats = [], []
+    for row in rows:
+        rec = recs[row["key"]]
+        charts = course_charts(rec)
+        items = {COURSES[it.course]: it for it in items_for([row])}
+        gt_texts, pred_texts = [], []
+        for name in COURSES:
+            if name not in charts or name not in items or not course_ok(row, name):
+                continue
+            tc = charts[name]
+            dec, _, _ = decode_song(model, store, items[name], device)
+            lab = make_playable(np.where(dec > 0, dec, 0).astype(np.int8))
+            pred = dataclasses.replace(tc, labels=lab, balloon=balloon_counts(lab))
+            gt_texts.append(to_tja(tc, title=row["id"]))
+            pred_texts.append(to_tja(pred, title=row["id"] + " [slotnet]"))
+            gt_n = int((tc.labels > 0).sum())
+            stats.append({"key": row["key"], "course": name, "gt_events": gt_n, "pred_events": int((lab > 0).sum())})
+        if not gt_texts:
+            continue
+        (args.out / f"{row['key']}.gt.tja").write_text(join_courses(gt_texts), encoding="utf-8")
+        (args.out / f"{row['key']}.pred.tja").write_text(join_courses(pred_texts), encoding="utf-8")
+        manifest.append(
+            {
+                "id": row["key"],
+                "title": row["id"],
+                "audio": rec["audio_path"].replace("\\", "/"),
+                "gt_tja": f"golden/{row['key']}.gt.tja",
+                "pred_tja": f"golden/{row['key']}.pred.tja",
+                "offset": float(rec["offset"]),
+                "bpm": float(rec["bpm"]),
+            }
+        )
+        print(f"{row['id']}: {len(gt_texts)} courses", flush=True)
+    (args.out / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1), encoding="utf-8")
+    (args.out / "generate_info.json").write_text(
+        json.dumps({"ckpt": str(args.ckpt), "step": ck.get("step"), "split": args.split, "courses": stats}, ensure_ascii=False, indent=1),
+        encoding="utf-8",
+    )
+    print(f"{len(manifest)} songs → {args.out}")
+
+
+if __name__ == "__main__":
+    main()

@@ -2,7 +2,7 @@ import { DemoPlayer, SfxEngine, fmtTime, type SfxSource } from "./demoPlayer";
 import { LaneRenderer } from "./laneRenderer";
 import { SdImageOverlay } from "./sdImageOverlay";
 import { notesForCourse, parseTja } from "./tjaParser";
-import { chartToMedia, mediaToChart } from "./timing";
+import { mediaToChart } from "./timing";
 import type { ManifestEntry, TimedNote } from "./types";
 
 const MANIFEST_URL = "/api/manifest.json";
@@ -267,7 +267,7 @@ export async function boot() {
     demoStartSec = gtSong.demoStartSec;
     const startMedia =
       chkDemo.checked && demoStartSec != null
-        ? chartToMedia(demoStartSec, gtSong.offsetSec)
+        ? demoStartSec /* DEMOSTART is audio time */
         : 0;
     player.setStartMedia(startMedia);
     player.setNoteStreams(gtNotes, predNotes);
@@ -340,7 +340,7 @@ export async function boot() {
     player.setSfxSource(sfxSource.value as SfxSource);
     const startMedia =
       chkDemo.checked && demoStartSec != null
-        ? chartToMedia(demoStartSec, player.getOffset())
+        ? demoStartSec
         : 0;
     player.setStartMedia(startMedia);
     void player.play();

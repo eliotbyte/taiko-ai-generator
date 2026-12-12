@@ -54,8 +54,15 @@ function manifestEntryCount(dir: string): number {
   }
 }
 
-/** Prefer the richest strip_split golden dir (most songs). Ignore square layouts. */
+/** TAIKO_GOLDEN_DIR if it has a manifest, else slotnet's generated charts, else legacy dirs. */
 function resolveGoldenDir(repoRoot: string): string {
+  if (process.env.TAIKO_GOLDEN_DIR) {
+    const envDir = path.resolve(repoRoot, process.env.TAIKO_GOLDEN_DIR);
+    if (fs.existsSync(path.join(envDir, "manifest.json"))) return envDir;
+  }
+  const slotnet = path.join(repoRoot, "workspace/train/outputs/slotnet/golden");
+  if (fs.existsSync(path.join(slotnet, "manifest.json"))) return slotnet;
+
   const candidates = [
     path.join(repoRoot, "workspace/train/outputs/v09/golden_strip"),
     path.join(repoRoot, "workspace/train/outputs/v09/golden_strips"),
