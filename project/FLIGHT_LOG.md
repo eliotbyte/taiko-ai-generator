@@ -1,72 +1,72 @@
 # Flight Log — Taiko chart training
 
-Хронологический лог экспериментов, инфраструктуры и выводов.  
-**Последнее обновление:** 2026-12-12
+Chronological log of experiments, infrastructure and conclusions.  
+**Last updated:** 2026-12-13
 
 ---
 
-## 2026-12-12 — перезапуск: данные, формат без потерь, SlotNet
+## 2026-12-12 — restart: data, lossless format, SlotNet
 
-### Данные
-- **OFFSET-знак**: время ноты было `offset + chart_ms` при аудио, сдвинутом на −offset → все ноты всех прошлых
-  экспериментов стояли на 2×|OFFSET| (1.5–4 с) раньше звука. Исправлено; onset z 0.39 → 2.03.
-- **Команды внутри такта** (#BPMCHANGE/#DELAY/#SCROLL/#GOGO/#MEASURE) применялись в конце такта: 343 песни со
-  сдвигом нот (медиана 0.31 с, p90 1.8 с). Теперь поток токенов, как в TJA.
-- **Дубли id** в `unified.jsonl` (135 записей: кавер/оригинал в одной папке) — ключ кэша теперь из пути TJA.
-- **Формат без потерь** `tickchart`: 48 тиков на целую ноту по собственным тактам курса, 10 классов (DON, KA,
-  большие, роллы, шарики, END). Ноты вне сетки 0.11%, точный round trip у 99.75% курсов; ~10 «гиммик»-песен исключены.
-  Сетка 1/16 теряла 3–5% нот (триоли), DON/KA-only — роллы, шарики и большие ноты.
-- Гейт выравнивания на кэше (spectral-flux z ≥ 0.8 ≈ librosa z 1.0): исключено ~180/2737 песен.
+### Data
+- **OFFSET sign**: note time was `offset + chart_ms` while the audio was shifted by −offset → in every past
+  experiment all notes sat 2×|OFFSET| (1.5–4 s) before their sound. Fixed; onset z 0.39 → 2.03.
+- **Mid-measure commands** (#BPMCHANGE/#DELAY/#SCROLL/#GOGO/#MEASURE) were applied at the end of the measure: 343 songs
+  had shifted notes (median 0.31 s, p90 1.8 s). Now a token stream, as in TJA.
+- **Duplicate ids** in `unified.jsonl` (135 records: cover/original in one folder) — the cache key now comes from the TJA path.
+- **Lossless format** `tickchart`: 48 ticks per whole note over the course's own measures, 10 classes (DON, KA,
+  big notes, rolls, balloons, END). Notes off the grid 0.11%, exact round trip for 99.75% of courses; ~10 "gimmick" songs excluded.
+  A 1/16 grid lost 3–5% of notes (triplets); DON/KA-only lost rolls, balloons and big notes.
+- Alignment gate on the cache (spectral-flux z ≥ 0.8 ≈ librosa z 1.0): ~180/2737 songs excluded.
 
 ### VRAM
-Windows/WDDM молча уводит переполнение VRAM в общую RAM — обучение «висит». Теперь
-`set_per_process_memory_fraction(0.9)` (OOM вместо тормозов) и лог `vram=` каждые 100 шагов.
+Windows/WDDM silently spills VRAM overflow into shared RAM — training "hangs". Now
+`set_per_process_memory_fraction(0.9)` (OOM instead of a slowdown) and a `vram=` log line every 100 steps.
 
-### Модель и абляции (val 232 курса, 12k шагов; baselines: ритм-шаблон без аудио f1@K 0.632, onset 0.341)
+### Model and ablations (val 232 courses, 12k steps; baselines: rhythm template without audio f1@K 0.632, onset 0.341)
 
-| run | f1@K | decoded F1 | плотность | цвет (majority 0.699) |
+| run | f1@K | decoded F1 | density | colour (majority 0.699) |
 |---|---|---|---|---|
 | abl-base | 0.720 | — | — | 0.721 |
-| abl-masked (MASK-вход + итеративная генерация) | 0.721 | 0.590 | 0.56 | 0.773 |
-| abl-masked-lvl-aug (+LEVEL, аугментации) | 0.725 | 0.668 → **0.719** с калибровкой | 1.02 | 0.722 |
+| abl-masked (MASK input + iterative generation) | 0.721 | 0.590 | 0.56 | 0.773 |
+| abl-masked-lvl-aug (+LEVEL, augmentations) | 0.725 | 0.668 → **0.719** with calibration | 1.02 | 0.722 |
 | big-v1 (CNN 32/64/128, d384×6, EMA, 20k) | 0.715 | 0.724 | 1.02 | 0.724 |
 
-- Плато к ~3k шагов при любом размере: presence-лосс почти не падает даже на train → упор в информацию
-  (аудио-признаки), а не в ёмкость. Type-лосс на train падает, на val нет → цвет переобучается.
-- **Потолок цвета**: у одного автора в Hard и Oni одной песни цвет совпадающей ноты одинаков лишь в ~80%.
-- **Декодирование**: итеративное «где» коммитит паузы первыми и недоставляет нот (плотность 0.74–0.82);
-  гибрид «где» одним калиброванным проходом + итеративный тип — 0.719 при плотности 1.02.
-  Калибровка доли KA — хуже (цвет 0.53), сэмплирование (T 0.5/1) — хуже по F1 и реализму.
-- **Реализм** (`error_analysis.py`): модель тянется к долям (Easy 97% нот на долях против 85% у GT, Normal
-  90/73), корреляция плотности по 4 долям 0.4–0.6. Калибровка плотности по группам долей: posTV 0.133 → 0.073
-  ценой −0.024 F1 — включена в генераторе по умолчанию.
+- Plateau by ~3k steps at any size: the presence loss barely drops even on train → the limit is information
+  (audio features), not capacity. The type loss drops on train but not on val → colour overfits.
+- **Colour ceiling**: for one charter, in the Hard and Oni courses of the same song, a shared note has the same colour only ~80% of the time.
+- **Decoding**: iterative "where" commits rests first and under-places notes (density 0.74–0.82);
+  hybrid "where" in one calibrated pass + iterative type — 0.719 at density 1.02.
+  KA-share calibration is worse (colour 0.53); sampling (T 0.5/1) is worse in F1 and realism.
+- **Realism** (`error_analysis.py`): the model gravitates to beats (Easy 97% of notes on beats vs 85% in GT, Normal
+  90/73); density correlation over 4-beat windows 0.4–0.6. Density calibration per beat-position group: posTV 0.133 → 0.073
+  at −0.024 F1 — on by default in the generator.
 
-### Holdout (big-v1, 50 песен / 193 курса)
-decoded F1 **0.741** (Easy 0.693, Normal 0.716, Hard 0.762, Oni 0.791), плотность 0.98, цвет 0.696 (majority 0.665).
+### Holdout (big-v1, 50 songs / 193 courses)
+decoded F1 **0.741** (Easy 0.693, Normal 0.716, Hard 0.762, Oni 0.791), density 0.98, colour 0.696 (majority 0.665).
 
-### Прочее
-- `player/`: тот же баг OFFSET и команд в такте, плюс ноты всех веток складывались. Парсер переписан, сверен
-  с Python на 400 песнях. Генератор пишет `outputs/slotnet/golden/` — плеер берёт его по умолчанию.
-- `tempo.py`: BPM точно 85% (98.7% с точностью до октавы), сетка пригодна в 79%, сильная доля ~48%.
-- `export_onnx.py`: int8 7 МБ, расхождение с PyTorch < 0.008.
+### Other
+- `player/`: the same OFFSET and mid-measure command bug, plus notes of all branches were stacked. Parser rewritten, checked
+  against Python on 400 songs. The generator writes `outputs/slotnet/golden/` — the player uses it by default.
+- `tempo.py`: BPM exact 85% (98.7% up to octave), grid usable in 79%, downbeat ~48%.
+- `export_onnx.py`: int8 7 MB, difference from PyTorch < 0.008.
 
-### Дальше
-Самый вероятный рычаг — аудио-признаки: предобученный музыкальный энкодер (MERT и т.п.) или разделение на
-стемы (барабаны/вокал). Требует скачивания весов.
+### Next
+The most likely lever is audio features: a pretrained music encoder (MERT etc.) or source separation into
+stems (drums/vocals). Requires downloading weights.
 
 ---
 
 ## 2026-06-20 — v0.5 build + compare + v0.6 hardening + Phase 2 (fail)
 
-### Цель сессии
+### Session goal
 
-Поднять **v0.5** (DON/KA AR + difficulty conditioning), честный eval на **golden 10**, смотреть preds в **chart compare player**.
+Bring up **v0.5** (DON/KA AR + difficulty conditioning), honest eval on **golden 10**, inspect preds in the **chart compare player**.
 
 ---
 
-### v0.5 — что реализовано
+### v0.5 — what was implemented
 
-| Компонент | Путь |
+| Component | Path |
 |-----------|------|
 | Difficulty scoring | `workspace/train/score_chart_difficulty.py` → `outputs/v05/difficulty_normal.json` (2546 songs) |
 | Dataset | `workspace/train/v05_dataset.py` — full-song tokens, sustain chunks excluded |
@@ -80,18 +80,18 @@ decoded F1 **0.741** (Easy 0.693, Normal 0.716, Hard 0.762, Oni 0.791), плот
 
 ---
 
-### v0.5 — первый полный train (30 ep, AMP, lr=3e-4)
+### v0.5 — first full train (30 ep, AMP, lr=3e-4)
 
 ```
 best golden_f1 = 0.407 @ ep3 (ep5–9 tie)
 ep30: loss=0.676, golden_f1=0.365
-comp_bad = 0/10 все эпохи
+comp_bad = 0/10 all epochs
 vs v0.1 baseline 0.210 → ~2×
 ```
 
-**Паттерн:** loss падает, golden F1 плато @ ep3 — классический train/infer gap (teacher forcing vs AR decode).
+**Pattern:** loss drops, golden F1 plateaus @ ep3 — the classic train/infer gap (teacher forcing vs AR decode).
 
-**Ckpt:** `workspace/train/outputs/v05/v05_donka_ar.pt` (best ep3 weights) — **позже потерян с диска**, остался только `v05_report.json`.
+**Ckpt:** `workspace/train/outputs/v05/v05_donka_ar.pt` (best ep3 weights) — **later lost from disk**, only `v05_report.json` remains.
 
 ---
 
@@ -101,44 +101,44 @@ vs v0.1 baseline 0.210 → ~2×
 - `player/vite-plugin-taiko-assets.ts` — auto-pick `v05/golden` if manifest exists, else `m4/golden`
 - `workspace/generate_golden_charts.py --model v05` → `outputs/v05/golden/*_{gt,pred}.tja` + manifest
 
-**Запуск:** `cd player; npm run dev` → http://localhost:5173, course **Normal**.
+**Run:** `cd player; npm run dev` → http://localhost:5173, course **Normal**.
 
 ---
 
-### Проблема: preds = ровный метроном
+### Problem: preds = steady metronome
 
-Сравнение pred vs GT на golden (10 songs):
+Pred vs GT on golden (10 songs):
 
 | | pred (v0.5 decode) | GT Normal |
 |--|-------------------|-----------|
 | DON / KA | 3983 / **0** | 1986 / **1013** |
 | unique measures | **28** / 1008 | **506** / 1112 |
-| top pattern | `1000100010001000` ~99% тактов | разнообразные фразы |
+| top pattern | `1000100010001000` in ~99% of measures | varied phrases |
 
-**Диагноз:** модель декодит `GAP_3 → DON → GAP_3 → DON…` — попадает по **таймингу** (F1≈0.41), но **0 KA**, нет фраз. Не баг export/player — collapse в AR decode.
+**Diagnosis:** the model decodes `GAP_3 → DON → GAP_3 → DON…` — it hits the **timing** (F1≈0.41) but **0 KA**, no phrases. Not an export/player bug — collapse in AR decode.
 
 ---
 
-### Инцидент: bad checkpoint + invalid compare
+### Incident: bad checkpoint + invalid compare
 
-После потери ep3 ckpt перетренировали 3 ep / 30 ep с AMP:
+After losing the ep3 ckpt, retrained 3 ep / 30 ep with AMP:
 
 ```
 ep1 golden_f1=0.353 → ep2 loss=NaN / 9.8 → ep3+ golden_f1=0.007
 pred: 100% DON metronome, ka=0
 ```
 
-Compare показывал **мусорные preds** (F1=0.007 ckpt).  
-**Действия:** `v05_donka_ar.pt` → `v05_broken.pt`, golden manifest помечен stale.
+Compare showed **garbage preds** (F1=0.007 ckpt).  
+**Actions:** `v05_donka_ar.pt` → `v05_broken.pt`, golden manifest marked stale.
 
 ---
 
 ### v0.6 Phase 0 — training hygiene
 
-Изменения в `train_v05.py`:
+Changes in `train_v05.py`:
 
 - default `--no-amp`, `lr=1e-4`, `grad_clip=0.5`
-- skip batch только на **NaN/Inf** (не на loss>50 — убивает ep1 на random init, CE~60)
+- skip a batch only on **NaN/Inf** (not on loss>50 — that kills ep1 at random init, CE~60)
 - per-epoch ckpt: `v05_ep{NN}.pt`, best: `v05_best.pt`
 - golden eval: `ka_ratio`, `unique_bars`, `top_bar_pct` (`train/golden_pattern.py`)
 
@@ -147,25 +147,25 @@ Compare показывал **мусорные preds** (F1=0.007 ckpt).
 ```
 ep1 loss=2.09  golden_f1=0.312
 ep2 loss=1.11  golden_f1=0.250
-ep3 loss=1.04  golden_f1=0.406  ← воспроизвели старый best
+ep3 loss=1.04  golden_f1=0.406  ← reproduced the old best
 ```
 
-Golden preds перегенерены. Compare снова валиден, но **ka=0, top=99%** — тот же collapse.
+Golden preds regenerated. Compare valid again, but **ka=0, top=99%** — the same collapse.
 
 ---
 
 ### v0.6 Phase 2 — scheduled sampling + grammar train + KA weight
 
-**Добавлено:**
+**Added:**
 
 - Scheduled sampling: `p_teacher = max(0.1, 1 - (ep-1)/(epochs-1))`
 - `--grammar-train` default True
-- KA class weight ×2.0 в CE
-- `--resume` для ckpt
+- KA class weight ×2.0 in CE
+- `--resume` for ckpt
 
-**Run 1 (slow):** grammar mask Python loop 2048×/forward → **~60 min/ep**. Ep1: F1=0.355, ka=0, top=51%. Убит на ep2.
+**Run 1 (slow):** grammar mask Python loop 2048×/forward → **~60 min/ep**. Ep1: F1=0.355, ka=0, top=51%. Killed at ep2.
 
-**Оптимизация:** vectorized `apply_grammar_mask_seq()` в `v05_grammar.py` → **~8 s/100 batches**, ~5 min/ep.
+**Optimization:** vectorized `apply_grammar_mask_seq()` in `v05_grammar.py` → **~8 s/100 batches**, ~5 min/ep.
 
 **Run 2 (668367, 10 ep, resume v05_ep01.pt):**
 
@@ -175,43 +175,43 @@ Golden preds перегенерены. Compare снова валиден, но *
 | 2 | 19M | 0.005 | **100%** | KA 99% | 0.89 |
 | 3–10 | 140M–430M | ~0.005–0.007 | flip | collapse | ↓ |
 
-**Best saved @ ep1** — Phase 2 sampling **взорвался** с ep2: loss → миллионы, модель флипнулась DON-only → KA-only.
+**Best saved @ ep1** — Phase 2 sampling **blew up** from ep2: loss → millions, the model flipped from DON-only to KA-only.
 
-**Вероятные причины:**
+**Likely causes:**
 
-1. Scheduled sampling mix forward **без grammar** → illegal prefix → gradient explosion
-2. KA weight ×2 + sampling → flip collapse в другую сторону
-3. Нет skip batch при exploding loss после ep1
+1. Scheduled sampling mix forward **without grammar** → illegal prefix → gradient explosion
+2. KA weight ×2 + sampling → flip collapse the other way
+3. No batch skip on exploding loss after ep1
 
-Golden preds перегенерены с `v05_best.pt` (ep1 weights).
+Golden preds regenerated from `v05_best.pt` (ep1 weights).
 
 ---
 
-### Текущие артефакты
+### Artifacts at the time
 
 | Path | Notes |
 |------|-------|
 | `outputs/v05/v05_best.pt` | **best deploy** golden_f1=0.407 @ ep1 (Phase 2 run) |
 | `outputs/v05/v05_donka_ar.pt` | same weights (best loaded at end) |
 | `outputs/v05/v05_ep01.pt` … `v05_ep10.pt` | per-epoch snapshots |
-| `outputs/v05/v05_broken.pt` | collapsed ckpt, F1=0.007 — не использовать |
+| `outputs/v05/v05_broken.pt` | collapsed ckpt, F1=0.007 — do not use |
 | `outputs/v05/v05_report.json` | Phase 2 history |
 | `outputs/v05/golden/` | GT + pred .tja, manifest (from v05_best) |
 | `outputs/v05/difficulty_normal.json` | 2546 songs |
 
 ---
 
-### Выводы
+### Conclusions
 
-1. **F1≠playability.** golden_f1=0.407 при DON-only metronome — метрика ловит timing, не паттерн.
-2. **Chunk val врёт**, golden 10 — единственный honest metric (уже знали с M3).
-3. **AMP + lr=3e-4** → NaN; **no-amp + 1e-4** стабильно.
-4. **Scheduled sampling** в текущем виде **сломан** — нужен grammar на mix forward, медленный ramp, skip exploding batches.
-5. **Следующий рычаг без sampling:** KA weight + grammar-only train + mask sustain loss (Phase 3), или phrase-level encoder (v0.7).
+1. **F1 ≠ playability.** golden_f1=0.407 with a DON-only metronome — the metric catches timing, not patterns.
+2. **Chunk val lies**; golden 10 is the only honest metric (known since M3).
+3. **AMP + lr=3e-4** → NaN; **no-amp + 1e-4** is stable.
+4. **Scheduled sampling** in its current form is **broken** — needs grammar on the mix forward, a slow ramp, skipping exploding batches.
+5. **Next lever without sampling:** KA weight + grammar-only train + mask sustain loss (Phase 3), or a phrase-level encoder (v0.7).
 
 ---
 
-### Команды (актуальные)
+### Commands (at the time)
 
 ```powershell
 # Train (stable defaults)
@@ -225,74 +225,74 @@ cd player; npm run dev
 
 ---
 
-### Next (не сделано)
+### Next (not done)
 
 - [ ] Fix scheduled sampling (grammar on mix, slow ramp, loss guard)
-- [ ] Phase 3: mask sustain loss instead of exclude chunks
-- [ ] Richer deploy gate: F1 + ka_ratio + unique_bars (не только F1)
+- [ ] Phase 3: mask sustain loss instead of excluding chunks
+- [ ] Richer deploy gate: F1 + ka_ratio + unique_bars (not F1 alone)
 - [ ] Update player README / PROJECT_STATE tooling checkboxes
 
 ---
 
-## 2026-12-12 — постмортем и чистка
+## 2026-12-12 — post-mortem and cleanup
 
-- Найдена корневая причина всех неудач: время нот = `offset + chart_ms` (`chart_parser.py`), а `grid.offset_pad`
-  дополнительно паддит аудио на |offset| → ноты на 2×|OFFSET| (1.5–4 с) раньше звука.
-  Onset z-score в моменты нот: 0.39 как в пайплайне vs 1.31 после сдвига (20 train-песен).
-- Также: `chunk_mel[:64]` покрывает 29–55% чанка; AR-модели видят 1 mel-кадр на слот.
-- `git init`, снапшот всего кода (`9593699`), удалены SD-inpaint, датасеты, все чекпоинты, жанровые/стилевые признаки,
-  версионный код v02–v10. План: `PLAN_2026-12.md`.
+- Root cause of all failures found: note time = `offset + chart_ms` (`chart_parser.py`), while `grid.offset_pad`
+  additionally padded the audio by |offset| → notes 2×|OFFSET| (1.5–4 s) before their sound.
+  Onset z-score at note times: 0.39 as in the pipeline vs 1.31 after the shift (20 train songs).
+- Also: `chunk_mel[:64]` covers 29–55% of a chunk; AR models see 1 mel frame per slot.
+- `git init`, snapshot of all code (`9593699`); removed SD-inpaint, datasets, all checkpoints, genre/style features,
+  versioned code v02–v10. Plan: `PLAN_2026-12.md`.
 
-## 2026-12-12 — фикс OFFSET (шаг 2 плана)
+## 2026-12-12 — OFFSET fix (plan step 2)
 
-- `chart_parser.py`: время = `-OFFSET + chart_ms` (секунды аудиофайла), BPM-таймлайн тоже.
-- `grid.offset_pad` = `max(0, OFFSET)`: паддинг нужен только если первый такт до начала аудио (OFFSET > 0).
-- Тест парсера `test_wonderful_routine` утверждал `time_ms < 0` — закреплял баг, исправлен.
-- `unified.jsonl` перегенерирован (2737 песен, как раньше).
-- Новый гейт `check_alignment.py` / `test_alignment.py`, 200 песен: **z_mean 2.03, 95% z≥1** (было ~0.4).
-  Плохие — в основном BPM-change: снап в `build_snap_grid` теряет ноты / остаточный сдвиг 20–250 мс.
-- `boredom/difficulty` scores не зависят от аудио — остаются валидными.
-  `reports/variable_bpm_eval*` (beat tracking) считались против сдвинутых GT-долей — не доверять.
+- `chart_parser.py`: time = `-OFFSET + chart_ms` (seconds of the audio file), the BPM timeline too.
+- `grid.offset_pad` = `max(0, OFFSET)`: padding is needed only if the first measure is before the audio starts (OFFSET > 0).
+- Parser test `test_wonderful_routine` asserted `time_ms < 0` — it locked in the bug; fixed.
+- `unified.jsonl` regenerated (2737 songs, as before).
+- New gate `check_alignment.py` / `test_alignment.py`, 200 songs: **z_mean 2.03, 95% z≥1** (was ~0.4).
+  The bad ones are mostly BPM changes: snapping in `build_snap_grid` loses notes / residual shift of 20–250 ms.
+- `boredom/difficulty` scores do not depend on audio — still valid.
+  `reports/variable_bpm_eval*` (beat tracking) was computed against shifted GT beats — do not trust.
 
-## 2026-12-12 — роллы и MERT
+## 2026-12-12 — rolls and MERT
 
-- **Роллы/шарики** генерировались, но рваными: 33% роллов сразу продолжались таким же (у людей 5%), 46% короче доли
-  (13%), медиана 1.25 доли (2.4). `generate.consolidate_sustains` склеивает фрагменты (зазор ≤ 1 доли) и превращает
-  роллы < ½ доли в удар; `max_roll_beats` 4→8. После: 1180 роллов / 530 шариков, медиана 2.5 доли
+- **Rolls/balloons** were generated but fragmented: 33% of rolls were immediately followed by another one of the same kind (5% in human charts),
+  46% shorter than a beat (13%), median 1.25 beats (2.4). `generate.consolidate_sustains` glues fragments (gap ≤ 1 beat) and turns
+  rolls < ½ beat into a hit; `max_roll_beats` 4→8. After: 1180 rolls / 530 balloons, median 2.5 beats
   (GT: 1302 / 673, 2.4).
-- **MERT-v1-95M** (m-a-p, rev `12af15f`, HF cache в `workspace/cache/hf`), замороженный, 75 Гц.
-  Линейные пробы по слоям (160/60 песен, `reports/mert_probe.json`, к признакам добавлены one-hot сложности и
-  позиции в доле, AP на сбалансированной выборке): только сложность+позиция 0.928, mel ±2 кадра 0.943,
-  MERT 1 кадр 0.950–0.955 (все слои почти равны). Цвет AP: 0.39 / 0.43 / ~0.48.
-- Кэш слоёв 4 и 8: `slotnet/mert_cache.py`, 2737 песен, 18 мин, 68 ГБ (`workspace/cache/mert`).
-  Модель: `--mert` → смесь слоёв через softmax, ±1 кадр MERT на тик, MLP, прибавляется к mel-ветке.
-- `mert-v1` = настройки big-v1 + `--mert`, 14.3M параметров, ~50 с на 100 шагов. Лучший шаг 12k.
-  Holdout, 193 курса:
+- **MERT-v1-95M** (m-a-p, rev `12af15f`, HF cache in `workspace/cache/hf`), frozen, 75 Hz.
+  Linear probes per layer (160/60 songs, `reports/mert_probe.json`, features include one-hot difficulty and
+  position in beat, AP on a balanced sample): difficulty+position only 0.928, mel ±2 frames 0.943,
+  MERT 1 frame 0.950–0.955 (all layers nearly equal). Colour AP: 0.39 / 0.43 / ~0.48.
+- Cache of layers 4 and 8: `slotnet/mert_cache.py`, 2737 songs, 18 min, 68 GB (`workspace/cache/mert`).
+  Model: `--mert` → softmax layer mix, ±1 MERT frame per tick, MLP, added to the mel branch.
+- `mert-v1` = big-v1 settings + `--mert`, 14.3M parameters, ~50 s per 100 steps. Best step 12k.
+  Holdout, 193 courses:
 
   | | f1@K | dec f1 global | dec f1 group | posTV group | densCorr | color |
   |---|---|---|---|---|---|---|
   | big-v1 | 0.731 | 0.741 | 0.714 | 0.072 | 0.515 | 0.696 |
   | mert-v1 | **0.741** | **0.745** | **0.720** | **0.067** | **0.533** | 0.695 |
 
-  Небольшой стабильный прирост по расстановке нот, цвет без изменений. Плато по-прежнему около 12k шагов.
-  Вывод: аудио-признаки — не главный ограничитель. Дальше смотреть на неоднозначность разметки (цвет, выбор
-  нот внутри такта) и на условие по стилю/автору.
-- Чарты в плеере перегенерированы с `mert-v1`.
+  A small steady gain in note placement, colour unchanged. Plateau still around 12k steps.
+  Conclusion: audio features are not the main limit. Next: label ambiguity (colour, which notes to pick
+  within a measure) and conditioning on style/charter.
+- Player charts regenerated with `mert-v1`.
 
-## 2026-12-12 — барабаны (Demucs), стиль, баланс нот
+## 2026-12-12 — drums (Demucs), style, note balance
 
-- **Demucs htdemucs** (`slotnet/drums_cache.py`, `--subset probe`): барабанная дорожка → log-mel на сетке mel.npy,
-  220 песен, ~0.5 песни/с (вся база ~1.6 ч). Пробы (`slotnet/drums_probe.py`, `reports/drums_probe.json`),
-  наличие / цвет AP: mel 0.940 / 0.426, drums 0.938 / 0.460, mel+drums 0.943 / 0.451. Слабее MERT (цвет ~0.48) —
-  полный прогон и вход в модель отложены.
-- **Условие по стилю** (`--style`): 6 чисел чарта (плотность, доля KA, 8-х, 16-х, больших, роллов) — в обучении из
-  GT с 20% dropout, при генерации медианы по course:level из чекпоинта (`--style default|oracle|none`,
-  `--style-set`). `style-v1` = mert-v1 + `--style`, 14.4M, 16k шагов, лучший 12k. Holdout:
-  oracle dec f1 0.754, default 0.744, none 0.745 (mert-v1 0.745). KA default 0.22 при GT 0.34
-  (Easy 0.04 / 0.25). Модель условие почти игнорирует — argmax всё равно уходит в DON.
-- **Постобработка в generate** (`--raw` выключает): `drop_adjacent` — из двух ударов в соседних тиках оставляет
-  более уверенный (были в 35/50 Oni-чартах, у людей 4/50); `rebalance` — перекрашивает ближайшие по p_type удары до
-  доли KA (медиана course:level) и больших (среднее course:level по train), роллы → шарики до 35%.
-  Holdout 51 песня: KA 0.22/0.29/0.38/0.44 (GT 0.26/0.30/0.37/0.44), большие 15/11/7/5% (GT 18/14/9/6%).
-- Открыто: роллов+шариков мало (Oni 4.8 на чарт, GT 8.0); повторов тактов на Hard/Oni мало (3–4% vs 5–8%),
-  на Easy много (27% vs 12%).
+- **Demucs htdemucs** (`slotnet/drums_cache.py`, `--subset probe`): drum stem → log-mel on the mel.npy grid,
+  220 songs, ~0.5 songs/s (whole dataset ~1.6 h). Probes (`slotnet/drums_probe.py`, `reports/drums_probe.json`),
+  presence / colour AP: mel 0.940 / 0.426, drums 0.938 / 0.460, mel+drums 0.943 / 0.451. Weaker than MERT (colour ~0.48) —
+  full run and model input postponed.
+- **Style conditioning** (`--style`): 6 chart numbers (density, KA share, 8ths, 16ths, big notes, rolls) — from GT in training
+  with 20% dropout, at generation the course:level medians stored in the checkpoint (`--style default|oracle|none`,
+  `--style-set`). `style-v1` = mert-v1 + `--style`, 14.4M, 16k steps, best 12k. Holdout:
+  oracle dec f1 0.754, default 0.744, none 0.745 (mert-v1 0.745). KA with default style 0.22 vs GT 0.34
+  (Easy 0.04 / 0.25). The model nearly ignores the condition — argmax still drifts to DON.
+- **Post-processing in generate** (`--raw` turns it off): `drop_adjacent` — of two hits on adjacent ticks keeps
+  the more confident one (present in 35/50 Oni charts, 4/50 in human charts); `rebalance` — recolours the hits closest by p_type up to
+  the KA share (course:level median) and big-note share (course:level mean over train), rolls → balloons up to 35%.
+  Holdout, 51 songs: KA 0.22/0.29/0.38/0.44 (GT 0.26/0.30/0.37/0.44), big notes 15/11/7/5% (GT 18/14/9/6%).
+- Open: too few rolls+balloons (Oni 4.8 per chart, GT 8.0); too few repeated measures on Hard/Oni (3–4% vs 5–8%),
+  too many on Easy (27% vs 12%).

@@ -21,8 +21,8 @@ function stats(events: TimedNote[]): string {
   const ka = hits.filter((e) => e.kind.startsWith("ka")).length;
   const big = hits.filter((e) => e.kind.endsWith("_big")).length;
   const sus = events.filter((e) => /^(roll|balloon)_(start|big)$/.test(e.kind)).length;
-  if (!hits.length) return "нет нот";
-  return `${hits.length} нот · KA ${Math.round((100 * ka) / hits.length)}% · больших ${big} · роллов ${sus}`;
+  if (!hits.length) return "no notes";
+  return `${hits.length} notes · KA ${Math.round((100 * ka) / hits.length)}% · big ${big} · rolls ${sus}`;
 }
 
 /** Notes to sound: hits as they are, plus a drum roll (16ths at the song's BPM, at most
@@ -124,7 +124,7 @@ async function boot() {
     setPlaying(false);
     current = entry;
     localStorage.setItem("taiko.track", entry.id);
-    statsGt.textContent = statsPred.textContent = "загрузка…";
+    statsGt.textContent = statsPred.textContent = "loading…";
     const [g, p] = await Promise.all([fetchText(tjaUrl(entry.gt_tja)), fetchText(tjaUrl(entry.pred_tja))]);
     gtSong = parseTja(g);
     predSong = parseTja(p);
@@ -230,5 +230,5 @@ async function boot() {
 boot().catch((err: unknown) => {
   console.error(err);
   const el = document.getElementById("stats-gt");
-  if (el) el.textContent = `Ошибка: ${err instanceof Error ? err.message : String(err)}`;
+  if (el) el.textContent = `Error: ${err instanceof Error ? err.message : String(err)}`;
 });

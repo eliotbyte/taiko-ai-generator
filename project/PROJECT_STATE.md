@@ -1,52 +1,54 @@
 # PROJECT_STATE.md
 
-**Updated:** 2026-12-12
+**Updated:** 2026-12-13
 
 ## Current status
 
 | Field | Value |
 |-------|-------|
-| Phase | Шаг 3–4 плана [`PLAN_2026-12.md`](PLAN_2026-12.md): базовая модель есть, идёт работа над качеством |
-| Data | Время нот верно (OFFSET-знак и команды внутри такта исправлены), формат без потерь — `tickchart` (12 тиков на долю, 10 классов) |
-| Best model | `workspace/train/outputs/slotnet/big-v1/best.pt` (13.2M, step 12000): holdout decoded F1 **0.741** (Easy 0.69 … Oni 0.79) |
-| Charts | `workspace/train/outputs/slotnet/golden/` — 50 holdout-песен, GT vs pred, смотреть в `player/` |
-| Next action | Аудио-признаки сильнее mel-CNN с нуля (предобученный энкодер / разделение источников) — нужны скачивания весов, решение за пользователем |
+| Phase | Steps 3–4 of [`PLAN_2026-12.md`](PLAN_2026-12.md): the base model works, now improving chart quality |
+| Data | Note timing is correct (OFFSET sign and mid-measure commands fixed); lossless format `tickchart` (12 ticks per beat, 10 classes) |
+| Best model | `workspace/train/outputs/slotnet/style-v1/best.pt` (14.4M, step 12000, MERT features + style conditioning): holdout decoded F1 **0.744** with default style |
+| Charts | `workspace/train/outputs/slotnet/golden/` — 51 holdout songs, GT vs pred, view in `player/` |
+| Next action | Rhythm motifs (too few repeated measures on Hard/Oni), too few rolls/balloons |
 
-## Как это работает
+## How it works
 
 ```
-TJA ──chart_parser──> такты ──tickchart──> сетка 48/целую ноту на курс (10 классов)
-аудио ──librosa──> log-mel 80 × 10 мс
+TJA ──chart_parser──> measures ──tickchart──> grid of 48 ticks per whole note per course (10 classes)
+audio ──librosa──> log-mel 80 × 10 ms;  MERT-v1-95M layers 4 and 8 (frozen, 75 Hz)
          │
-SlotNet: 2D-CNN по mel → признак кадра у каждого тика (±20 мс) + позиция в доле, доля в такте,
-         BPM, курс, LEVEL, известные метки (MASK) → Transformer по тикам → presence + тип (9 классов)
+SlotNet: 2D-CNN over mel → frame feature at each tick (±20 ms) + MERT ±1 frame + position in beat,
+         beat in measure, BPM, course, LEVEL, chart style, known labels (MASK) → Transformer over
+         ticks → presence + type (9 classes)
          │
-Генерация: один проход «где» (порог, калиброванный под ожидаемое число нот в группе долей),
-           затем 8 итераций «какая» (MaskGIT: самые уверенные решения фиксируются первыми)
+Generation: one "where" pass (threshold calibrated to the expected note count per beat-position
+            group), then 8 "which" iterations (MaskGIT: most confident decisions committed first);
+            post-processing: valid rolls, no adjacent-tick hits, KA / big / balloon shares
          │
-tickchart.to_tja → .tja (тот же темп-мап, что у песни)
+tickchart.to_tja → .tja (same tempo map as the song)
 ```
 
-## Сплиты
+## Splits
 
 | Split | Count | Source |
 |-------|------:|--------|
-| Train | 2406 песен / 9333 курса | `slotnet.dataset.select(rows, "train")`, без holdout |
-| Val | 237 / 925 (оценка на 60 песнях) | `split == "val"` |
-| Holdout | 51 / 193 | `workspace/data/test_holdout.json`, никогда в train |
-| Исключено | ~180 песен z<0.8, ~30 курсов (round trip / ноты вне сетки) | `slotnet.dataset.Z_MIN`, `course_ok` |
+| Train | 2406 songs / 9333 courses | `slotnet.dataset.select(rows, "train")`, holdout excluded |
+| Val | 237 / 925 (evaluated on 60 songs) | `split == "val"` |
+| Holdout | 51 / 193 | `workspace/data/test_holdout.json`, never in train |
+| Excluded | ~180 songs with z<0.8, ~30 courses (round trip / notes off the grid) | `slotnet.dataset.Z_MIN`, `course_ok` |
 
-## Код
+## Code
 
 | Path | Role |
 |------|------|
-| `workspace/chart_parser.py` | TJA → события; время на шкале аудио (первый такт в −OFFSET) |
-| `workspace/tickchart.py` | формат без потерь: сетка тиков по тактам курса, запись обратно в TJA (`to_tja`) |
-| `workspace/slotnet/` | `cache.py` (mel + сетки), `dataset.py`, `net.py`, `train.py`, `evaluate.py`, `eval_ckpt.py`, `error_analysis.py`, `generate.py`, `export_onnx.py` |
-| `workspace/tempo.py`, `eval_tempo.py` | BPM/фаза/сильная доля по аудио (для песен без TJA) |
-| `workspace/check_alignment.py`, `check_tickchart.py` | гейты данных |
-| `player/` | GT vs pred в браузере: `npm --prefix player run dev` → http://localhost:5173 |
+| `workspace/chart_parser.py` | TJA → events; times on the audio timeline (first measure at −OFFSET) |
+| `workspace/tickchart.py` | lossless format: tick grid over the course's measures, written back to TJA (`to_tja`) |
+| `workspace/slotnet/` | `cache.py` (mel + grids), `mert*.py`, `drums*.py`, `dataset.py`, `net.py`, `train.py`, `evaluate.py`, `eval_ckpt.py`, `error_analysis.py`, `generate.py`, `export_onnx.py` |
+| `workspace/tempo.py`, `eval_tempo.py` | BPM / phase / downbeat from audio (for songs without a TJA) |
+| `workspace/check_alignment.py`, `check_tickchart.py` | data gates |
+| `player/` | GT vs pred in the browser: `npm --prefix player run dev` → http://localhost:5173 |
 
-Обучение — только в Docker: `docker compose run --rm train-gpu python workspace/slotnet/train.py ...`
+Training runs only in Docker: `docker compose run --rm train-gpu python workspace/slotnet/train.py ...`
 
-История: [`FLIGHT_LOG.md`](FLIGHT_LOG.md), отчёты в `reports/`.
+History: [`FLIGHT_LOG.md`](FLIGHT_LOG.md), reports in `reports/`.

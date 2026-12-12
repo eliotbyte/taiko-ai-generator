@@ -189,7 +189,7 @@ export class DemoPlayer {
     this.audio.volume = this.musicVolume;
     await new Promise<void>((resolve, reject) => {
       this.audio!.addEventListener("canplaythrough", () => resolve(), { once: true });
-      this.audio!.addEventListener("error", () => reject(new Error("не удалось загрузить аудио")), { once: true });
+      this.audio!.addEventListener("error", () => reject(new Error("failed to load audio")), { once: true });
     });
     this.audio.addEventListener("ended", () => {
       cancelAnimationFrame(this.raf);
