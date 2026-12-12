@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Train SlotNet. Run in Docker (see .cursor/rules/train-in-docker.mdc):
+
+    docker compose run --rm train-gpu python workspace/slotnet/train.py --run-name overfit1 --overfit auto --steps 600
+    docker compose run --rm train-gpu python workspace/slotnet/train.py --run-name base1 --steps 30000
+
+Checkpoint selection on `val` (subset); final numbers on the 50-song holdout, all courses,
+next to the onset / rhythm-prior baselines. Outputs: workspace/train/outputs/slotnet/<run>/
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+from torch.utils.data import DataLoader
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from slotnet.data import COURSES, ROOT  # noqa: E402
+from slotnet.dataset import Z_MIN, SongStore, WindowDataset, collate, items_for, load_index, select  # noqa: E402
+from slotnet.evaluate import PriorBaseline, evaluate  # noqa: E402
+from slotnet.net import NetConfig, SlotNet, slotnet_loss  # noqa: E402
+
+OUT_ROOT = ROOT / "workspace" / "train" / "outputs" / "slotnet"
+
+
+def selection_score(m: dict) -> float:
+    a = m["all"]
+    return a["f1_k"] + (a["type_acc"] - a["don_share_gt"])
+
+
+def fmt(tag: str, res: dict, course: str = "all") -> str:
+    m = res["model"][course]
+    s = f"{tag} [{course} n={m['n']}] f1@K={m['f1_k']:.3f} f1@.5={m['f1_05']:.3f} dens@.5={m['density_ratio_05']:.2f} type={m['type_acc']:.3f} (allDON {m['don_share_gt']:.3f}) KA pred/gt={m['ka_pred']:.2f}/{m['ka_gt']:.2f}"
+    for b in ("onset", "prior"):
+        if b in res:
+            s += f" | {b} f1@K={res[b][course]['f1_k']:.3f}"
+    return s
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--run-name", required=True)
+    ap.add_argument("--steps", type=int, default=30000)
+    ap.add_argument("--batch-size", type=int, default=32)
+    ap.add_argument("--window", type=int, default=256)
+    ap.add_argument("--lr", type=float, default=3e-4)
+    ap.add_argument("--weight-decay", type=float, default=0.01)
+    ap.add_argument("--warmup", type=int, default=1000)
+    ap.add_argument("--eval-every", type=int, default=2000)
+    ap.add_argument("--val-songs", type=int, default=60)
+    ap.add_argument("--courses", default=",".join(COURSES))
+    ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
+    ap.add_argument("--no-amp", action="store_true")
+    ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--overfit", default="", help="song key, or 'auto': train+eval on one song")
+    ap.add_argument("--d-model", type=int, default=256)
+    ap.add_argument("--layers", type=int, default=4)
+    ap.add_argument("--vram-fraction", type=float, default=0.9, help="hard cap: OOM instead of silently spilling into shared RAM")
+    args = ap.parse_args()
+
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    device = torch.device(args.device)
+    if device.type == "cuda":
+        torch.cuda.set_per_process_memory_fraction(args.vram_fraction)
+    out_dir = OUT_ROOT / args.run_name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    log_f = (out_dir / "train.log").open("a", encoding="utf-8")
+
+    def log(msg: str) -> None:
+        print(msg, flush=True)
+        log_f.write(msg + "\n")
+        log_f.flush()
+
+    courses = tuple(c.strip() for c in args.courses.split(","))
+    rows = load_index()
+    store = SongStore()
+    if args.overfit:
+        train_rows = select(rows, "train")
+        row = max(train_rows, key=lambda r: r["z"]) if args.overfit == "auto" else next(r for r in rows if r["key"] == args.overfit)
+        train_items = val_items = hold_items = items_for([row], courses)
+        log(f"overfit on {row['id']} ({len(train_items)} courses)")
+    else:
+        train_items = items_for(select(rows, "train"), courses)
+        val_rows = select(rows, "val")
+        random.Random(0).shuffle(val_rows)
+        val_items = items_for(val_rows[: args.val_songs], courses)
+        hold_items = items_for(select(rows, "holdout"), courses)
+    log(f"items: train={len(train_items)} val={len(val_items)} holdout={len(hold_items)}")
+    n_excluded = sum(1 for r in rows if r["z"] is None or r["z"] < Z_MIN)
+    log(f"songs excluded by alignment gate (z<{Z_MIN}): {n_excluded}/{len(rows)}")
+
+    cfg = NetConfig(d_model=args.d_model, n_layers=args.layers)
+    model = SlotNet(cfg).to(device)
+    log(f"params: {sum(p.numel() for p in model.parameters()) / 1e6:.2f}M")
+    (out_dir / "config.json").write_text(json.dumps({"args": vars(args), "net": cfg.to_dict()}, indent=2), encoding="utf-8")
+
+    ds = WindowDataset(train_items, store, window=args.window, samples_per_epoch=args.steps * args.batch_size, seed=args.seed)
+    dl = DataLoader(
+        ds,
+        batch_size=args.batch_size,
+        num_workers=args.workers,
+        collate_fn=collate,
+        pin_memory=device.type == "cuda",
+        persistent_workers=args.workers > 0,
+    )
+    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    sched = torch.optim.lr_scheduler.LambdaLR(
+        opt,
+        lambda s: min(1.0, (s + 1) / args.warmup) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))),
+    )
+    use_amp = device.type == "cuda" and not args.no_amp
+    prior = PriorBaseline(store, train_items)
+
+    best = -1e9
+    hist = []
+    t0 = time.time()
+    run = {"loss": 0.0, "presence": 0.0, "type": 0.0, "n": 0}
+    model.train()
+    for step, batch in enumerate(dl, 1):
+        batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
+        with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_amp):
+            out = model(batch)
+        losses = slotnet_loss(out, batch["labels"])
+        if not torch.isfinite(losses["loss"]):
+            log(f"step {step}: non-finite loss, skipped")
+            opt.zero_grad(set_to_none=True)
+            continue
+        opt.zero_grad(set_to_none=True)
+        losses["loss"].backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
+        sched.step()
+        for k in ("loss", "presence", "type"):
+            run[k] += float(losses[k])
+        run["n"] += 1
+
+        if step % 100 == 0:
+            n = run["n"]
+            log(f"step {step} loss={run['loss'] / n:.4f} pres={run['presence'] / n:.4f} type={run['type'] / n:.4f} lr={sched.get_last_lr()[0]:.2e} vram={torch.cuda.max_memory_allocated() / 2**30 if device.type == 'cuda' else 0:.1f}G {time.time() - t0:.0f}s")
+            run = {"loss": 0.0, "presence": 0.0, "type": 0.0, "n": 0}
+
+        if step % args.eval_every == 0 or step == args.steps:
+            res = evaluate(model, store, val_items, device, prior, window=args.window)
+            score = selection_score(res["model"])
+            log(fmt(f"step {step} VAL", res))
+            hist.append({"step": step, "val": res, "score": score})
+            if score > best:
+                best = score
+                torch.save({"model": model.state_dict(), "net": cfg.to_dict(), "step": step}, out_dir / "best.pt")
+                log(f"  best -> {score:.4f}")
+        if step >= args.steps:
+            break
+
+    torch.save({"model": model.state_dict(), "net": cfg.to_dict(), "step": args.steps}, out_dir / "last.pt")
+    ck = torch.load(out_dir / "best.pt", map_location=device)
+    model.load_state_dict(ck["model"])
+    hold = evaluate(model, store, hold_items, device, prior, window=args.window)
+    for c in ("all", *courses):
+        if c in hold["model"]:
+            log(fmt(f"HOLDOUT best@{ck['step']}", hold, c))
+    (out_dir / "report.json").write_text(
+        json.dumps({"best_step": ck["step"], "holdout": hold, "history": hist}, indent=1), encoding="utf-8"
+    )
+    log(f"done in {time.time() - t0:.0f}s → {out_dir}")
+
+
+if __name__ == "__main__":
+    main()

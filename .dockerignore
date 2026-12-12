@@ -1,0 +1,3 @@
+# Build context: only docker/ is copied; code and data are mounted at runtime.
+*
+!docker/
