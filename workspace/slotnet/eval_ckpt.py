@@ -17,7 +17,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from slotnet import evaluate as ev  # noqa: E402
-from slotnet.data import CACHE_DIR, COURSES  # noqa: E402
+from slotnet.data import MERT_DIR, CACHE_DIR, COURSES  # noqa: E402
 from slotnet.dataset import SongStore, items_for, load_index, select  # noqa: E402
 from slotnet.net import NetConfig, SlotNet  # noqa: E402
 from slotnet.train import fmt  # noqa: E402
@@ -41,7 +41,7 @@ def main() -> None:
     model = SlotNet(NetConfig.from_dict(ck["net"])).to(device)
     model.load_state_dict(ck["model"])
     rows = load_index(CACHE_DIR)
-    store = SongStore(CACHE_DIR)
+    store = SongStore(CACHE_DIR, MERT_DIR if model.cfg.mert_layers else None)
     sel = select(rows, args.split)
     if args.split == "val":
         random.Random(0).shuffle(sel)

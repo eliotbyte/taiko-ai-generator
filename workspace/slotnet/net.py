@@ -29,6 +29,9 @@ class NetConfig:
     n_courses: int = 4
     masked: bool = False  # chart-in input: known/MASK labels per tick (iterative decoding)
     use_level: bool = False  # condition on the course LEVEL (stars, 0 = unknown)
+    mert_layers: int = 0  # >0: add frozen MERT features (batch["mert"]: [B, S, K, L, 768])
+    mert_k: int = 3  # MERT frames per tick
+    use_mel: bool = True  # mel CNN branch
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -102,7 +105,14 @@ class SlotNet(nn.Module):
     def __init__(self, cfg: NetConfig | None = None) -> None:
         super().__init__()
         self.cfg = cfg = cfg or NetConfig()
-        self.frames = FrameEncoder(cfg)
+        if cfg.use_mel:
+            self.frames = FrameEncoder(cfg)
+        if cfg.mert_layers:
+            self.mert_w = nn.Parameter(torch.zeros(cfg.mert_layers))  # softmax layer mix
+            self.mert_norm = nn.LayerNorm(768)
+            self.mert_proj = nn.Sequential(
+                nn.Dropout(cfg.dropout), nn.Linear(cfg.mert_k * 768, cfg.d_model), nn.GELU(), nn.Linear(cfg.d_model, cfg.d_model)
+            )
         self.pos_emb = nn.Embedding(TICKS_PER_BEAT, cfg.d_model)
         self.beat_emb = nn.Embedding(MAX_BEAT, cfg.d_model)
         self.course_emb = nn.Embedding(cfg.n_courses, cfg.d_model)
@@ -130,8 +140,14 @@ class SlotNet(nn.Module):
         return g.reshape(b, s, k, -1).amax(dim=2)
 
     def forward(self, batch: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
-        feats = self.frames(batch["mel"])
-        x = self.gather(feats, batch["slot_frame"])
+        x = torch.zeros(*batch["pos"].shape, self.cfg.d_model, device=batch["pos"].device)
+        if self.cfg.use_mel:
+            x = x + self.gather(self.frames(batch["mel"]), batch["slot_frame"])
+        if self.cfg.mert_layers:
+            m = batch["mert"].float()  # [B, S, K, L, 768]
+            m = (m * torch.softmax(self.mert_w, 0)[:, None]).sum(3)
+            m = self.mert_norm(m)
+            x = x + self.mert_proj(m.flatten(2))
         x = (
             x
             + self.pos_emb(batch["pos"])

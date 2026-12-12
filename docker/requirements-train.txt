@@ -3,3 +3,6 @@ soundfile>=0.12
 librosa>=0.10
 scipy>=1.11
 numpy>=1.26
+# pretrained audio encoder (MERT, trust_remote_code)
+transformers>=4.40,<4.48
+nnAudio>=0.3.2

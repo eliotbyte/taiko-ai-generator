@@ -133,3 +133,23 @@ def test_consolidate_sustains_glues_fragments_and_drops_blips():
     out = consolidate_sustains(lab, ticks_per_beat=4)
     assert out[0] == C["ROLL"] and out[10] == C["END"] and out[4] == 0 and out[6] == 0
     assert out[20] == C["DON"] and out[21] == 0 and out[30] == C["KA"]
+
+
+def test_mert_branch_forward_and_no_mel():
+    import torch
+    from slotnet.net import NetConfig, SlotNet, slotnet_loss
+    for use_mel in (True, False):
+        cfg = NetConfig(d_model=32, n_layers=1, n_heads=2, mert_layers=2, use_mel=use_mel)
+        m = SlotNet(cfg)
+        b, s, t = 2, 20, 60
+        batch = {
+            "mel": torch.randn(b, t, 80), "slot_frame": torch.randint(0, t, (b, s)),
+            "pos": torch.randint(0, 12, (b, s)), "beat": torch.randint(0, 4, (b, s)),
+            "log_bpm": torch.zeros(b, s), "course": torch.zeros(b, dtype=torch.long),
+            "level": torch.zeros(b, dtype=torch.long), "slot_mask": torch.ones(b, s, dtype=torch.bool),
+            "mert": torch.randn(b, s, 3, 2, 768).half(),
+        }
+        out = m(batch)
+        loss = slotnet_loss(out, torch.randint(0, 3, (b, s)))["loss"]
+        loss.backward()
+        assert m.mert_w.grad is not None

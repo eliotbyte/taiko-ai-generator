@@ -24,7 +24,7 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from slotnet.data import CACHE_DIR, COURSES, ROOT  # noqa: E402
+from slotnet.data import MERT_DIR, CACHE_DIR, COURSES, ROOT  # noqa: E402
 from slotnet.dataset import Z_MIN, SongStore, WindowDataset, collate, items_for, load_index, select  # noqa: E402
 from slotnet.evaluate import PriorBaseline, evaluate  # noqa: E402
 from slotnet.net import NetConfig, SlotNet, mask_labels, slotnet_loss  # noqa: E402
@@ -80,6 +80,8 @@ def main() -> None:
     ap.add_argument("--heads", type=int, default=4)
     ap.add_argument("--cnn", default="16,32,64", help="CNN channels per block")
     ap.add_argument("--dropout", type=float, default=0.1)
+    ap.add_argument("--mert", action="store_true", help="add cached MERT features (slotnet/mert_cache.py)")
+    ap.add_argument("--no-mel", action="store_true", help="drop the mel CNN branch")
     ap.add_argument("--ema", type=float, default=0.0, help="EMA decay of weights used for eval/checkpoints (0 = off)")
     ap.add_argument("--vram-fraction", type=float, default=0.9, help="hard cap: OOM instead of silently spilling into shared RAM")
     args = ap.parse_args()
@@ -102,7 +104,8 @@ def main() -> None:
     courses = tuple(c.strip() for c in args.courses.split(","))
     cache = args.cache or CACHE_DIR
     rows = load_index(cache)
-    store = SongStore(cache)
+    store = SongStore(cache, MERT_DIR if args.mert else None)
+    n_mert = len(json.loads((MERT_DIR / "meta.json").read_text())["layers"]) if args.mert else 0
     if args.overfit:
         train_rows = select(rows, "train")
         row = max(train_rows, key=lambda r: r["z"]) if args.overfit == "auto" else next(r for r in rows if r["key"] == args.overfit)
@@ -126,6 +129,8 @@ def main() -> None:
         cnn_channels=tuple(int(c) for c in args.cnn.split(",")),
         masked=args.masked,
         use_level=args.level,
+        mert_layers=n_mert,
+        use_mel=not args.no_mel,
     )
     model = SlotNet(cfg).to(device)
     log(f"params: {sum(p.numel() for p in model.parameters()) / 1e6:.2f}M")

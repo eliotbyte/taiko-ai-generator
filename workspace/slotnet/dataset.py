@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from .data import CACHE_DIR, COURSES, MAX_BEAT, MAX_LEVEL
+from .data import CACHE_DIR, COURSES, FPS, MAX_BEAT, MAX_LEVEL, MERT_DIR
 
 # Alignment gate per song on the cache's spectral-flux z. Flux z runs lower than the librosa
 # onset z of check_alignment.py; 0.8 here ~ 1.0 there (200-song comparison, 2026-12-12).
@@ -19,6 +19,8 @@ Z_MIN = 0.8
 OFFGRID_MAX = 0.01  # max share of notes snapped off the 48-tick grid, per course
 CTX_FRAMES = 24  # audio frames kept on each side of a window (~240 ms)
 MAX_FRAMES = 2400  # cap a training window at ~24 s of audio: VRAM grows with frames
+MERT_FPS = 75.0
+MERT_OFFS = np.array([-1, 0, 1])  # MERT frames (13.3 ms) gathered around each tick
 
 
 @dataclass(frozen=True)
@@ -69,10 +71,17 @@ def items_for(rows: list[dict], courses: tuple[str, ...] = COURSES) -> list[Item
 class SongStore:
     """Lazily opened, memory-mapped per-song arrays."""
 
-    def __init__(self, cache_dir: Path = CACHE_DIR) -> None:
+    def __init__(self, cache_dir: Path = CACHE_DIR, mert_dir: Path | None = None) -> None:
         self.dir = cache_dir
+        self.mert_dir = mert_dir  # set → windows carry MERT features ("mert")
         self._mel: dict[str, np.ndarray] = {}
+        self._mert: dict[str, np.ndarray] = {}
         self._grid: dict[str, dict[str, np.ndarray]] = {}
+
+    def mert(self, key: str) -> np.ndarray:
+        if key not in self._mert:
+            self._mert[key] = np.load(self.mert_dir / f"{key}.npy", mmap_mode="r")
+        return self._mert[key]
 
     def mel(self, key: str) -> np.ndarray:
         if key not in self._mel:
@@ -94,7 +103,7 @@ def make_window(store: SongStore, item: Item, s0: int, s1: int) -> dict[str, tor
     frames = store.arr(item, "frames")[s0:s1].astype(np.int64)
     f0 = max(0, int(frames[0]) - CTX_FRAMES)
     f1 = min(len(mel), int(frames[-1]) + CTX_FRAMES + 1)
-    return {
+    w = {
         "mel": torch.from_numpy(np.asarray(mel[f0:f1], dtype=np.float32)),
         "slot_frame": torch.from_numpy(frames - f0),
         "pos": torch.from_numpy(store.arr(item, "pos")[s0:s1].astype(np.int64)),
@@ -104,6 +113,15 @@ def make_window(store: SongStore, item: Item, s0: int, s1: int) -> dict[str, tor
         "course": torch.tensor(item.course, dtype=torch.long),
         "level": torch.tensor(item.level, dtype=torch.long),
     }
+    if store.mert_dir is not None:
+        h = store.mert(item.key)  # [T75, L, 768] float16
+        mi = np.round(frames / FPS * MERT_FPS).astype(np.int64)
+        lo = max(0, int(mi[0]) - 1)
+        hi = min(len(h), int(mi[-1]) + 2)
+        blk = np.asarray(h[lo:hi])
+        idx = np.clip(mi[:, None] + MERT_OFFS[None] - lo, 0, len(blk) - 1)
+        w["mert"] = torch.from_numpy(blk[idx])  # [S, 3, L, 768] float16
+    return w
 
 
 def augment(mel: torch.Tensor, rng: random.Random) -> torch.Tensor:
@@ -166,8 +184,12 @@ def collate(batch: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
         "course": torch.stack([x["course"] for x in batch]),
         "level": torch.stack([x["level"] for x in batch]),
     }
+    if "mert" in batch[0]:
+        out["mert"] = torch.zeros(b, s_max, *batch[0]["mert"].shape[1:], dtype=torch.float16)
     for i, x in enumerate(batch):
         t, s = x["mel"].shape[0], x["labels"].shape[0]
+        if "mert" in x:
+            out["mert"][i, :s] = x["mert"]
         out["mel"][i, :t] = x["mel"]
         for k in ("slot_frame", "pos", "beat", "log_bpm", "labels"):
             out[k][i, :s] = x[k]

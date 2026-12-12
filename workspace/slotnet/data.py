@@ -39,6 +39,7 @@ N_MELS = 80
 FPS = SR / HOP
 
 CACHE_DIR = _WS / "cache" / "slotnet3"
+MERT_DIR = _WS / "cache" / "mert"  # slotnet/mert_cache.py
 UNIFIED = _WS / "data" / "unified.jsonl"
 HOLDOUT = _WS / "data" / "test_holdout.json"
 
@@ -55,14 +56,14 @@ def log_mel(y: np.ndarray) -> np.ndarray:
     return ((db + 40.0) / 40.0).T.astype(np.float32)  # [T, 80], ~[-1, 1]
 
 
-def load_audio(rec: dict) -> tuple[np.ndarray, float]:
-    """Mono 22.05 kHz; prepends silence when the first measure is before audio start."""
+def load_audio(rec: dict, sr: int = SR) -> tuple[np.ndarray, float]:
+    """Mono (22.05 kHz by default); prepends silence when the first measure is before audio start."""
     import librosa
 
-    y, _ = librosa.load(ROOT / rec["audio_path"], sr=SR, mono=True)
+    y, _ = librosa.load(ROOT / rec["audio_path"], sr=sr, mono=True)
     pad = offset_pad(float(rec["offset"]))
     if pad > 0:
-        y = np.concatenate([np.zeros(int(round(pad * SR)), dtype=y.dtype), y])
+        y = np.concatenate([np.zeros(int(round(pad * sr)), dtype=y.dtype), y])
     return y, pad
 
 

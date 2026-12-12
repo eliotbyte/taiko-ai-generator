@@ -14,5 +14,6 @@ services:
     environment:
       NVIDIA_VISIBLE_DEVICES: all
       PYTHONUNBUFFERED: "1"
+      HF_HOME: /taiko/workspace/cache/hf
     command: >
       python -c "import torch; print(torch.cuda.get_device_name(0))"

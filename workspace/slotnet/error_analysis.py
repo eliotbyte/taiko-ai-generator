@@ -23,7 +23,7 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from slotnet.data import CACHE_DIR, COURSES, ROOT  # noqa: E402
+from slotnet.data import MERT_DIR, CACHE_DIR, COURSES, ROOT  # noqa: E402
 from slotnet.dataset import SongStore, items_for, load_index, select  # noqa: E402
 from slotnet.evaluate import decode_song  # noqa: E402
 from slotnet.net import NetConfig, SlotNet  # noqa: E402
@@ -48,7 +48,7 @@ def main() -> None:
     ck = torch.load(args.ckpt, map_location=device)
     model = SlotNet(NetConfig.from_dict(ck["net"])).to(device).eval()
     model.load_state_dict(ck["model"])
-    store = SongStore(CACHE_DIR)
+    store = SongStore(CACHE_DIR, MERT_DIR if model.cfg.mert_layers else None)
     rows = select(load_index(CACHE_DIR), "val")
     random.Random(0).shuffle(rows)
     items = items_for(rows[: args.val_songs])
