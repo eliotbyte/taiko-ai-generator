@@ -1,16 +1,19 @@
 """Full-song prediction and metrics, with baselines that need no training.
 
-Metrics per (song, course), then averaged:
-  f1_05   presence F1 with threshold 0.5
-  f1_k    presence F1 when picking the top-K slots, K = number of GT hits
-          (density given — isolates *where* notes go from *how many*)
-  type_acc DON/KA accuracy on slots that are hits in both GT and top-K prediction
-  ka_pred / ka_gt  share of KA among predicted / GT hits
+Events = any non-REST tick (hits, roll/balloon starts, END). Metrics per (song, course), averaged:
+  f1_k      event F1 when picking the top-K ticks, K = number of GT events
+            (density given — isolates *where* notes go from *how many*); exact tick match
+  f1_k_tol  same, a ±1 tick (1/48 note) miss still counts
+  f1_05     event F1 with threshold 0.5 (model only); dens_05 = predicted / GT count
+  type_acc  9-way class accuracy on ticks that are events in both GT and top-K prediction
+            (type_major = accuracy of always predicting that song's most common class)
+  color_acc DON-vs-KA accuracy on ticks that are hits in both (big or not)
+            (color_major = always the song's majority colour)
+  ka_pred / ka_gt   share of KA-coloured among predicted / GT hits
 
 Baselines on the same top-K protocol:
-  onset   spectral-flux onset strength at the slot (pure audio, no learning)
-  prior   P(hit | course, position in beat, beat in bar) from train charts (pure rhythm, no audio)
-  type: all-DON accuracy = GT DON share (type_acc must beat this)
+  onset   spectral-flux onset strength at the tick (pure audio, no learning)
+  prior   P(event | course, position in beat, beat in bar) from train charts (pure rhythm)
 """
 
 from __future__ import annotations
@@ -20,43 +23,107 @@ from collections import defaultdict
 import numpy as np
 import torch
 
-from .data import COURSES, onset_curve
+from .data import COURSES, MAX_BEAT, TICKS_PER_BEAT, onset_curve
 from .dataset import Item, SongStore, make_window
+from .net import MASK
+
+_HIT = np.array([False, True, True, True, True, False, False, False, False, False])
+_KA = np.array([False, False, True, False, True, False, False, False, False, False])
 
 
 @torch.no_grad()
-def predict_song(model, store: SongStore, item: Item, device: torch.device, window: int = 256, stride: int = 128) -> tuple[np.ndarray, np.ndarray]:
-    """Sliding windows with overlap; each slot takes the prediction from the window where it is most central."""
-    n = len(store.grid(item.key)["labels"][item.course])
-    p_hit = np.zeros(n, dtype=np.float32)
-    p_ka = np.zeros(n, dtype=np.float32)
-    best_dist = np.full(n, np.inf)
-    starts = list(range(0, max(1, n - window + 1), stride))
-    if starts[-1] + window < n:
-        starts.append(max(0, n - window))
-    for s0 in starts:
+def predict_song(model, store: SongStore, item: Item, device: torch.device, window: int = 768, stride: int = 384) -> tuple[np.ndarray, np.ndarray]:
+    """Sliding windows with overlap; each tick takes the prediction from the window where it is
+    most central. Returns p_event [N] and p_type [N, 9] (class = index + 1)."""
+    n = len(store.arr(item, "labels"))
+    p_ev = np.zeros(n, dtype=np.float32)
+    p_ty = np.zeros((n, model.type_head.out_features), dtype=np.float32)
+    best = np.full(n, np.inf)
+    s0 = 0
+    while True:
         s1 = min(n, s0 + window)
         w = make_window(store, item, s0, s1)
         batch = {k: v.unsqueeze(0).to(device) for k, v in w.items()}
         batch["course"] = w["course"].view(1).to(device)
+        batch["level"] = w["level"].view(1).to(device)
         batch["slot_mask"] = torch.ones(1, s1 - s0, dtype=torch.bool, device=device)
+        if getattr(model.cfg, "masked", False):
+            batch["label_in"] = torch.full((1, s1 - s0), MASK, dtype=torch.long, device=device)
         out = model(batch)
-        ph = torch.sigmoid(out["presence"][0].float()).cpu().numpy()
-        pk = torch.softmax(out["type"][0].float(), -1)[:, 1].cpu().numpy()
+        pe = torch.sigmoid(out["presence"][0].float()).cpu().numpy()
+        pt = torch.softmax(out["type"][0].float(), -1).cpu().numpy()
         center = (s0 + s1 - 1) / 2.0
         dist = np.abs(np.arange(s0, s1) - center)
-        take = dist < best_dist[s0:s1]
+        take = dist < best[s0:s1]
         idx = np.arange(s0, s1)[take]
-        p_hit[idx], p_ka[idx], best_dist[idx] = ph[take], pk[take], dist[take]
-    return p_hit, p_ka
+        p_ev[idx], p_ty[idx], best[idx] = pe[take], pt[take], dist[take]
+        if s1 >= n:
+            break
+        s0 += stride
+    return p_ev, p_ty
 
 
-def _f1(pred: np.ndarray, gt: np.ndarray) -> float:
-    tp = float((pred & gt).sum())
-    if tp == 0:
+@torch.no_grad()
+def decode_song(model, store: SongStore, item: Item, device: torch.device, window: int = 768, stride: int = 384, n_iter: int = 8) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Iterative (MaskGIT) decoding for a masked model, windows left to right. In each window the
+    ticks decided by earlier windows are given as input; the rest start as MASK and over n_iter
+    passes the most confident decisions are committed (cosine schedule). Only the first `stride`
+    ticks of a window are kept (except the last), the rest is redone with more left context.
+
+    Returns decoded labels [N] (0..9) and, as recorded at commit time, p_event [N] and p_type [N, 9]."""
+    n = len(store.arr(item, "labels"))
+    dec = np.full(n, -1, dtype=np.int64)
+    p_ev = np.zeros(n, dtype=np.float32)
+    p_ty = np.zeros((n, model.type_head.out_features), dtype=np.float32)
+    s0 = 0
+    while s0 < n:
+        s1 = min(n, s0 + window)
+        keep_to = n if s1 >= n else s0 + stride
+        w = make_window(store, item, s0, s1)
+        batch = {k: v.unsqueeze(0).to(device) for k, v in w.items()}
+        batch["course"] = w["course"].view(1).to(device)
+        batch["level"] = w["level"].view(1).to(device)
+        batch["slot_mask"] = torch.ones(1, s1 - s0, dtype=torch.bool, device=device)
+        known = dec[s0:s1].copy()
+        todo = np.flatnonzero(known < 0)
+        total = len(todo)
+        for it in range(n_iter):
+            if not len(todo):
+                break
+            lab_in = np.where(known >= 0, known, MASK)
+            batch["label_in"] = torch.from_numpy(lab_in).unsqueeze(0).to(device)
+            out = model(batch)
+            pe = torch.sigmoid(out["presence"][0].float()).cpu().numpy()
+            pt = torch.softmax(out["type"][0].float(), -1).cpu().numpy()
+            # joint distribution over REST + 9 classes; confidence = its max
+            joint = np.concatenate([(1 - pe)[:, None], pe[:, None] * pt], axis=1)
+            choice, conf = joint.argmax(1), joint.max(1)
+            remain_after = int(np.floor(total * np.cos(np.pi / 2 * (it + 1) / n_iter)))
+            n_commit = len(todo) - remain_after if it < n_iter - 1 else len(todo)
+            order = todo[np.argsort(-conf[todo], kind="stable")]
+            commit = order[:n_commit]
+            known[commit] = choice[commit]
+            gi = s0 + commit
+            p_ev[gi], p_ty[gi] = pe[commit], pt[commit]
+            todo = order[n_commit:]
+        dec[s0:keep_to] = known[: keep_to - s0]
+        s0 = keep_to
+    return dec, p_ev, p_ty
+
+
+def _f1(tp_p: float, n_pred: float, tp_r: float, n_gt: float) -> float:
+    if n_pred == 0 or n_gt == 0 or tp_p == 0:
         return 0.0
-    prec, rec = tp / pred.sum(), tp / gt.sum()
-    return 2 * prec * rec / (prec + rec)
+    p, r = tp_p / n_pred, tp_r / n_gt
+    return 2 * p * r / (p + r)
+
+
+def _dilate(m: np.ndarray, r: int) -> np.ndarray:
+    out = m.copy()
+    for d in range(1, r + 1):
+        out[d:] |= m[:-d]
+        out[:-d] |= m[d:]
+    return out
 
 
 def topk_mask(score: np.ndarray, valid: np.ndarray, k: int) -> np.ndarray:
@@ -67,49 +134,65 @@ def topk_mask(score: np.ndarray, valid: np.ndarray, k: int) -> np.ndarray:
     return out & valid
 
 
-def song_metrics(labels: np.ndarray, p_hit: np.ndarray, p_ka: np.ndarray) -> dict[str, float]:
+def song_metrics(labels: np.ndarray, p_ev: np.ndarray, p_ty: np.ndarray | None) -> dict[str, float]:
     valid = labels >= 0
-    gt = labels > 0
+    lab = np.where(valid, labels, 0)
+    gt = lab > 0
     k = int(gt.sum())
-    pred_k = topk_mask(p_hit, valid, k)
-    pred_05 = (p_hit > 0.5) & valid
-    both = pred_k & gt
-    ka_pred = p_ka > 0.5
-    return {
-        "f1_05": _f1(pred_05, gt),
-        "f1_k": _f1(pred_k, gt),
-        "density_ratio_05": float(pred_05.sum() / max(k, 1)),
-        "type_acc": float((ka_pred[both] == (labels[both] == 2)).mean()) if both.any() else float("nan"),
-        "don_share_gt": float((labels[gt] == 1).mean()) if k else float("nan"),
-        "ka_gt": float((labels[gt] == 2).mean()) if k else float("nan"),
-        "ka_pred": float(ka_pred[pred_k].mean()) if pred_k.any() else float("nan"),
+    pred_k = topk_mask(p_ev, valid, k)
+    pred_05 = (p_ev > 0.5) & valid
+    tp = pred_k & gt
+    m = {
+        "f1_k": _f1(tp.sum(), pred_k.sum(), tp.sum(), k),
+        "f1_k_tol": _f1((pred_k & _dilate(gt, 1)).sum(), pred_k.sum(), (gt & _dilate(pred_k, 1)).sum(), k),
+        "f1_05": _f1((pred_05 & gt).sum(), pred_05.sum(), (pred_05 & gt).sum(), k),
+        "dens_05": float(pred_05.sum() / max(k, 1)),
     }
+    gt_cls = lab[tp]
+    counts = np.bincount(lab[gt], minlength=10)
+    m["type_major"] = float(counts.max() / max(k, 1))
+    gt_hits = _HIT[lab] & gt
+    ka_gt = float(_KA[lab][gt_hits].mean()) if gt_hits.any() else float("nan")
+    m["ka_gt"] = ka_gt
+    m["color_major"] = max(ka_gt, 1 - ka_gt) if gt_hits.any() else float("nan")
+    if p_ty is None:
+        m |= {"type_acc": float("nan"), "color_acc": float("nan"), "ka_pred": float("nan")}
+        return m
+    pred_cls = p_ty.argmax(-1) + 1
+    m["type_acc"] = float((pred_cls[tp] == gt_cls).mean()) if tp.any() else float("nan")
+    both_hit = tp & _HIT[lab] & _HIT[pred_cls]
+    m["color_acc"] = float((_KA[pred_cls][both_hit] == _KA[lab][both_hit]).mean()) if both_hit.any() else float("nan")
+    pred_hits = pred_k & _HIT[pred_cls]
+    m["ka_pred"] = float(_KA[pred_cls][pred_hits].mean()) if pred_hits.any() else float("nan")
+    return m
 
 
 class PriorBaseline:
-    """P(hit | course, subdiv, beat) counted on train items."""
+    """P(event | course, position in beat, beat in bar) counted on train items."""
 
     def __init__(self, store: SongStore, items: list[Item]) -> None:
-        hits = np.zeros((len(COURSES), 4, 4))
-        tot = np.zeros((len(COURSES), 4, 4))
+        shape = (len(COURSES), TICKS_PER_BEAT, MAX_BEAT)
+        hits, tot = np.zeros(shape), np.zeros(shape)
         for it in items:
-            g = store.grid(it.key)
-            lab = g["labels"][it.course]
+            lab = store.arr(it, "labels")
+            pos = store.arr(it, "pos")
+            beat = np.minimum(store.arr(it, "beat"), MAX_BEAT - 1)
             v = lab >= 0
-            np.add.at(tot[it.course], (g["subdiv"][v], g["beat"][v]), 1)
-            np.add.at(hits[it.course], (g["subdiv"][v], g["beat"][v]), (lab[v] > 0).astype(float))
+            np.add.at(tot[it.course], (pos[v], beat[v]), 1)
+            np.add.at(hits[it.course], (pos[v], beat[v]), (lab[v] > 0).astype(float))
         self.p = hits / np.maximum(tot, 1)
 
     def score(self, store: SongStore, item: Item) -> np.ndarray:
-        g = store.grid(item.key)
+        pos = store.arr(item, "pos")
+        beat = np.minimum(store.arr(item, "beat"), MAX_BEAT - 1)
         rng = np.random.default_rng(0)
-        return self.p[item.course, g["subdiv"], g["beat"]] + 1e-6 * rng.random(len(g["subdiv"]))
+        return self.p[item.course, pos, beat] + 1e-6 * rng.random(len(pos))
 
 
 def onset_score(store: SongStore, item: Item, radius: int = 2) -> np.ndarray:
     mel = np.asarray(store.mel(item.key), dtype=np.float32)
     o = onset_curve(mel)
-    f = store.grid(item.key)["frames"].astype(np.int64)
+    f = store.arr(item, "frames").astype(np.int64)
     idx = np.clip(f[:, None] + np.arange(-radius, radius + 1)[None], 0, len(o) - 1)
     return o[idx].max(axis=1)
 
@@ -125,17 +208,36 @@ def _aggregate(per: list[tuple[int, dict[str, float]]]) -> dict:
     }
 
 
-def evaluate(model, store: SongStore, items: list[Item], device: torch.device, prior: PriorBaseline | None = None, window: int = 256) -> dict:
+def decoded_metrics(labels: np.ndarray, dec: np.ndarray) -> dict[str, float]:
+    """Metrics of the decoded chart itself (the model chooses how many notes): f1_dec, dens_dec,
+    color_dec (DON/KA agreement on ticks that are hits in both)."""
+    valid = labels >= 0
+    lab = np.where(valid, labels, 0)
+    gt, pr = lab > 0, (dec > 0) & valid
+    tp = (gt & pr).sum()
+    both = gt & pr & _HIT[lab] & _HIT[np.clip(dec, 0, 9)]
+    return {
+        "f1_dec": _f1(tp, pr.sum(), tp, gt.sum()),
+        "dens_dec": float(pr.sum() / max(gt.sum(), 1)),
+        "color_dec": float((_KA[lab][both] == _KA[np.clip(dec, 0, 9)][both]).mean()) if both.any() else float("nan"),
+    }
+
+
+def evaluate(model, store: SongStore, items: list[Item], device: torch.device, prior: PriorBaseline | None = None, window: int = 768) -> dict:
     """Returns {"model": {...}, "onset": {...}, "prior": {...}} keyed by course + "all"."""
     was_training = model.training
     model.eval()
     res: dict[str, list] = {"model": [], "onset": [], "prior": []}
     for it in items:
-        labels = store.grid(it.key)["labels"][it.course]
-        p_hit, p_ka = predict_song(model, store, it, device, window=window, stride=window // 2)
-        res["model"].append((it.course, song_metrics(labels, p_hit, p_ka)))
-        res["onset"].append((it.course, song_metrics(labels, onset_score(store, it), np.zeros_like(p_ka))))
+        labels = store.arr(it, "labels")
+        if getattr(model.cfg, "masked", False):
+            dec, p_ev, p_ty = decode_song(model, store, it, device, window=window, stride=window // 2)
+            res["model"].append((it.course, song_metrics(labels, p_ev, p_ty) | decoded_metrics(labels, dec)))
+        else:
+            p_ev, p_ty = predict_song(model, store, it, device, window=window, stride=window // 2)
+            res["model"].append((it.course, song_metrics(labels, p_ev, p_ty)))
+        res["onset"].append((it.course, song_metrics(labels, onset_score(store, it), None)))
         if prior is not None:
-            res["prior"].append((it.course, song_metrics(labels, prior.score(store, it), np.zeros_like(p_ka))))
+            res["prior"].append((it.course, song_metrics(labels, prior.score(store, it), None)))
     model.train(was_training)
     return {k: _aggregate(v) for k, v in res.items() if v}

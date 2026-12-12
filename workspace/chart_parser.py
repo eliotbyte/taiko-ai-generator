@@ -276,13 +276,35 @@ class _NotationState:
     chart_ms: float = 0.0
     scroll: float = 1.0
     gogo: bool = False
-    delay_pending: float = 0.0
     in_branch: bool = False
     skip_branch: bool = False
-    measure_segments: list[str] = field(default_factory=list)
+    # Current measure as an ordered stream: note chars (str of len 1) and timing/state
+    # commands (tuple (CMD, arg)) exactly where they appear, so a #BPMCHANGE / #DELAY /
+    # #GOGOSTART / #SCROLL inside a measure takes effect at its own position.
+    measure_tokens: list[str | tuple[str, str]] = field(default_factory=list)
 
     def time_sig(self) -> float:
         return self.measure_num / self.measure_den
+
+
+@dataclass
+class Measure:
+    """One `,`-terminated TJA measure on the audio timeline."""
+
+    start_ms: float
+    num: int
+    den: int
+    chars: str  # note chars as written ("" for an empty measure)
+    char_times_ms: list[float]  # time of each char
+    bpm_start: float
+    end_ms: float = 0.0  # time right after the last char (before any following #DELAY)
+    char_bpm: list[float] = field(default_factory=list)
+    char_gogo: list[bool] = field(default_factory=list)
+    char_scroll: list[float] = field(default_factory=list)
+
+
+# Commands that change timing or note state; queued into the measure stream.
+_STREAM_COMMANDS = frozenset({"BPMCHANGE", "DELAY", "SCROLL", "GOGOSTART", "GOGOEND", "MEASURE"})
 
 
 class NotationParser:
@@ -296,6 +318,7 @@ class NotationParser:
         self.branch = branch.upper()
         self.state = _NotationState(bpm=initial_bpm)
         self.events: list[NoteEvent] = []
+        self.measures: list[Measure] = []
         self.warnings: list[str] = []
         self.bpm_timeline: list[BpmSegment] = [
             BpmSegment(start_sec=-offset_sec, bpm=initial_bpm)
@@ -312,8 +335,13 @@ class NotationParser:
             if self.state.skip_branch:
                 continue
             self._handle_note_line(line)
-        if self.state.measure_segments:
+        if any(isinstance(t, str) for t in self.state.measure_tokens):
             self._flush_measure()
+        else:
+            # trailing commands after the last measure: apply state, no measure
+            for tok in self.state.measure_tokens:
+                self._apply_command(*tok)
+            self.state.measure_tokens = []
         return self.events
 
     def _handle_command(self, line: str) -> None:
@@ -326,6 +354,13 @@ class NotationParser:
             cmd = "SCROLL"
         arg = m.group(2).strip()
 
+        if cmd in _STREAM_COMMANDS:
+            if not self.state.skip_branch:  # commands of a skipped branch don't apply
+                self.state.measure_tokens.append((cmd, arg))
+            return
+        self._apply_command(cmd, arg)
+
+    def _apply_command(self, cmd: str, arg: str) -> None:
         if cmd == "MEASURE":
             parts = arg.split("/")
             if len(parts) == 2:
@@ -349,7 +384,7 @@ class NotationParser:
 
         if cmd == "DELAY":
             try:
-                self.state.delay_pending += float(arg) * 1000.0
+                self.state.chart_ms += float(arg) * 1000.0
             except ValueError:
                 self.warnings.append(f"bad #DELAY: {arg}")
             return
@@ -388,51 +423,81 @@ class NotationParser:
             return
 
     def _handle_note_line(self, line: str) -> None:
+        line = "".join(line.split())  # whitespace inside a note line is not a slot
         while "," in line:
             before, line = line.split(",", 1)
-            if before:
-                self.state.measure_segments.append(before)
+            self.state.measure_tokens.extend(before)
             self._flush_measure()
-        if line:
-            self.state.measure_segments.append(line)
+        self.state.measure_tokens.extend(line)
+
+    def _emit_char(self, ch: str, time_ms: float) -> None:
+        """Called for every char of a measure, rests included (subclass hook)."""
+        if ch not in NOTE_CHARS:
+            self.warnings.append(f"ignored char {ch!r}")
+            return
+        ntype = NoteType.from_char(ch)
+        if ntype != NoteType.REST:
+            self.events.append(
+                NoteEvent(
+                    time_ms=time_ms,
+                    note_type=ntype,
+                    raw_char=ch,
+                    gogo=self.state.gogo,
+                    scroll=self.state.scroll,
+                    bpm=self.state.bpm,
+                )
+            )
 
     def _flush_measure(self) -> None:
-        segs = self.state.measure_segments
-        self.state.measure_segments = []
-        bar_len = sum(len(s) for s in segs)
-        ms_meas = ms_per_measure(self.state.bpm, self.state.measure_num, self.state.measure_den)
+        """Walk the measure stream in order.
+
+        Each char lasts ms_per_measure(current BPM, current signature) / n_chars, so a
+        mid-measure #BPMCHANGE changes the pace of the chars after it. A #MEASURE after
+        the first char takes effect from the next measure (TJA semantics).
+        """
+        tokens = self.state.measure_tokens
+        self.state.measure_tokens = []
+        bar_len = sum(1 for t in tokens if isinstance(t, str))
+        deferred: list[tuple[str, str]] = []
+        start_ms: float | None = None
+        chars: list[str] = []
+        times: list[float] = []
+        c_bpm: list[float] = []
+        c_gogo: list[bool] = []
+        c_scroll: list[float] = []
+        num, den, bpm0 = self.state.measure_num, self.state.measure_den, self.state.bpm
+
+        for tok in tokens:
+            if isinstance(tok, tuple):
+                if tok[0] == "MEASURE" and chars:
+                    deferred.append(tok)
+                else:
+                    self._apply_command(*tok)
+                continue
+            if start_ms is None:
+                start_ms = self.offset_ms + self.state.chart_ms
+                num, den, bpm0 = self.state.measure_num, self.state.measure_den, self.state.bpm
+            t = self.offset_ms + self.state.chart_ms
+            chars.append(tok)
+            times.append(t)
+            c_bpm.append(self.state.bpm)
+            c_gogo.append(self.state.gogo)
+            c_scroll.append(self.state.scroll)
+            self._emit_char(tok, t)
+            self.state.chart_ms += (
+                ms_per_measure(self.state.bpm, self.state.measure_num, self.state.measure_den) / bar_len
+            )
 
         if bar_len == 0:
-            if self.state.delay_pending:
-                self.state.chart_ms += self.state.delay_pending
-                self.state.delay_pending = 0.0
-            self.state.chart_ms += ms_meas
-            return
-
-        inc = ms_meas / bar_len
-        for seg in segs:
-            for ch in seg:
-                if ch not in NOTE_CHARS:
-                    self.warnings.append(f"ignored char {ch!r}")
-                    self.state.chart_ms += inc
-                    continue
-                if self.state.delay_pending:
-                    self.state.chart_ms += self.state.delay_pending
-                    self.state.delay_pending = 0.0
-
-                ntype = NoteType.from_char(ch)
-                if ntype != NoteType.REST:
-                    self.events.append(
-                        NoteEvent(
-                            time_ms=self.offset_ms + self.state.chart_ms,
-                            note_type=ntype,
-                            raw_char=ch,
-                            gogo=self.state.gogo,
-                            scroll=self.state.scroll,
-                            bpm=self.state.bpm,
-                        )
-                    )
-                self.state.chart_ms += inc
+            start_ms = self.offset_ms + self.state.chart_ms
+            num, den, bpm0 = self.state.measure_num, self.state.measure_den, self.state.bpm
+            self.state.chart_ms += ms_per_measure(self.state.bpm, self.state.measure_num, self.state.measure_den)
+        end_ms = self.offset_ms + self.state.chart_ms
+        self.measures.append(
+            Measure(start_ms, num, den, "".join(chars), times, bpm0, end_ms, c_bpm, c_gogo, c_scroll)
+        )
+        for tok in deferred:
+            self._apply_command(*tok)
 
 
 def parse_bpm_timeline(

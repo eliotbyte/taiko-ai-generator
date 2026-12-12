@@ -1,6 +1,8 @@
-"""SlotNet: mel CNN (10 ms frames) → gather at 16th slots → bidirectional Transformer → heads.
+"""SlotNet: mel CNN (10 ms frames) → gather at chart ticks → bidirectional Transformer → heads.
 
-Heads: presence (is there a hit in this slot) and type (DON vs KA, trained on hit slots only).
+Ticks: 12 per quarter beat on the course's own measures (tickchart).
+Heads: presence (any event on this tick) and type (9 event classes: DON, KA, DON_BIG, KA_BIG,
+ROLL, ROLL_BIG, BALLOON, BALLOON_BIG, END), the type head trained on event ticks only.
 No autoregression: the model sees the whole window of audio in both directions.
 """
 
@@ -13,7 +15,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .data import N_MELS
+from .data import MAX_BEAT, MAX_LEVEL, N_CLASSES, N_MELS, N_TYPES, TICKS_PER_BEAT
 
 
 @dataclass
@@ -25,6 +27,8 @@ class NetConfig:
     cnn_channels: tuple[int, int, int] = (16, 32, 64)
     pool_radius: int = 2  # max over ±2 frames (±20 ms) around the slot frame
     n_courses: int = 4
+    masked: bool = False  # chart-in input: known/MASK labels per tick (iterative decoding)
+    use_level: bool = False  # condition on the course LEVEL (stars, 0 = unknown)
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -99,17 +103,21 @@ class SlotNet(nn.Module):
         super().__init__()
         self.cfg = cfg = cfg or NetConfig()
         self.frames = FrameEncoder(cfg)
-        self.subdiv_emb = nn.Embedding(4, cfg.d_model)
-        self.beat_emb = nn.Embedding(4, cfg.d_model)
+        self.pos_emb = nn.Embedding(TICKS_PER_BEAT, cfg.d_model)
+        self.beat_emb = nn.Embedding(MAX_BEAT, cfg.d_model)
         self.course_emb = nn.Embedding(cfg.n_courses, cfg.d_model)
         self.bpm_proj = nn.Linear(1, cfg.d_model)
+        if cfg.masked:
+            self.label_emb = nn.Embedding(N_CLASSES + 1, cfg.d_model)  # N_CLASSES = MASK
+        if cfg.use_level:
+            self.level_emb = nn.Embedding(MAX_LEVEL + 1, cfg.d_model)
         layer = nn.TransformerEncoderLayer(
             cfg.d_model, cfg.n_heads, cfg.d_model * 4, cfg.dropout, batch_first=True, norm_first=True, activation="gelu"
         )
         self.context = nn.TransformerEncoder(layer, cfg.n_layers, enable_nested_tensor=False)
         self.norm = nn.LayerNorm(cfg.d_model)
         self.presence_head = nn.Linear(cfg.d_model, 1)
-        self.type_head = nn.Linear(cfg.d_model, 2)  # 0 = DON, 1 = KA
+        self.type_head = nn.Linear(cfg.d_model, N_TYPES)  # class - 1
 
     def gather(self, feats: torch.Tensor, slot_frame: torch.Tensor) -> torch.Tensor:
         """Max-pool frame features over ±pool_radius around each slot frame. [B, S, D]"""
@@ -126,19 +134,39 @@ class SlotNet(nn.Module):
         x = self.gather(feats, batch["slot_frame"])
         x = (
             x
-            + self.subdiv_emb(batch["subdiv"])
+            + self.pos_emb(batch["pos"])
             + self.beat_emb(batch["beat"])
             + self.bpm_proj(batch["log_bpm"].unsqueeze(-1))
             + self.course_emb(batch["course"]).unsqueeze(1)
             + _sinusoid(x.shape[1], x.shape[2], x.device)
         )
+        if self.cfg.masked:
+            x = x + self.label_emb(batch["label_in"])
+        if self.cfg.use_level:
+            x = x + self.level_emb(batch["level"]).unsqueeze(1)
         x = self.context(x, src_key_padding_mask=~batch["slot_mask"])
         x = self.norm(x)
         return {"presence": self.presence_head(x).squeeze(-1), "type": self.type_head(x)}
 
 
-def slotnet_loss(out: dict[str, torch.Tensor], labels: torch.Tensor, type_weight: float = 1.0) -> dict[str, torch.Tensor]:
-    """labels: -1 ignore, 0 rest, 1 DON, 2 KA."""
+MASK = N_CLASSES
+
+
+def mask_labels(labels: torch.Tensor, gen: torch.Generator | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+    """MaskGIT-style corruption: per sample a mask rate r = cos(u·π/2), u ~ U(0,1); masked ticks
+    (and ignored ones) become MASK. Returns (label_in, masked)."""
+    b, s = labels.shape
+    u = torch.rand(b, 1, device=labels.device, generator=gen)
+    r = torch.cos(u * math.pi / 2)
+    masked = torch.rand(b, s, device=labels.device, generator=gen) < r
+    label_in = torch.where(masked | (labels < 0), torch.full_like(labels, MASK), labels)
+    return label_in, masked
+
+
+def slotnet_loss(out: dict[str, torch.Tensor], labels: torch.Tensor, type_weight: float = 1.0, only: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
+    """labels: -1 ignore, 0 rest, 1..9 event classes (tickchart.CLASSES). only: loss on these ticks."""
+    if only is not None:
+        labels = torch.where(only, labels, torch.full_like(labels, -1))
     valid = labels >= 0
     hit = labels > 0
     pres = F.binary_cross_entropy_with_logits(out["presence"][valid].float(), hit[valid].float())

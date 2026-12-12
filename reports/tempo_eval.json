@@ -1,0 +1,3012 @@
+{
+ "summary": {
+  "n": 300,
+  "bpm_exact": 0.85,
+  "bpm_octave_or_exact": 0.9866666666666667,
+  "phase_ok_given_bpm": 0.9254901960784314,
+  "usable_grid": 0.7866666666666666,
+  "downbeat_ok_given_usable": 0.4830508474576271
+ },
+ "rows": [
+  {
+   "id": "02 Anime/Mashin Sentai Kiramager",
+   "gt_bpm": 173.0,
+   "est_bpm": 173.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 16.5,
+   "drift_max_ms": 16.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Luka Luka★Night Fever",
+   "gt_bpm": 160.0,
+   "est_bpm": 160.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.0,
+   "drift_max_ms": 7.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Kidaruma 2000",
+   "gt_bpm": 154.0,
+   "est_bpm": 154.02,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.1,
+   "drift_max_ms": 10.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/ALRIGHT",
+   "gt_bpm": 184.0,
+   "est_bpm": 184.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.2,
+   "drift_max_ms": 7.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Daisuki ni Nareba Iin Janai",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.7,
+   "drift_max_ms": 2.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Kurenai",
+   "gt_bpm": 156.3,
+   "est_bpm": 234.45,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 64.0,
+   "drift_max_ms": 69.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/GODSONG",
+   "gt_bpm": 162.0,
+   "est_bpm": 162.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.8,
+   "drift_max_ms": 3.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Kizuna no Kiseki",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 0.3,
+   "drift_max_ms": 0.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Shiny Kung-fu Revival",
+   "gt_bpm": 222.2,
+   "est_bpm": 222.2,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.0,
+   "drift_max_ms": 2.0,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Spurt Syndromer",
+   "gt_bpm": 171.0,
+   "est_bpm": 171.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.2,
+   "drift_max_ms": 2.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Stairway Generation",
+   "gt_bpm": 153.0,
+   "est_bpm": 153.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.2,
+   "drift_max_ms": 4.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Namikaze Satellite",
+   "gt_bpm": 189.0,
+   "est_bpm": 189.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.5,
+   "drift_max_ms": 1.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/4+1 no Sorezore no Mirai",
+   "gt_bpm": 255.0,
+   "est_bpm": 127.5,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 2.3,
+   "drift_max_ms": 233.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "04 Children and Folk/Omocha no Cha-cha-cha",
+   "gt_bpm": 120.0,
+   "est_bpm": 120.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.2,
+   "drift_max_ms": 10.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Break the Chain",
+   "gt_bpm": 110.0,
+   "est_bpm": 220.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 3.4,
+   "drift_max_ms": 3.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Ecran le Blanc",
+   "gt_bpm": 143.0,
+   "est_bpm": 143.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.9,
+   "drift_max_ms": 8.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/NIGHT OF FIRE",
+   "gt_bpm": 155.02,
+   "est_bpm": 155.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 190.6,
+   "drift_max_ms": 193.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Ukiyo CROSSING",
+   "gt_bpm": 171.0,
+   "est_bpm": 171.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.8,
+   "drift_max_ms": 9.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Love Shack",
+   "gt_bpm": 133.306,
+   "est_bpm": 199.94,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 11.2,
+   "drift_max_ms": 146.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Show",
+   "gt_bpm": 132.0,
+   "est_bpm": 131.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.5,
+   "drift_max_ms": 6.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Aru Fuwa",
+   "gt_bpm": 200.0,
+   "est_bpm": 200.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.7,
+   "drift_max_ms": 6.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Kathiawar no Cutlass",
+   "gt_bpm": 120.5,
+   "est_bpm": 120.5,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 245.2,
+   "drift_max_ms": 245.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Jungle P",
+   "gt_bpm": 145.0,
+   "est_bpm": 144.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.7,
+   "drift_max_ms": 11.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Engine Sentai Go Onger",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.2,
+   "drift_max_ms": 7.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Mayonaka no Door Stay with me",
+   "gt_bpm": 108.0,
+   "est_bpm": 108.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.7,
+   "drift_max_ms": 9.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Seishun Satsubatsuron",
+   "gt_bpm": 146.0,
+   "est_bpm": 146.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.1,
+   "drift_max_ms": 1.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Bai Bai FIGHT",
+   "gt_bpm": 176.0,
+   "est_bpm": 176.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.7,
+   "drift_max_ms": 1.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Hey, Mister Professor",
+   "gt_bpm": 158.0,
+   "est_bpm": 158.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.0,
+   "drift_max_ms": 9.0,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/XDAY 2000",
+   "gt_bpm": 190.0,
+   "est_bpm": 190.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.1,
+   "drift_max_ms": 10.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Glass o Ware!",
+   "gt_bpm": 164.0,
+   "est_bpm": 164.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.2,
+   "drift_max_ms": 7.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Que Sera Sera",
+   "gt_bpm": 115.0,
+   "est_bpm": 115.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.8,
+   "drift_max_ms": 5.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Oresama Pirates",
+   "gt_bpm": 148.0,
+   "est_bpm": 148.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.4,
+   "drift_max_ms": 3.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Gingira Ginga",
+   "gt_bpm": 157.0,
+   "est_bpm": 157.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.1,
+   "drift_max_ms": 4.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Amefuri no Rondo",
+   "gt_bpm": 210.0,
+   "est_bpm": 210.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 12.6,
+   "drift_max_ms": 12.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "05 Variety/Hanatsukiyo",
+   "gt_bpm": 145.0,
+   "est_bpm": 145.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 205.4,
+   "drift_max_ms": 205.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Shunyuu ～happy excursion～",
+   "gt_bpm": 140.0,
+   "est_bpm": 140.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.9,
+   "drift_max_ms": 8.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Ima",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.8,
+   "drift_max_ms": 5.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Gekkouka",
+   "gt_bpm": 102.0,
+   "est_bpm": 102.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.3,
+   "drift_max_ms": 7.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Bu Ai Zuida",
+   "gt_bpm": 190.0,
+   "est_bpm": 95.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 307.1,
+   "drift_max_ms": 307.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Boku Doraemon",
+   "gt_bpm": 108.0,
+   "est_bpm": 216.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 11.4,
+   "drift_max_ms": 11.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "04 Children and Folk/Souran Bushi",
+   "gt_bpm": 94.01,
+   "est_bpm": 94.01,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.2,
+   "drift_max_ms": 3.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Rising Hope",
+   "gt_bpm": 190.0,
+   "est_bpm": 190.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.9,
+   "drift_max_ms": 7.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Zenryoku Dive",
+   "gt_bpm": 145.0,
+   "est_bpm": 145.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.1,
+   "drift_max_ms": 6.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/POLARiSNAUT",
+   "gt_bpm": 226.0,
+   "est_bpm": 226.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.0,
+   "drift_max_ms": 2.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Smile Taisou",
+   "gt_bpm": 145.0,
+   "est_bpm": 145.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.4,
+   "drift_max_ms": 7.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "05 Variety/Jounetsu Tairiku",
+   "gt_bpm": 134.0,
+   "est_bpm": 134.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.9,
+   "drift_max_ms": 4.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Taisetsu na Mono",
+   "gt_bpm": 205.0,
+   "est_bpm": 205.02,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.0,
+   "drift_max_ms": 14.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Aosagi no Hi",
+   "gt_bpm": 174.0,
+   "est_bpm": 174.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.3,
+   "drift_max_ms": 10.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Mahoushiki Tousou Kitan ☆ミ",
+   "gt_bpm": 164.0,
+   "est_bpm": 164.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.1,
+   "drift_max_ms": 6.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Obake no Oshigoto",
+   "gt_bpm": 150.0,
+   "est_bpm": 150.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.2,
+   "drift_max_ms": 9.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Neo Melodramatic",
+   "gt_bpm": 126.0,
+   "est_bpm": 126.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.8,
+   "drift_max_ms": 9.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "03 Vocaloid/God-ish",
+   "gt_bpm": 142.0,
+   "est_bpm": 142.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.2,
+   "drift_max_ms": 6.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Kyousou Kosai",
+   "gt_bpm": 220.0,
+   "est_bpm": 220.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.7,
+   "drift_max_ms": 7.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/High Spec NEET",
+   "gt_bpm": 220.0,
+   "est_bpm": 220.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.2,
+   "drift_max_ms": 6.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Butterfly (Kumi Koda)",
+   "gt_bpm": 138.0,
+   "est_bpm": 138.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.3,
+   "drift_max_ms": 1.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Natsu no Donasama",
+   "gt_bpm": 175.0,
+   "est_bpm": 175.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.6,
+   "drift_max_ms": 5.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Mirumiru ～Mirai Mieru～",
+   "gt_bpm": 135.0,
+   "est_bpm": 135.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.6,
+   "drift_max_ms": 4.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/GoGo Sentai Boukenger",
+   "gt_bpm": 152.0,
+   "est_bpm": 152.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.6,
+   "drift_max_ms": 7.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/S・M・I・L・E",
+   "gt_bpm": 166.0,
+   "est_bpm": 165.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.2,
+   "drift_max_ms": 8.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Netsujou no Spectrum",
+   "gt_bpm": 160.0,
+   "est_bpm": 160.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.8,
+   "drift_max_ms": 6.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/GO MY WAY!!",
+   "gt_bpm": 180.0,
+   "est_bpm": 180.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.6,
+   "drift_max_ms": 2.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Idol",
+   "gt_bpm": 166.0,
+   "est_bpm": 166.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.0,
+   "drift_max_ms": 6.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/You Got a Otomodachi",
+   "gt_bpm": 150.0,
+   "est_bpm": 150.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.7,
+   "drift_max_ms": 5.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "04 Children and Folk/Xiao Maolu",
+   "gt_bpm": 100.0,
+   "est_bpm": 100.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.0,
+   "drift_max_ms": 10.0,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/CITRUS",
+   "gt_bpm": 82.0,
+   "est_bpm": 164.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 6.1,
+   "drift_max_ms": 6.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "04 Children and Folk/Kiyoshi no Zundoku Bushi",
+   "gt_bpm": 105.0,
+   "est_bpm": 210.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 2.3,
+   "drift_max_ms": 2.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/DtecnoLife",
+   "gt_bpm": 168.0,
+   "est_bpm": 168.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.6,
+   "drift_max_ms": 5.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/L・O・B・M",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.2,
+   "drift_max_ms": 6.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Jikuuchou Jikuu 1-ka",
+   "gt_bpm": 180.0,
+   "est_bpm": 180.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 165.5,
+   "drift_max_ms": 165.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/UNITE!",
+   "gt_bpm": 138.0,
+   "est_bpm": 138.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.9,
+   "drift_max_ms": 8.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Paradisus-Paradoxum",
+   "gt_bpm": 201.0,
+   "est_bpm": 201.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.2,
+   "drift_max_ms": 5.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/I SHOULD BE SO LUCKY",
+   "gt_bpm": 118.0,
+   "est_bpm": 236.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 7.1,
+   "drift_max_ms": 7.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Umi Yuki",
+   "gt_bpm": 105.0,
+   "est_bpm": 210.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 3.6,
+   "drift_max_ms": 3.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Friends",
+   "gt_bpm": 157.0,
+   "est_bpm": 157.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.2,
+   "drift_max_ms": 6.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Tsukema Tsukeru",
+   "gt_bpm": 145.0,
+   "est_bpm": 145.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.2,
+   "drift_max_ms": 5.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Sotsu Omeshiki 2-ban",
+   "gt_bpm": 200.0,
+   "est_bpm": 200.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.5,
+   "drift_max_ms": 1.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Tensou Sentai Goseiger",
+   "gt_bpm": 184.0,
+   "est_bpm": 184.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.9,
+   "drift_max_ms": 4.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Sweet Lay",
+   "gt_bpm": 140.0,
+   "est_bpm": 140.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.4,
+   "drift_max_ms": 7.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Hyakka Ryouran",
+   "gt_bpm": 148.0,
+   "est_bpm": 148.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.9,
+   "drift_max_ms": 6.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Tenjiku 2000",
+   "gt_bpm": 180.0,
+   "est_bpm": 180.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.5,
+   "drift_max_ms": 1.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Your Legend",
+   "gt_bpm": 98.0,
+   "est_bpm": 196.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 9.6,
+   "drift_max_ms": 9.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "04 Children and Folk/VISIONS",
+   "gt_bpm": 195.1,
+   "est_bpm": 97.55,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 153.8,
+   "drift_max_ms": 301.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Dodon ga Do～n",
+   "gt_bpm": 200.0,
+   "est_bpm": 200.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.5,
+   "drift_max_ms": 4.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Kagami no Kuni no Alice",
+   "gt_bpm": 160.0,
+   "est_bpm": 160.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.8,
+   "drift_max_ms": 9.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Senbonzakura",
+   "gt_bpm": 154.0,
+   "est_bpm": 154.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.5,
+   "drift_max_ms": 2.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Ultraman X",
+   "gt_bpm": 148.0,
+   "est_bpm": 148.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.4,
+   "drift_max_ms": 3.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "03 Vocaloid/Violence Trigger",
+   "gt_bpm": 196.0,
+   "est_bpm": 196.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 0.7,
+   "drift_max_ms": 0.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Kibou no Tsuki",
+   "gt_bpm": 138.0,
+   "est_bpm": 138.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.8,
+   "drift_max_ms": 5.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Kaze ga Fuiteiru",
+   "gt_bpm": 89.0,
+   "est_bpm": 178.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 6.6,
+   "drift_max_ms": 6.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "05 Variety/Ama-chan Opening Theme",
+   "gt_bpm": 144.0,
+   "est_bpm": 144.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.1,
+   "drift_max_ms": 7.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/YouTube Theme Song",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.1,
+   "drift_max_ms": 9.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Fatale",
+   "gt_bpm": 156.0,
+   "est_bpm": 155.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.9,
+   "drift_max_ms": 8.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/QUESTION",
+   "gt_bpm": 177.0,
+   "est_bpm": 176.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.2,
+   "drift_max_ms": 6.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Omoi o Te ni Negai o Komete",
+   "gt_bpm": 180.0,
+   "est_bpm": 180.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 163.3,
+   "drift_max_ms": 163.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Isso Kono Mama de",
+   "gt_bpm": 190.0,
+   "est_bpm": 190.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 7.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Chu! Natsu Party",
+   "gt_bpm": 168.0,
+   "est_bpm": 168.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.3,
+   "drift_max_ms": 5.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Lisdoonvarna no Tasogare",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 7.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/Wish upon a shooting star",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.8,
+   "drift_max_ms": 6.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Madou Gensoukyoku",
+   "gt_bpm": 150.0,
+   "est_bpm": 150.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.1,
+   "drift_max_ms": 5.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Kawaikute Gomen",
+   "gt_bpm": 160.0,
+   "est_bpm": 160.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.1,
+   "drift_max_ms": 4.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Funa Funa Funassyi♪",
+   "gt_bpm": 152.0,
+   "est_bpm": 152.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.4,
+   "drift_max_ms": 6.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Mahou o Kakete!",
+   "gt_bpm": 150.0,
+   "est_bpm": 150.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.2,
+   "drift_max_ms": 6.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/UMA no Force Train2000ing",
+   "gt_bpm": 180.0,
+   "est_bpm": 180.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 164.7,
+   "drift_max_ms": 164.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/M.S.S. Planet",
+   "gt_bpm": 145.0,
+   "est_bpm": 145.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 7.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "04 Children and Folk/Kodomo Otona Hero",
+   "gt_bpm": 172.0,
+   "est_bpm": 172.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.5,
+   "drift_max_ms": 2.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Tsugaru Kaikyou Fuyugeshiki",
+   "gt_bpm": 83.0,
+   "est_bpm": 124.49,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 120.5,
+   "drift_max_ms": 240.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Gake no Ue no Ponyo",
+   "gt_bpm": 120.0,
+   "est_bpm": 120.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.5,
+   "drift_max_ms": 9.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/GO ON YA WAY",
+   "gt_bpm": 150.0,
+   "est_bpm": 149.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.1,
+   "drift_max_ms": 8.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Sugar Lady",
+   "gt_bpm": 120.0,
+   "est_bpm": 120.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.7,
+   "drift_max_ms": 7.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/Suteki-nanoka de Parade",
+   "gt_bpm": 140.0,
+   "est_bpm": 140.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.9,
+   "drift_max_ms": 5.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Kimi ni Juice o Katte Ageru",
+   "gt_bpm": 174.0,
+   "est_bpm": 174.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 0.6,
+   "drift_max_ms": 0.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Tsukikage SASURAI",
+   "gt_bpm": 137.0,
+   "est_bpm": 137.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.7,
+   "drift_max_ms": 6.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Parallel Lollipop",
+   "gt_bpm": 160.0,
+   "est_bpm": 160.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 184.8,
+   "drift_max_ms": 184.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/TT -Japanese Version-",
+   "gt_bpm": 130.0,
+   "est_bpm": 130.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.4,
+   "drift_max_ms": 3.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Yuugao no Kimi",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.0,
+   "drift_max_ms": 4.0,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/DANZEN! Futari wa Pretty Cure -Max Heart Version-",
+   "gt_bpm": 167.0,
+   "est_bpm": 167.01,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 175.6,
+   "drift_max_ms": 178.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Mayday",
+   "gt_bpm": 140.0,
+   "est_bpm": 140.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 14.6,
+   "drift_max_ms": 14.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Bug",
+   "gt_bpm": 186.0,
+   "est_bpm": 186.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 7.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Moonlight Densetsu",
+   "gt_bpm": 140.0,
+   "est_bpm": 140.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.1,
+   "drift_max_ms": 8.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Family Party",
+   "gt_bpm": 142.0,
+   "est_bpm": 141.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.7,
+   "drift_max_ms": 10.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/SUPERNOVA",
+   "gt_bpm": 212.0,
+   "est_bpm": 212.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.3,
+   "drift_max_ms": 3.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Kaze ni Naru",
+   "gt_bpm": 135.0,
+   "est_bpm": 134.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.6,
+   "drift_max_ms": 8.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Grand Escape",
+   "gt_bpm": 146.0,
+   "est_bpm": 146.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.1,
+   "drift_max_ms": 7.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/Unwelcome School MRM Remix",
+   "gt_bpm": 190.0,
+   "est_bpm": 190.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.9,
+   "drift_max_ms": 4.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Show Time",
+   "gt_bpm": 115.0,
+   "est_bpm": 229.98,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 4.7,
+   "drift_max_ms": 8.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/RAGE vs self",
+   "gt_bpm": 144.0,
+   "est_bpm": 143.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 11.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Yeah! Meccha Holiday",
+   "gt_bpm": 139.0,
+   "est_bpm": 139.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.2,
+   "drift_max_ms": 9.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Gegege no Kitaro (Fifth Season)",
+   "gt_bpm": 108.0,
+   "est_bpm": 107.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.7,
+   "drift_max_ms": 12.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "03 Vocaloid/Cinderella",
+   "gt_bpm": 158.0,
+   "est_bpm": 158.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.8,
+   "drift_max_ms": 4.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Sparrow",
+   "gt_bpm": 85.0,
+   "est_bpm": 170.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 0.1,
+   "drift_max_ms": 0.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Murimuri! Ariari!! IN Janai!",
+   "gt_bpm": 173.0,
+   "est_bpm": 173.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 22.5,
+   "drift_max_ms": 22.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Sayonara Crawl",
+   "gt_bpm": 145.0,
+   "est_bpm": 145.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.9,
+   "drift_max_ms": 6.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Oni no Utage",
+   "gt_bpm": 130.0,
+   "est_bpm": 130.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 19.1,
+   "drift_max_ms": 19.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Lemon",
+   "gt_bpm": 87.0,
+   "est_bpm": 174.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 7.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Fly again!",
+   "gt_bpm": 202.0,
+   "est_bpm": 202.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.5,
+   "drift_max_ms": 4.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Mada Saitama 2000",
+   "gt_bpm": 280.0,
+   "est_bpm": 139.99,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 107.1,
+   "drift_max_ms": 212.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "04 Children and Folk/CHEMY STORY",
+   "gt_bpm": 190.0,
+   "est_bpm": 190.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.8,
+   "drift_max_ms": 9.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Lovely-X",
+   "gt_bpm": 134.0,
+   "est_bpm": 134.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.2,
+   "drift_max_ms": 8.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Anata to",
+   "gt_bpm": 71.995,
+   "est_bpm": 144.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 8.6,
+   "drift_max_ms": 12.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "03 Vocaloid/BORDERLESS",
+   "gt_bpm": 184.0,
+   "est_bpm": 184.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.5,
+   "drift_max_ms": 6.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "05 Variety/IAM (feat. Shogo, Tsubasa)",
+   "gt_bpm": 138.0,
+   "est_bpm": 138.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 18.5,
+   "drift_max_ms": 18.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "04 Children and Folk/Ore Koso Only One",
+   "gt_bpm": 134.0,
+   "est_bpm": 134.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.3,
+   "drift_max_ms": 4.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Lupin III Theme ‘78",
+   "gt_bpm": 137.019,
+   "est_bpm": 137.01,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.7,
+   "drift_max_ms": 7.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Nesin Amatias",
+   "gt_bpm": 200.0,
+   "est_bpm": 160.0,
+   "bpm_ok": false,
+   "octave_ok": false,
+   "phase_med_ms": 80.3,
+   "drift_max_ms": 155.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Wo Lian Ai Le",
+   "gt_bpm": 116.0,
+   "est_bpm": 115.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.3,
+   "drift_max_ms": 10.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Advance Adventure",
+   "gt_bpm": 168.0,
+   "est_bpm": 168.01,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.5,
+   "drift_max_ms": 13.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/relations",
+   "gt_bpm": 142.0,
+   "est_bpm": 142.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.9,
+   "drift_max_ms": 10.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/SO BAD",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.2,
+   "drift_max_ms": 5.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Chicken Game",
+   "gt_bpm": 235.0,
+   "est_bpm": 234.98,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.9,
+   "drift_max_ms": 13.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Numujika ac.10",
+   "gt_bpm": 142.0,
+   "est_bpm": 142.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 198.8,
+   "drift_max_ms": 198.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Mythmaker",
+   "gt_bpm": 114.0,
+   "est_bpm": 114.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.2,
+   "drift_max_ms": 7.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Carnation",
+   "gt_bpm": 156.0,
+   "est_bpm": 156.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.1,
+   "drift_max_ms": 1.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Yume o Kanaete Doraemon",
+   "gt_bpm": 123.0,
+   "est_bpm": 123.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.2,
+   "drift_max_ms": 8.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Furisodation",
+   "gt_bpm": 200.0,
+   "est_bpm": 200.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.4,
+   "drift_max_ms": 5.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Coffee no Aji to",
+   "gt_bpm": 185.0,
+   "est_bpm": 185.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.4,
+   "drift_max_ms": 1.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/DIAMOND",
+   "gt_bpm": 147.0,
+   "est_bpm": 147.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.3,
+   "drift_max_ms": 5.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Coquette",
+   "gt_bpm": 200.0,
+   "est_bpm": 200.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.9,
+   "drift_max_ms": 5.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Angel Dream",
+   "gt_bpm": 180.0,
+   "est_bpm": 180.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.3,
+   "drift_max_ms": 4.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Onegai! Cinderella",
+   "gt_bpm": 175.0,
+   "est_bpm": 175.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.3,
+   "drift_max_ms": 5.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Hoshi no Kagayakiyo",
+   "gt_bpm": 160.0,
+   "est_bpm": 160.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.7,
+   "drift_max_ms": 6.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Ai Qing 36 Ji",
+   "gt_bpm": 122.0,
+   "est_bpm": 122.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.3,
+   "drift_max_ms": 9.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "05 Variety/twinkle night (feat. somunia)",
+   "gt_bpm": 174.0,
+   "est_bpm": 174.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.8,
+   "drift_max_ms": 9.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "05 Variety/TRUTH",
+   "gt_bpm": 152.0,
+   "est_bpm": 152.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.8,
+   "drift_max_ms": 8.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Alien Alien",
+   "gt_bpm": 152.0,
+   "est_bpm": 152.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.8,
+   "drift_max_ms": 7.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Flower Song",
+   "gt_bpm": 110.0,
+   "est_bpm": 110.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.5,
+   "drift_max_ms": 6.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Ai no Uta",
+   "gt_bpm": 75.0,
+   "est_bpm": 150.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 7.6,
+   "drift_max_ms": 7.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Mirai e no Kagi",
+   "gt_bpm": 105.0,
+   "est_bpm": 210.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 1.3,
+   "drift_max_ms": 1.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Namahage no Uta",
+   "gt_bpm": 176.0,
+   "est_bpm": 176.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.7,
+   "drift_max_ms": 3.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Sobakasu",
+   "gt_bpm": 170.0,
+   "est_bpm": 169.97,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 11.5,
+   "drift_max_ms": 19.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Hibana",
+   "gt_bpm": 200.0,
+   "est_bpm": 200.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.7,
+   "drift_max_ms": 5.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Sobakasu",
+   "gt_bpm": 171.0,
+   "est_bpm": 171.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.8,
+   "drift_max_ms": 5.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/MOIL",
+   "gt_bpm": 100.0,
+   "est_bpm": 100.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.2,
+   "drift_max_ms": 8.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Samurai Sentai Shinkenger",
+   "gt_bpm": 174.0,
+   "est_bpm": 173.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.4,
+   "drift_max_ms": 8.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/VIVIVID",
+   "gt_bpm": 177.954,
+   "est_bpm": 177.95,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.4,
+   "drift_max_ms": 5.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Kimi ni 100 Percent",
+   "gt_bpm": 160.0,
+   "est_bpm": 159.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.7,
+   "drift_max_ms": 9.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/DONKYO Likelihood",
+   "gt_bpm": 200.0,
+   "est_bpm": 200.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 14.5,
+   "drift_max_ms": 14.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/DONT CUT",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 175.4,
+   "drift_max_ms": 175.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Maseijin -Zeta Asterism-",
+   "gt_bpm": 230.0,
+   "est_bpm": 229.98,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.8,
+   "drift_max_ms": 9.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Mugen",
+   "gt_bpm": 135.0,
+   "est_bpm": 135.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 13.8,
+   "drift_max_ms": 13.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Daizerokan",
+   "gt_bpm": 150.0,
+   "est_bpm": 150.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 0.3,
+   "drift_max_ms": 0.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Kimi ga Kureta Natsu",
+   "gt_bpm": 85.0,
+   "est_bpm": 170.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 8.9,
+   "drift_max_ms": 8.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/GENGHIS KHAN",
+   "gt_bpm": 142.0,
+   "est_bpm": 142.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 11.4,
+   "drift_max_ms": 11.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Sore wa Bokutachi no Kiseki",
+   "gt_bpm": 180.0,
+   "est_bpm": 180.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.8,
+   "drift_max_ms": 3.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Don’ts Don’ts",
+   "gt_bpm": 135.0,
+   "est_bpm": 134.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.2,
+   "drift_max_ms": 7.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/I wonder",
+   "gt_bpm": 125.0,
+   "est_bpm": 125.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.6,
+   "drift_max_ms": 7.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/V -Volt-",
+   "gt_bpm": 200.0,
+   "est_bpm": 199.98,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.2,
+   "drift_max_ms": 6.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Rewrite",
+   "gt_bpm": 179.0,
+   "est_bpm": 179.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.3,
+   "drift_max_ms": 6.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Zhong Guo Hua",
+   "gt_bpm": 100.0,
+   "est_bpm": 100.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.0,
+   "drift_max_ms": 8.0,
+   "downbeat_ok": true
+  },
+  {
+   "id": "03 Vocaloid/Streaming Heart",
+   "gt_bpm": 210.0,
+   "est_bpm": 210.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.6,
+   "drift_max_ms": 8.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Keys",
+   "gt_bpm": 116.0,
+   "est_bpm": 116.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.4,
+   "drift_max_ms": 10.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Summer Reggae! Rainbow",
+   "gt_bpm": 107.0,
+   "est_bpm": 214.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 10.6,
+   "drift_max_ms": 10.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Linda wa Kyou mo Zeffuchou",
+   "gt_bpm": 220.0,
+   "est_bpm": 115.96,
+   "bpm_ok": false,
+   "octave_ok": false,
+   "phase_med_ms": 129.4,
+   "drift_max_ms": 258.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Strawberry☆Planet!",
+   "gt_bpm": 191.0,
+   "est_bpm": 191.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.6,
+   "drift_max_ms": 4.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Mojipittan Medley",
+   "gt_bpm": 168.0,
+   "est_bpm": 167.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.6,
+   "drift_max_ms": 10.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Inu no Norimono",
+   "gt_bpm": 180.0,
+   "est_bpm": 90.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 3.1,
+   "drift_max_ms": 330.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/GALAXY EXPRESS 999",
+   "gt_bpm": 142.0,
+   "est_bpm": 142.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.6,
+   "drift_max_ms": 8.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "04 Children and Folk/Omocha no Cha-cha-cha",
+   "gt_bpm": 120.0,
+   "est_bpm": 120.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.7,
+   "drift_max_ms": 8.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "03 Vocaloid/Noushou Sakuretsu Girl",
+   "gt_bpm": 155.0,
+   "est_bpm": 154.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.7,
+   "drift_max_ms": 9.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Darling",
+   "gt_bpm": 132.0,
+   "est_bpm": 131.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 13.3,
+   "drift_max_ms": 17.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Darling Dance",
+   "gt_bpm": 153.0,
+   "est_bpm": 153.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.5,
+   "drift_max_ms": 3.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Kurakura",
+   "gt_bpm": 188.0,
+   "est_bpm": 94.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 159.6,
+   "drift_max_ms": 315.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Halzion",
+   "gt_bpm": 130.0,
+   "est_bpm": 129.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.2,
+   "drift_max_ms": 7.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "04 Children and Folk/Got Boost",
+   "gt_bpm": 165.0,
+   "est_bpm": 165.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.4,
+   "drift_max_ms": 10.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "05 Variety/WE ARE THE CHAMP ～THE NAME OF THE GAME～",
+   "gt_bpm": 123.0,
+   "est_bpm": 123.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.1,
+   "drift_max_ms": 10.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Monkey Magic",
+   "gt_bpm": 115.0,
+   "est_bpm": 115.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.0,
+   "drift_max_ms": 4.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Plumeria ～Hana Uta～",
+   "gt_bpm": 114.0,
+   "est_bpm": 228.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 4.9,
+   "drift_max_ms": 4.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/RYUSEI",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.0,
+   "drift_max_ms": 5.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Tetoris",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.4,
+   "drift_max_ms": 6.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Bukan Cinta Biasa",
+   "gt_bpm": 113.0,
+   "est_bpm": 113.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.9,
+   "drift_max_ms": 5.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/Scars of FAUNA",
+   "gt_bpm": 165.0,
+   "est_bpm": 165.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 11.5,
+   "drift_max_ms": 11.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Sign wa B New Arrange Ver",
+   "gt_bpm": 175.0,
+   "est_bpm": 175.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.3,
+   "drift_max_ms": 10.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Pastel Sealane",
+   "gt_bpm": 140.104,
+   "est_bpm": 93.4,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 203.1,
+   "drift_max_ms": 227.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Hoshikuzu Struck",
+   "gt_bpm": 220.0,
+   "est_bpm": 220.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.5,
+   "drift_max_ms": 6.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Ruma",
+   "gt_bpm": 154.0,
+   "est_bpm": 154.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.2,
+   "drift_max_ms": 7.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Subtitle",
+   "gt_bpm": 65.0,
+   "est_bpm": 130.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 43.7,
+   "drift_max_ms": 43.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Sai Hate no Mahoutsukai",
+   "gt_bpm": 210.0,
+   "est_bpm": 210.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 0.2,
+   "drift_max_ms": 0.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "05 Variety/The Gensokyo The Gods Loved",
+   "gt_bpm": 155.0,
+   "est_bpm": 155.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 0.5,
+   "drift_max_ms": 0.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Bubbly☆Queen",
+   "gt_bpm": 144.0,
+   "est_bpm": 144.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 11.3,
+   "drift_max_ms": 11.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Matsuken Samba III",
+   "gt_bpm": 126.6,
+   "est_bpm": 126.6,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.5,
+   "drift_max_ms": 5.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Rising Sun",
+   "gt_bpm": 127.0,
+   "est_bpm": 127.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.8,
+   "drift_max_ms": 6.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Love Letter",
+   "gt_bpm": 91.0,
+   "est_bpm": 182.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 9.9,
+   "drift_max_ms": 9.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Ao no Senritsu",
+   "gt_bpm": 196.0,
+   "est_bpm": 196.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.4,
+   "drift_max_ms": 3.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Ge Zhong Qiang Shou",
+   "gt_bpm": 115.0,
+   "est_bpm": 230.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 10.9,
+   "drift_max_ms": 10.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Kerakera Janken",
+   "gt_bpm": 163.0,
+   "est_bpm": 163.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 0.0,
+   "drift_max_ms": 0.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "05 Variety/Sai wa Nagerareta",
+   "gt_bpm": 175.0,
+   "est_bpm": 175.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.2,
+   "drift_max_ms": 2.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Matsuribayashi de Geragerapo",
+   "gt_bpm": 128.0,
+   "est_bpm": 128.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.7,
+   "drift_max_ms": 7.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/3Q-4U-AC00",
+   "gt_bpm": 168.0,
+   "est_bpm": 168.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.4,
+   "drift_max_ms": 5.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Yuuki 100 Percent",
+   "gt_bpm": 143.0,
+   "est_bpm": 142.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 200.8,
+   "drift_max_ms": 203.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/exTora Trap!!",
+   "gt_bpm": 150.0,
+   "est_bpm": 150.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.7,
+   "drift_max_ms": 4.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Anpanman Taisou -Short Version-",
+   "gt_bpm": 135.0,
+   "est_bpm": 135.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.2,
+   "drift_max_ms": 4.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Odo",
+   "gt_bpm": 128.0,
+   "est_bpm": 127.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.3,
+   "drift_max_ms": 11.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Kaibutsu",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 12.2,
+   "drift_max_ms": 12.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "05 Variety/HERO Title Theme",
+   "gt_bpm": 130.0,
+   "est_bpm": 130.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.8,
+   "drift_max_ms": 10.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Jinki Souran",
+   "gt_bpm": 176.0,
+   "est_bpm": 132.0,
+   "bpm_ok": false,
+   "octave_ok": false,
+   "phase_med_ms": 112.0,
+   "drift_max_ms": 225.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Marunouchi Sadistic",
+   "gt_bpm": 100.0,
+   "est_bpm": 200.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 5.9,
+   "drift_max_ms": 5.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Kat-chan to Mariko no Ekaki Uta",
+   "gt_bpm": 135.0,
+   "est_bpm": 135.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.0,
+   "drift_max_ms": 7.0,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Ryuumyaku no Ou",
+   "gt_bpm": 150.0,
+   "est_bpm": 150.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 24.9,
+   "drift_max_ms": 24.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Reimei Starline",
+   "gt_bpm": 168.0,
+   "est_bpm": 126.0,
+   "bpm_ok": false,
+   "octave_ok": false,
+   "phase_med_ms": 113.5,
+   "drift_max_ms": 232.5,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Many wow bang!",
+   "gt_bpm": 134.0,
+   "est_bpm": 134.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 220.0,
+   "drift_max_ms": 220.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Meisou Mind",
+   "gt_bpm": 152.0,
+   "est_bpm": 152.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 192.1,
+   "drift_max_ms": 192.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Senpuu no Mai [Earth]",
+   "gt_bpm": 160.0,
+   "est_bpm": 160.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.7,
+   "drift_max_ms": 7.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Nidone",
+   "gt_bpm": 176.0,
+   "est_bpm": 176.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.0,
+   "drift_max_ms": 6.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Villain",
+   "gt_bpm": 102.0,
+   "est_bpm": 204.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 3.5,
+   "drift_max_ms": 3.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Te to Te Tsunaide Heart mo Link!!",
+   "gt_bpm": 124.0,
+   "est_bpm": 124.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.9,
+   "drift_max_ms": 5.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Koi",
+   "gt_bpm": 158.0,
+   "est_bpm": 158.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 12.9,
+   "drift_max_ms": 12.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Kibou e no Melody",
+   "gt_bpm": 162.0,
+   "est_bpm": 162.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.6,
+   "drift_max_ms": 8.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/AtoZ,I leave toZ",
+   "gt_bpm": 190.0,
+   "est_bpm": 190.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.9,
+   "drift_max_ms": 4.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/ON SAY GO SAY",
+   "gt_bpm": 130.0,
+   "est_bpm": 130.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.8,
+   "drift_max_ms": 7.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/RAGING FIRE",
+   "gt_bpm": 300.0,
+   "est_bpm": 150.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 100.0,
+   "drift_max_ms": 194.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Alola!!",
+   "gt_bpm": 153.0,
+   "est_bpm": 152.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.6,
+   "drift_max_ms": 8.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/White Rose Insanity",
+   "gt_bpm": 276.0,
+   "est_bpm": 138.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 210.3,
+   "drift_max_ms": 210.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Kaze ni Naritai",
+   "gt_bpm": 113.0,
+   "est_bpm": 225.98,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 9.4,
+   "drift_max_ms": 13.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "05 Variety/Jingle Bells No. 765",
+   "gt_bpm": 140.0,
+   "est_bpm": 140.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 11.3,
+   "drift_max_ms": 11.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Tonari no Totoro",
+   "gt_bpm": 129.5,
+   "est_bpm": 129.5,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 7.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Kayou ～Flourishing Blossoms～",
+   "gt_bpm": 140.0,
+   "est_bpm": 139.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 10.7,
+   "drift_max_ms": 14.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Naminori Johnny",
+   "gt_bpm": 138.0,
+   "est_bpm": 137.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.9,
+   "drift_max_ms": 10.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Anata ni Koi wo Shite Mimashita",
+   "gt_bpm": 137.0,
+   "est_bpm": 137.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.1,
+   "drift_max_ms": 9.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Let’s! Fresh Pretty Cure!",
+   "gt_bpm": 173.0,
+   "est_bpm": 172.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.7,
+   "drift_max_ms": 9.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Detective Conan Main Theme",
+   "gt_bpm": 135.0,
+   "est_bpm": 135.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.2,
+   "drift_max_ms": 2.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/We Go! -Short Version-",
+   "gt_bpm": 176.0,
+   "est_bpm": 176.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.9,
+   "drift_max_ms": 5.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Tsuki to Taiyou",
+   "gt_bpm": 108.0,
+   "est_bpm": 216.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 9.2,
+   "drift_max_ms": 9.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Dennou-genya no Hoshigotoyo",
+   "gt_bpm": 237.0,
+   "est_bpm": 237.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.8,
+   "drift_max_ms": 3.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Say Something",
+   "gt_bpm": 112.0,
+   "est_bpm": 224.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 5.3,
+   "drift_max_ms": 5.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Koi wa Mizuiro",
+   "gt_bpm": 154.0,
+   "est_bpm": 154.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 2.9,
+   "drift_max_ms": 2.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/TOKIMEKI Escalate",
+   "gt_bpm": 140.0,
+   "est_bpm": 140.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.7,
+   "drift_max_ms": 7.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Dairokkan",
+   "gt_bpm": 134.0,
+   "est_bpm": 134.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.6,
+   "drift_max_ms": 4.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Spurt!",
+   "gt_bpm": 183.0,
+   "est_bpm": 183.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.3,
+   "drift_max_ms": 4.3,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Koi Suru Fortune Cookie",
+   "gt_bpm": 122.0,
+   "est_bpm": 122.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.5,
+   "drift_max_ms": 8.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/livE",
+   "gt_bpm": 143.0,
+   "est_bpm": 143.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.8,
+   "drift_max_ms": 6.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/U.S.A",
+   "gt_bpm": 139.6,
+   "est_bpm": 139.6,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 7.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "04 Children and Folk/Aiai",
+   "gt_bpm": 106.0,
+   "est_bpm": 106.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.7,
+   "drift_max_ms": 4.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Dororon Girl",
+   "gt_bpm": 120.0,
+   "est_bpm": 120.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.6,
+   "drift_max_ms": 3.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Genkai Creator Ouenka",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.0,
+   "drift_max_ms": 5.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Hikari no Kanata e -Long Version-",
+   "gt_bpm": 146.0,
+   "est_bpm": 146.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.2,
+   "drift_max_ms": 5.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/V.I.P",
+   "gt_bpm": 185.0,
+   "est_bpm": 185.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 4.6,
+   "drift_max_ms": 4.6,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/Marine Mirage",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 3.9,
+   "drift_max_ms": 3.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Irodoru Future",
+   "gt_bpm": 194.0,
+   "est_bpm": 194.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.0,
+   "drift_max_ms": 5.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Yuusha",
+   "gt_bpm": 208.0,
+   "est_bpm": 208.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 14.2,
+   "drift_max_ms": 14.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/SPLENDOR",
+   "gt_bpm": 155.0,
+   "est_bpm": 155.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.9,
+   "drift_max_ms": 6.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/DEBSTEP!",
+   "gt_bpm": 130.0,
+   "est_bpm": 130.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 1.6,
+   "drift_max_ms": 1.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Taiko Drum Monster",
+   "gt_bpm": 266.0,
+   "est_bpm": 133.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 221.3,
+   "drift_max_ms": 221.3,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Sakuranbo",
+   "gt_bpm": 170.0,
+   "est_bpm": 170.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.4,
+   "drift_max_ms": 9.4,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/Mahou o Kakete!",
+   "gt_bpm": 150.0,
+   "est_bpm": 150.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.2,
+   "drift_max_ms": 6.2,
+   "downbeat_ok": true
+  },
+  {
+   "id": "02 Anime/Bowling For Soup - Jimmy Neutron Theme",
+   "gt_bpm": 200.394,
+   "est_bpm": 200.4,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 0.9,
+   "drift_max_ms": 1.9,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/American Girls",
+   "gt_bpm": 105.2,
+   "est_bpm": 210.41,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 6.1,
+   "drift_max_ms": 8.1,
+   "downbeat_ok": false
+  },
+  {
+   "id": "03 Vocaloid/Kagerou Daze",
+   "gt_bpm": 200.0,
+   "est_bpm": 200.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 11.7,
+   "drift_max_ms": 11.7,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/THE iDOLM@STER",
+   "gt_bpm": 165.0,
+   "est_bpm": 165.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.0,
+   "drift_max_ms": 8.0,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Marionette",
+   "gt_bpm": 159.011,
+   "est_bpm": 159.02,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.5,
+   "drift_max_ms": 10.1,
+   "downbeat_ok": true
+  },
+  {
+   "id": "01 Pop/One Night Carnival",
+   "gt_bpm": 135.0,
+   "est_bpm": 135.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 9.8,
+   "drift_max_ms": 9.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/HELLO!!",
+   "gt_bpm": 173.0,
+   "est_bpm": 173.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.4,
+   "drift_max_ms": 6.4,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Shukusei Loli-gami Requiem",
+   "gt_bpm": 165.0,
+   "est_bpm": 165.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 8.8,
+   "drift_max_ms": 8.8,
+   "downbeat_ok": true
+  },
+  {
+   "id": "07 Game Music/BORN ON DREAM! ～HANABI☆NIGHT～",
+   "gt_bpm": 152.0,
+   "est_bpm": 152.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.9,
+   "drift_max_ms": 5.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "09 Namco Original/Hello, Worldooon!!",
+   "gt_bpm": 256.0,
+   "est_bpm": 128.0,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 117.2,
+   "drift_max_ms": 215.6,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Sukisugite Metsu!",
+   "gt_bpm": 149.0,
+   "est_bpm": 149.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 5.7,
+   "drift_max_ms": 5.7,
+   "downbeat_ok": true
+  },
+  {
+   "id": "09 Namco Original/Love You☆Don-chan",
+   "gt_bpm": 130.0,
+   "est_bpm": 130.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 212.8,
+   "drift_max_ms": 212.8,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Cutie Honey -Kumi Koda Version-",
+   "gt_bpm": 157.5,
+   "est_bpm": 157.5,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 12.9,
+   "drift_max_ms": 12.9,
+   "downbeat_ok": false
+  },
+  {
+   "id": "02 Anime/Saraba",
+   "gt_bpm": 145.0,
+   "est_bpm": 144.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 7.1,
+   "drift_max_ms": 9.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "07 Game Music/Ohayou!! Asagohan",
+   "gt_bpm": 152.0,
+   "est_bpm": 152.0,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 11.2,
+   "drift_max_ms": 11.2,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/Kimi wa Ten-Nen-Shoku",
+   "gt_bpm": 139.985,
+   "est_bpm": 209.98,
+   "bpm_ok": false,
+   "octave_ok": true,
+   "phase_med_ms": 16.5,
+   "drift_max_ms": 127.5,
+   "downbeat_ok": false
+  },
+  {
+   "id": "01 Pop/PEACH",
+   "gt_bpm": 147.0,
+   "est_bpm": 146.99,
+   "bpm_ok": true,
+   "octave_ok": true,
+   "phase_med_ms": 6.8,
+   "drift_max_ms": 9.3,
+   "downbeat_ok": false
+  }
+ ]
+}

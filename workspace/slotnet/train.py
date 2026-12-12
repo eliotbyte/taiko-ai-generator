@@ -24,22 +24,28 @@ from torch.utils.data import DataLoader
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from slotnet.data import COURSES, ROOT  # noqa: E402
+from slotnet.data import CACHE_DIR, COURSES, ROOT  # noqa: E402
 from slotnet.dataset import Z_MIN, SongStore, WindowDataset, collate, items_for, load_index, select  # noqa: E402
 from slotnet.evaluate import PriorBaseline, evaluate  # noqa: E402
-from slotnet.net import NetConfig, SlotNet, slotnet_loss  # noqa: E402
+from slotnet.net import NetConfig, SlotNet, mask_labels, slotnet_loss  # noqa: E402
 
 OUT_ROOT = ROOT / "workspace" / "train" / "outputs" / "slotnet"
 
 
 def selection_score(m: dict) -> float:
     a = m["all"]
-    return a["f1_k"] + (a["type_acc"] - a["don_share_gt"])
+    return a["f1_k"] + 0.5 * (a["type_acc"] - a["type_major"]) + 0.5 * (a["color_acc"] - a["color_major"])
 
 
 def fmt(tag: str, res: dict, course: str = "all") -> str:
     m = res["model"][course]
-    s = f"{tag} [{course} n={m['n']}] f1@K={m['f1_k']:.3f} f1@.5={m['f1_05']:.3f} dens@.5={m['density_ratio_05']:.2f} type={m['type_acc']:.3f} (allDON {m['don_share_gt']:.3f}) KA pred/gt={m['ka_pred']:.2f}/{m['ka_gt']:.2f}"
+    s = (
+        f"{tag} [{course} n={m['n']}] f1@K={m['f1_k']:.3f} (±1t {m['f1_k_tol']:.3f}) f1@.5={m['f1_05']:.3f} dens@.5={m['dens_05']:.2f}"
+        f" type={m['type_acc']:.3f} (major {m['type_major']:.3f}) color={m['color_acc']:.3f} (major {m['color_major']:.3f})"
+        f" KA pred/gt={m['ka_pred']:.2f}/{m['ka_gt']:.2f}"
+    )
+    if "f1_dec" in m:
+        s += f" || decoded f1={m['f1_dec']:.3f} dens={m['dens_dec']:.2f} color={m['color_dec']:.3f}"
     for b in ("onset", "prior"):
         if b in res:
             s += f" | {b} f1@K={res[b][course]['f1_k']:.3f}"
@@ -51,11 +57,12 @@ def main() -> None:
     ap.add_argument("--run-name", required=True)
     ap.add_argument("--steps", type=int, default=30000)
     ap.add_argument("--batch-size", type=int, default=32)
-    ap.add_argument("--window", type=int, default=256)
+    ap.add_argument("--window", type=int, default=768)
     ap.add_argument("--lr", type=float, default=3e-4)
     ap.add_argument("--weight-decay", type=float, default=0.01)
     ap.add_argument("--warmup", type=int, default=1000)
     ap.add_argument("--eval-every", type=int, default=2000)
+    ap.add_argument("--cache", type=Path, default=None, help="cache dir (default: slotnet.data.CACHE_DIR)")
     ap.add_argument("--val-songs", type=int, default=60)
     ap.add_argument("--courses", default=",".join(COURSES))
     ap.add_argument("--workers", type=int, default=6)
@@ -65,6 +72,10 @@ def main() -> None:
     ap.add_argument("--overfit", default="", help="song key, or 'auto': train+eval on one song")
     ap.add_argument("--d-model", type=int, default=256)
     ap.add_argument("--layers", type=int, default=4)
+    ap.add_argument("--masked", action="store_true", help="chart-in input + iterative decoding")
+    ap.add_argument("--level", action="store_true", help="condition on course LEVEL")
+    ap.add_argument("--aug", action="store_true", help="mel gain/tilt/freq-mask augmentation")
+    ap.add_argument("--heads", type=int, default=4)
     ap.add_argument("--vram-fraction", type=float, default=0.9, help="hard cap: OOM instead of silently spilling into shared RAM")
     args = ap.parse_args()
 
@@ -84,8 +95,9 @@ def main() -> None:
         log_f.flush()
 
     courses = tuple(c.strip() for c in args.courses.split(","))
-    rows = load_index()
-    store = SongStore()
+    cache = args.cache or CACHE_DIR
+    rows = load_index(cache)
+    store = SongStore(cache)
     if args.overfit:
         train_rows = select(rows, "train")
         row = max(train_rows, key=lambda r: r["z"]) if args.overfit == "auto" else next(r for r in rows if r["key"] == args.overfit)
@@ -101,12 +113,12 @@ def main() -> None:
     n_excluded = sum(1 for r in rows if r["z"] is None or r["z"] < Z_MIN)
     log(f"songs excluded by alignment gate (z<{Z_MIN}): {n_excluded}/{len(rows)}")
 
-    cfg = NetConfig(d_model=args.d_model, n_layers=args.layers)
+    cfg = NetConfig(d_model=args.d_model, n_layers=args.layers, n_heads=args.heads, masked=args.masked, use_level=args.level)
     model = SlotNet(cfg).to(device)
     log(f"params: {sum(p.numel() for p in model.parameters()) / 1e6:.2f}M")
     (out_dir / "config.json").write_text(json.dumps({"args": vars(args), "net": cfg.to_dict()}, indent=2), encoding="utf-8")
 
-    ds = WindowDataset(train_items, store, window=args.window, samples_per_epoch=args.steps * args.batch_size, seed=args.seed)
+    ds = WindowDataset(train_items, store, window=args.window, samples_per_epoch=args.steps * args.batch_size, seed=args.seed, aug=args.aug)
     dl = DataLoader(
         ds,
         batch_size=args.batch_size,
@@ -130,9 +142,12 @@ def main() -> None:
     model.train()
     for step, batch in enumerate(dl, 1):
         batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
+        only = None
+        if cfg.masked:
+            batch["label_in"], only = mask_labels(batch["labels"])
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_amp):
             out = model(batch)
-        losses = slotnet_loss(out, batch["labels"])
+        losses = slotnet_loss(out, batch["labels"], only=only)
         if not torch.isfinite(losses["loss"]):
             log(f"step {step}: non-finite loss, skipped")
             opt.zero_grad(set_to_none=True)

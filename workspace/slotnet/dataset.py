@@ -1,4 +1,4 @@
-"""Song selection and window sampling over the slotnet cache."""
+"""Song selection and window sampling over the slotnet tick cache."""
 
 from __future__ import annotations
 
@@ -11,20 +11,25 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from .data import CACHE_DIR, COURSES
+from .data import CACHE_DIR, COURSES, MAX_BEAT, MAX_LEVEL
 
 # Alignment gate per song on the cache's spectral-flux z. Flux z runs lower than the librosa
 # onset z of check_alignment.py; 0.8 here ~ 1.0 there (200-song comparison, 2026-12-12).
 Z_MIN = 0.8
-LOST_MAX = 0.05  # max share of hits that did not snap to the 16th grid, per course
+OFFGRID_MAX = 0.01  # max share of notes snapped off the 48-tick grid, per course
 CTX_FRAMES = 24  # audio frames kept on each side of a window (~240 ms)
-MAX_FRAMES = 2400  # cap a training window at ~24 s of audio: VRAM grows with frames, not slots
+MAX_FRAMES = 2400  # cap a training window at ~24 s of audio: VRAM grows with frames
 
 
 @dataclass(frozen=True)
 class Item:
     key: str
     course: int
+    level: int = 0  # 0 = unknown
+
+    @property
+    def name(self) -> str:
+        return COURSES[self.course]
 
 
 def load_index(cache_dir: Path = CACHE_DIR) -> list[dict]:
@@ -32,8 +37,14 @@ def load_index(cache_dir: Path = CACHE_DIR) -> list[dict]:
 
 
 def course_ok(row: dict, course: str) -> bool:
-    lost = row["lost"].get(course)
-    return bool(row["has"].get(course)) and lost is not None and lost <= LOST_MAX
+    c = row["courses"].get(course)
+    return bool(
+        c
+        and c["notes"] > 0
+        and c["roundtrip_ok"]
+        and c["lost"] == 0
+        and c["offgrid"] <= OFFGRID_MAX * c["notes"]
+    )
 
 
 def select(rows: list[dict], split: str) -> list[dict]:
@@ -47,7 +58,12 @@ def select(rows: list[dict], split: str) -> list[dict]:
 
 
 def items_for(rows: list[dict], courses: tuple[str, ...] = COURSES) -> list[Item]:
-    return [Item(r["key"], COURSES.index(c)) for r in rows for c in courses if course_ok(r, c)]
+    return [
+        Item(r["key"], COURSES.index(c), min(max(int(r["courses"][c].get("level") or 0), 0), MAX_LEVEL))
+        for r in rows
+        for c in courses
+        if course_ok(r, c)
+    ]
 
 
 class SongStore:
@@ -69,28 +85,45 @@ class SongStore:
                 self._grid[key] = {k: z[k] for k in z.files}
         return self._grid[key]
 
+    def arr(self, item: Item, field: str) -> np.ndarray:
+        return self.grid(item.key)[f"{item.name}_{field}"]
+
 
 def make_window(store: SongStore, item: Item, s0: int, s1: int) -> dict[str, torch.Tensor]:
-    g = store.grid(item.key)
     mel = store.mel(item.key)
-    frames = g["frames"][s0:s1].astype(np.int64)
+    frames = store.arr(item, "frames")[s0:s1].astype(np.int64)
     f0 = max(0, int(frames[0]) - CTX_FRAMES)
     f1 = min(len(mel), int(frames[-1]) + CTX_FRAMES + 1)
     return {
         "mel": torch.from_numpy(np.asarray(mel[f0:f1], dtype=np.float32)),
         "slot_frame": torch.from_numpy(frames - f0),
-        "subdiv": torch.from_numpy(g["subdiv"][s0:s1].astype(np.int64)),
-        "beat": torch.from_numpy(g["beat"][s0:s1].astype(np.int64)),
-        "log_bpm": torch.from_numpy(np.log(g["bpm"][s0:s1] / 120.0).astype(np.float32)),
-        "labels": torch.from_numpy(g["labels"][item.course, s0:s1].astype(np.int64)),
+        "pos": torch.from_numpy(store.arr(item, "pos")[s0:s1].astype(np.int64)),
+        "beat": torch.from_numpy(np.minimum(store.arr(item, "beat")[s0:s1], MAX_BEAT - 1).astype(np.int64)),
+        "log_bpm": torch.from_numpy(np.log(np.clip(store.arr(item, "bpm")[s0:s1], 1.0, None) / 120.0).astype(np.float32)),
+        "labels": torch.from_numpy(store.arr(item, "labels")[s0:s1].astype(np.int64)),
         "course": torch.tensor(item.course, dtype=torch.long),
+        "level": torch.tensor(item.level, dtype=torch.long),
     }
 
 
-class WindowDataset(Dataset):
-    """Random windows of `window` slots from (song, course) items."""
+def augment(mel: torch.Tensor, rng: random.Random) -> torch.Tensor:
+    """Gain (whole-clip level shift), random spectral tilt, up to 2 frequency masks."""
+    m = mel.clone()
+    m += rng.uniform(-0.3, 0.3)
+    tilt = rng.uniform(-0.3, 0.3)
+    m += tilt * torch.linspace(-1, 1, m.shape[1])
+    for _ in range(rng.randint(0, 2)):
+        w = rng.randint(1, 10)
+        f0 = rng.randint(0, m.shape[1] - w)
+        m[:, f0 : f0 + w] = m.mean()
+    return m
 
-    def __init__(self, items: list[Item], store: SongStore, *, window: int = 256, samples_per_epoch: int = 20000, seed: int = 0):
+
+class WindowDataset(Dataset):
+    """Random windows of up to `window` ticks (and MAX_FRAMES audio) from (song, course) items."""
+
+    def __init__(self, items: list[Item], store: SongStore, *, window: int = 768, samples_per_epoch: int = 20000, seed: int = 0, aug: bool = False):
+        self.aug = aug
         self.items = items
         self.store = store
         self.window = window
@@ -104,14 +137,17 @@ class WindowDataset(Dataset):
         rng = random.Random((self.seed, idx, torch.initial_seed()).__hash__())
         for _ in range(20):
             item = self.items[rng.randrange(len(self.items))]
-            labels = self.store.grid(item.key)["labels"][item.course]
+            labels = self.store.arr(item, "labels")
             n = len(labels)
             w = min(self.window, n)
             s0 = rng.randrange(0, n - w + 1)
-            frames = self.store.grid(item.key)["frames"]
+            frames = self.store.arr(item, "frames")
             s1 = s0 + int(np.searchsorted(frames[s0 : s0 + w], frames[s0] + MAX_FRAMES, side="right"))
             if (labels[s0:s1] > 0).any():
-                return make_window(self.store, item, s0, s1)
+                w = make_window(self.store, item, s0, s1)
+                if self.aug:
+                    w["mel"] = augment(w["mel"], rng)
+                return w
         return make_window(self.store, item, s0, s1)
 
 
@@ -122,17 +158,18 @@ def collate(batch: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
     out = {
         "mel": torch.zeros(b, t_max, batch[0]["mel"].shape[1]),
         "slot_frame": torch.zeros(b, s_max, dtype=torch.long),
-        "subdiv": torch.zeros(b, s_max, dtype=torch.long),
+        "pos": torch.zeros(b, s_max, dtype=torch.long),
         "beat": torch.zeros(b, s_max, dtype=torch.long),
         "log_bpm": torch.zeros(b, s_max),
         "labels": torch.full((b, s_max), -1, dtype=torch.long),
-        "slot_mask": torch.zeros(b, s_max, dtype=torch.bool),  # True = real slot
+        "slot_mask": torch.zeros(b, s_max, dtype=torch.bool),  # True = real tick
         "course": torch.stack([x["course"] for x in batch]),
+        "level": torch.stack([x["level"] for x in batch]),
     }
     for i, x in enumerate(batch):
         t, s = x["mel"].shape[0], x["labels"].shape[0]
         out["mel"][i, :t] = x["mel"]
-        for k in ("slot_frame", "subdiv", "beat", "log_bpm", "labels"):
+        for k in ("slot_frame", "pos", "beat", "log_bpm", "labels"):
             out[k][i, :s] = x[k]
         out["slot_mask"][i, :s] = True
     return out

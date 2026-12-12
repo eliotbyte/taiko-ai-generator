@@ -127,43 +127,19 @@ class NativeSlotParser(NotationParser):
         super().__init__(initial_bpm, offset_sec, branch)
         self.slots: list[GridSlot] = []
 
-    def _flush_measure(self) -> None:
-        segs = self.state.measure_segments
-        self.state.measure_segments = []
-        bar_len = sum(len(s) for s in segs)
-        ms_meas = ms_per_measure(
-            self.state.bpm, self.state.measure_num, self.state.measure_den
-        )
-
-        if bar_len == 0:
-            if self.state.delay_pending:
-                self.state.chart_ms += self.state.delay_pending
-                self.state.delay_pending = 0.0
-            self.state.chart_ms += ms_meas
+    def _emit_char(self, ch: str, time_ms: float) -> None:
+        if ch not in NOTE_CHARS:
             return
-
-        inc = ms_meas / bar_len
-        for seg in segs:
-            for ch in seg:
-                if ch not in NOTE_CHARS:
-                    self.state.chart_ms += inc
-                    continue
-                if self.state.delay_pending:
-                    self.state.chart_ms += self.state.delay_pending
-                    self.state.delay_pending = 0.0
-
-                ntype = NoteType.from_char(ch)
-                chart_t = (self.offset_ms + self.state.chart_ms) / 1000.0
-                self.slots.append(
-                    GridSlot(
-                        chart_time=chart_t,
-                        padded_time=to_padded(chart_t, self.offset_sec),
-                        note_idx=note_type_to_label_idx(ntype),
-                        gogo=int(self.state.gogo),
-                        scroll_bucket=scroll_to_bucket(self.state.scroll),
-                    )
-                )
-                self.state.chart_ms += inc
+        chart_t = time_ms / 1000.0
+        self.slots.append(
+            GridSlot(
+                chart_time=chart_t,
+                padded_time=to_padded(chart_t, self.offset_sec),
+                note_idx=note_type_to_label_idx(NoteType.from_char(ch)),
+                gogo=int(self.state.gogo),
+                scroll_bucket=scroll_to_bucket(self.state.scroll),
+            )
+        )
 
 
 def _course_notation(tja_path: Path, course: str) -> tuple[float, float, str]:

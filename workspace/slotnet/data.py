@@ -1,18 +1,17 @@
-"""Per-song grid + labels + log-mel, and the on-disk cache format.
+"""Per-song tick grids + labels + log-mel, and the on-disk cache format.
 
 Times are seconds on the audio file timeline (first measure at -OFFSET, see chart_parser).
-Grid: 16th-note slots synthesized from the TJA BPM timeline, phase counted per BPM segment.
+Grid: tickchart.TickChart per course — the course's own measures (#MEASURE, #BPMCHANGE,
+#DELAY respected), 12 ticks per quarter beat.
 
-Labels per course, one int8 per slot:
-    0 = rest, 1 = DON, 2 = KA (BIG folded in, `big` stored separately),
-   -1 = ignore (roll/balloon span, slot outside course).
+Labels per tick: tickchart.CLASSES (0 REST, 1 DON, 2 KA, 3 DON_BIG, 4 KA_BIG, 5 ROLL,
+6 ROLL_BIG, 7 BALLOON, 8 BALLOON_BIG, 9 END); -1 = tick outside the audio.
 """
 
 from __future__ import annotations
 
 import json
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
@@ -22,116 +21,30 @@ ROOT = _WS.parent
 if str(_WS) not in sys.path:
     sys.path.insert(0, str(_WS))
 
-from chart_parser import BpmSegment  # noqa: E402
-from train.grid import load_bpm_timeline, offset_pad  # noqa: E402
+from tickchart import CLASSES, TICKS_PER_BEAT, TickChart, parse_courses  # noqa: E402,F401
+from train.grid import offset_pad  # noqa: E402
 
 COURSES: tuple[str, ...] = ("Easy", "Normal", "Hard", "Oni")
-SUBDIV = 4  # slots per beat
+N_CLASSES = len(CLASSES)  # 10, REST included
+N_TYPES = N_CLASSES - 1  # event types predicted by the type head (labels 1..9)
+MAX_BEAT = 8  # beat-in-bar index is clipped to this many embeddings
+MAX_LEVEL = 10  # TJA course LEVEL (stars), clipped; 0 = unknown
+IGNORE = -1
+HIT_LABELS = (1, 2, 3, 4)
+
 SR = 22050
 HOP = 220  # ~10 ms
 N_FFT = 1024
 N_MELS = 80
 FPS = SR / HOP
 
-REST, DON, KA, IGNORE = 0, 1, 2, -1
-_HIT = {"DON": (DON, 0), "KA": (KA, 0), "DON_BIG": (DON, 1), "KA_BIG": (KA, 1)}
-_SPAN_START = {"ROLL_START", "ROLL_BIG_START", "BALLOON_START", "BALLOON_BIG_START"}
-SNAP_TOL = 0.45  # fraction of slot period
-
-CACHE_DIR = _WS / "cache" / "slotnet"
+CACHE_DIR = _WS / "cache" / "slotnet3"
 UNIFIED = _WS / "data" / "unified.jsonl"
 HOLDOUT = _WS / "data" / "test_holdout.json"
 
 
-@dataclass
-class SongGrid:
-    times: np.ndarray  # [S] float64, audio seconds
-    subdiv: np.ndarray  # [S] int8, 0..3 position inside beat
-    beat: np.ndarray  # [S] int8, 0..3 beat inside (assumed 4/4) bar
-    bpm: np.ndarray  # [S] float32 local BPM
-    labels: np.ndarray  # [C, S] int8
-    big: np.ndarray  # [C, S] int8
-    lost_frac: np.ndarray  # [C] share of hit events that did not snap to a free slot (nan: no course)
-
-
-def segments_for(rec: dict) -> list[BpmSegment]:
-    segs = load_bpm_timeline(ROOT / rec["tja_path"])
-    if not segs:
-        segs = [BpmSegment(start_sec=-float(rec["offset"]), bpm=float(rec["bpm"]))]
-    return segs
-
-
-def synth_grid(segments: list[BpmSegment], end_sec: float) -> tuple[np.ndarray, ...]:
-    times, subdiv, beat, bpm = [], [], [], []
-    for i, seg in enumerate(segments):
-        t_end = segments[i + 1].start_sec if i + 1 < len(segments) else end_sec
-        period = 60.0 / seg.bpm / SUBDIV
-        n = max(0, int(np.ceil((t_end - seg.start_sec) / period - 1e-9)))
-        k = np.arange(n)
-        times.append(seg.start_sec + k * period)
-        subdiv.append(k % SUBDIV)
-        beat.append((k // SUBDIV) % 4)
-        bpm.append(np.full(n, seg.bpm))
-    cat = np.concatenate
-    return (
-        cat(times).astype(np.float64),
-        cat(subdiv).astype(np.int8),
-        cat(beat).astype(np.int8),
-        cat(bpm).astype(np.float32),
-    )
-
-
-def snap_course(events: list[dict], times: np.ndarray, bpm: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
-    """Nearest-slot snap. Returns labels, big flags, share of hits lost."""
-    n = len(times)
-    labels = np.zeros(n, dtype=np.int8)
-    big = np.zeros(n, dtype=np.int8)
-    if n == 0:
-        return labels, big, float("nan")
-    tol = SNAP_TOL * 60.0 / bpm / SUBDIV
-    n_hit = lost = 0
-    span_from: int | None = None
-    for ev in sorted(events, key=lambda e: e["time"]):
-        t = float(ev["time"])
-        j = int(np.searchsorted(times, t))
-        cands = [c for c in (j - 1, j) if 0 <= c < n]
-        if not cands:
-            if ev["type"] in _HIT:
-                n_hit += 1
-                lost += 1
-            continue
-        c = min(cands, key=lambda c: abs(times[c] - t))
-        ok = abs(times[c] - t) <= tol[c]
-        typ = ev["type"]
-        if typ in _HIT:
-            n_hit += 1
-            if not ok or labels[c] != REST:
-                lost += 1
-                continue
-            labels[c], big[c] = _HIT[typ]
-        elif typ in _SPAN_START:
-            span_from = c
-        elif typ == "ROLL_END" and span_from is not None:
-            labels[span_from : c + 1] = IGNORE
-            span_from = None
-    if span_from is not None:
-        labels[span_from:] = IGNORE
-    return labels, big, (lost / n_hit if n_hit else 0.0)
-
-
-def song_grid(rec: dict) -> SongGrid:
-    segs = segments_for(rec)
-    times, subdiv, beat, bpm = synth_grid(segs, float(rec["duration_sec"]))
-    c_n = len(COURSES)
-    labels = np.full((c_n, len(times)), IGNORE, dtype=np.int8)
-    big = np.zeros((c_n, len(times)), dtype=np.int8)
-    lost = np.full(c_n, np.nan, dtype=np.float32)
-    for ci, course in enumerate(COURSES):
-        d = rec["difficulties"].get(course)
-        if not d or not d.get("events"):
-            continue
-        labels[ci], big[ci], lost[ci] = snap_course(d["events"], times, bpm)
-    return SongGrid(times, subdiv, beat, bpm, labels, big, lost)
+def course_charts(rec: dict) -> dict[str, TickChart]:
+    return parse_courses(ROOT / rec["tja_path"])
 
 
 def log_mel(y: np.ndarray) -> np.ndarray:
@@ -172,8 +85,14 @@ def alignment_z(onset: np.ndarray, frames: np.ndarray, max_jitter: int = 4) -> f
     return best
 
 
-def song_key(song_id: str) -> str:
-    return "".join(c if c.isalnum() or c in "-_." else "_" for c in song_id)
+def song_key(rec: dict) -> str:
+    """Cache folder name. From the TJA path: unified `id` is per folder and is not unique
+    (cover/original versions share a folder)."""
+    import hashlib
+
+    rel = rec["tja_path"].replace("\\", "/").removeprefix("dataset/ESE/").removesuffix(".tja")
+    safe = "".join(c if c.isalnum() or c in "-_." else "_" for c in rel)[:80]
+    return f"{safe}_{hashlib.sha1(rel.encode('utf-8')).hexdigest()[:8]}"
 
 
 def load_records() -> list[dict]:
