@@ -54,7 +54,12 @@ class ChartChunk:
 
 
 def offset_pad(offset_sec: float) -> float:
-    return max(0.0, -offset_sec)
+    """Silence to prepend to audio so notes before audio start (OFFSET > 0) stay at t >= 0.
+
+    Chart times are on the audio timeline (first measure at -OFFSET), so a negative OFFSET
+    needs no padding.
+    """
+    return max(0.0, offset_sec)
 
 
 def to_padded(chart_time: float, offset_sec: float) -> float:
@@ -152,7 +157,7 @@ class NativeSlotParser(NotationParser):
                 self.slots.append(
                     GridSlot(
                         chart_time=chart_t,
-                        padded_time=to_padded(chart_t, self.offset_ms / 1000.0),
+                        padded_time=to_padded(chart_t, self.offset_sec),
                         note_idx=note_type_to_label_idx(ntype),
                         gogo=int(self.state.gogo),
                         scroll_bucket=scroll_to_bucket(self.state.scroll),

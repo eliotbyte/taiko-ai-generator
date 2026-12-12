@@ -1,0 +1,74 @@
+{
+  "course": "Normal",
+  "n": 200,
+  "z_mean": 2.02708,
+  "z_median": 2.072,
+  "good_frac": 0.95,
+  "gate": {
+    "z_good": 1.0,
+    "min_good_frac": 0.85,
+    "passed": true
+  },
+  "bad": [
+    {
+      "id": "01 Pop/LISTEN TO THE STEREO!!",
+      "offset": -1.681,
+      "z": 0.042,
+      "jitter": 0.040000000000000015
+    },
+    {
+      "id": "07 Game Music/CHAOS RINGS",
+      "offset": -2.032,
+      "z": 0.242,
+      "jitter": 0.040000000000000015
+    },
+    {
+      "id": "06 Classical/Hungarian Dance No. 5",
+      "offset": -3.214,
+      "z": 0.263,
+      "jitter": -0.04
+    },
+    {
+      "id": "09 Namco Original/Linda wa Kyou mo Zeffuchou",
+      "offset": -2.295,
+      "z": 0.338,
+      "jitter": 0.040000000000000015
+    },
+    {
+      "id": "09 Namco Original/Zouo to Shuuaku no Hanataba",
+      "offset": -1.931,
+      "z": 0.576,
+      "jitter": 0.040000000000000015
+    },
+    {
+      "id": "01 Pop/Seishun Chocolate",
+      "offset": -1.43,
+      "z": 0.596,
+      "jitter": 0.040000000000000015
+    },
+    {
+      "id": "09 Namco Original/Fuun! Bachio Sensei",
+      "offset": -5.097,
+      "z": 0.604,
+      "jitter": 0.040000000000000015
+    },
+    {
+      "id": "07 Game Music/Tower of Babel",
+      "offset": -2.169,
+      "z": 0.893,
+      "jitter": 0.030000000000000006
+    },
+    {
+      "id": "06 Classical/Hung-rock",
+      "offset": -2.626,
+      "z": 0.921,
+      "jitter": 0.02000000000000001
+    },
+    {
+      "id": "05 Variety/Help me Saitama 2000",
+      "offset": -0.91,
+      "z": 0.98,
+      "jitter": 0.030000000000000006
+    }
+  ]
+}

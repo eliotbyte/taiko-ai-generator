@@ -21,7 +21,8 @@ def test_wonderful_routine():
     easy = s.course("Easy")
     assert oni and easy
     assert oni.note_count > easy.note_count
-    assert oni.events[0].time_ms < 0  # negative offset
+    # OFFSET:-1.625 → first measure starts 1.625 s into the audio
+    assert oni.events[0].time_ms >= 1625.0 - 1e-6
     assert oni.events[0].note_type == NoteType.DON
 
 

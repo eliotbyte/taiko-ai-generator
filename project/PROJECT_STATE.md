@@ -7,8 +7,8 @@
 | Field | Value |
 |-------|-------|
 | Phase | **Перезапуск** — см. [`PLAN_2026-12.md`](PLAN_2026-12.md) |
-| Blocker | Рассинхрон нот и аудио на 2×\|OFFSET\| во всём пайплайне (`chart_parser.py` + `grid.offset_pad`) |
-| Next action | Шаг 2 плана: исправить время в парсере, перегенерировать `unified.jsonl`, автотест выравнивания |
+| Data | Время нот исправлено (2026-12-12): onset z=2.03, 95% песен выровнены (`reports/alignment_check.json`) |
+| Next action | Шаг 3 плана: базовая слот-модель; исключить песни с z<1 (`reports/alignment_check_all.json`) |
 | Models | Нет. Все чекпоинты v0.1–v0.10 и SD LoRA удалены (обучены на сдвинутых данных) |
 
 ## Цель
@@ -29,9 +29,10 @@
 
 | Path | Role |
 |------|------|
-| `workspace/chart_parser.py`, `dataset_builder.py` | TJA → `data/unified.jsonl` (**с багом OFFSET**) |
-| `workspace/train/grid.py`, `features.py`, `dataset.py`, `chunk_cache.py` | сетка 1/16, mel, чанки (**offset_pad, обрезка mel до 64 кадров**) |
+| `workspace/chart_parser.py`, `dataset_builder.py` | TJA → `data/unified.jsonl`; время = секунды аудиофайла |
+| `workspace/train/grid.py`, `features.py`, `dataset.py`, `chunk_cache.py` | сетка 1/16, mel, чанки (**обрезка mel до 64 кадров** — переписать в шаге 3) |
 | `workspace/train/chart_boredom.py`, `score_chart_*.py`, `golden_pattern.py`, `metrics.py` | метрики: boredom, difficulty, onset F1 |
+| `workspace/check_alignment.py`, `test_alignment.py` | гейт данных: ноты на onset-ах |
 | `workspace/data/scores/` | `difficulty_normal.json`, `boredom_normal.json` по GT |
 | `workspace/inference/` | `tja_export`, `beats` (beat tracking), `chart_composition` |
 | `player/` | веб-плеер GT vs pred (ждёт новые preds) |

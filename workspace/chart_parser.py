@@ -14,7 +14,8 @@ NoteEvent: time_ms, note_type (NoteType enum), raw_char, flags (gogo, scroll)
 Timing model (PyTaiko-compatible):
   ms_per_measure = 60000 * (measure_num/measure_den) * 4 / bpm
   slot_ms = ms_per_measure / chars_in_measure
-  time_ms = offset_ms + accumulated_chart_ms
+  time_ms = -OFFSET_ms + accumulated_chart_ms   (seconds on the audio file timeline;
+  TJA OFFSET:-1.7 means the first measure starts 1.7 s into the audio)
 
 Branch handling: default path ``N`` (#N section only; #E/#M content skipped).
 """
@@ -288,14 +289,16 @@ class NotationParser:
     """Convert #START…#END body to NoteEvent list."""
 
     def __init__(self, initial_bpm: float, offset_sec: float, branch: str = "N"):
-        self.offset_ms = offset_sec * 1000.0
+        # TJA OFFSET is the negated audio time of the first measure.
+        self.offset_sec = offset_sec
+        self.offset_ms = -offset_sec * 1000.0
         self.initial_bpm = initial_bpm
         self.branch = branch.upper()
         self.state = _NotationState(bpm=initial_bpm)
         self.events: list[NoteEvent] = []
         self.warnings: list[str] = []
         self.bpm_timeline: list[BpmSegment] = [
-            BpmSegment(start_sec=offset_sec, bpm=initial_bpm)
+            BpmSegment(start_sec=-offset_sec, bpm=initial_bpm)
         ]
 
     def parse(self, notation: str) -> list[NoteEvent]:

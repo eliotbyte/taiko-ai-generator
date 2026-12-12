@@ -127,7 +127,7 @@ def load_excluded_ids() -> set[str]:
 
 
 def offset_pad(offset_sec: float) -> float:
-    return max(0.0, -offset_sec)
+    return max(0.0, offset_sec)
 
 
 def to_padded(t_sec: float, offset_sec: float) -> float:

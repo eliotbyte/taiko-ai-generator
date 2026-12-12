@@ -21,37 +21,37 @@
         ],
         "events_head": [
           {
-            "time": -1.714,
+            "time": 1.714,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.3049,
+            "time": 4.7329,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.3237,
+            "time": 7.7517,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 6.3992,
+            "time": 9.8272,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 7.3426,
+            "time": 10.7706,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 7.72,
+            "time": 11.148,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
@@ -59,19 +59,19 @@
         ],
         "events_tail": [
           {
-            "time": 112.6256,
+            "time": 116.0536,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 113.003,
+            "time": 116.431,
             "type": "ROLL_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 115.4558,
+            "time": 118.8838,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -85,37 +85,37 @@
         "balloon": [],
         "events_head": [
           {
-            "time": -1.714,
+            "time": 1.714,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.3932,
+            "time": 3.0348,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.5502,
+            "time": 3.9782,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.9275,
+            "time": 4.3555,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.3049,
+            "time": 4.7329,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0596,
+            "time": 5.4876,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
@@ -123,19 +123,19 @@
         ],
         "events_tail": [
           {
-            "time": 112.6256,
+            "time": 116.0536,
             "type": "KA",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 113.003,
+            "time": 116.431,
             "type": "ROLL_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 115.4558,
+            "time": 118.8838,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -149,37 +149,37 @@
         "balloon": [],
         "events_head": [
           {
-            "time": -1.714,
+            "time": 1.714,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.9593,
+            "time": 2.4687,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.7706,
+            "time": 2.6574,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.5819,
+            "time": 2.8461,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.3932,
+            "time": 3.0348,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.5502,
+            "time": 3.9782,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
@@ -187,19 +187,19 @@
         ],
         "events_tail": [
           {
-            "time": 112.6256,
+            "time": 116.0536,
             "type": "DON",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 113.003,
+            "time": 116.431,
             "type": "ROLL_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 115.4558,
+            "time": 118.8838,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -213,37 +213,37 @@
         "balloon": [],
         "events_head": [
           {
-            "time": -1.714,
+            "time": 1.714,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.9593,
+            "time": 2.4687,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.7706,
+            "time": 2.6574,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.5819,
+            "time": 2.8461,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.3932,
+            "time": 3.0348,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.5502,
+            "time": 3.9782,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
@@ -251,19 +251,19 @@
         ],
         "events_tail": [
           {
-            "time": 112.8143,
+            "time": 116.2423,
             "type": "KA",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 113.003,
+            "time": 116.431,
             "type": "ROLL_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 115.613,
+            "time": 119.041,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -306,37 +306,37 @@
         ],
         "events_head": [
           {
-            "time": -6.02,
+            "time": 6.02,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -4.1753,
+            "time": 7.8647,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -3.6899,
+            "time": 8.3501,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -1.8452,
+            "time": 10.1948,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -1.3598,
+            "time": 10.6802,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": 0.4849,
+            "time": 12.5249,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 2.0
@@ -344,19 +344,19 @@
         ],
         "events_tail": [
           {
-            "time": 87.1839,
+            "time": 99.2239,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.8
           },
           {
-            "time": 90.679,
+            "time": 102.719,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 2.0
           },
           {
-            "time": 91.8441,
+            "time": 103.8841,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 2.0
@@ -377,37 +377,37 @@
         ],
         "events_head": [
           {
-            "time": -6.02,
+            "time": 6.02,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -5.5831,
+            "time": 6.4569,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -5.1462,
+            "time": 6.8938,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -4.321,
+            "time": 7.719,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -3.6899,
+            "time": 8.3501,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -3.253,
+            "time": 8.787,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
@@ -415,19 +415,19 @@
         ],
         "events_tail": [
           {
-            "time": 87.1839,
+            "time": 99.2239,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.8
           },
           {
-            "time": 90.679,
+            "time": 102.719,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 2.0
           },
           {
-            "time": 91.8441,
+            "time": 103.8841,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 2.0
@@ -444,37 +444,37 @@
         ],
         "events_head": [
           {
-            "time": -6.02,
+            "time": 6.02,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -5.5831,
+            "time": 6.4569,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -5.1462,
+            "time": 6.8938,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -4.7093,
+            "time": 7.3307,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -4.2724,
+            "time": 7.7676,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -3.9812,
+            "time": 8.0588,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
@@ -482,19 +482,19 @@
         ],
         "events_tail": [
           {
-            "time": 87.1839,
+            "time": 99.2239,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.8
           },
           {
-            "time": 90.679,
+            "time": 102.719,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 2.0
           },
           {
-            "time": 91.8441,
+            "time": 103.8841,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 2.0
@@ -508,37 +508,37 @@
         "balloon": [],
         "events_head": [
           {
-            "time": -6.02,
+            "time": 6.02,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -5.7287,
+            "time": 6.3113,
             "type": "KA",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -5.5831,
+            "time": 6.4569,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -5.2918,
+            "time": 6.7482,
             "type": "KA",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -5.1462,
+            "time": 6.8938,
             "type": "DON",
             "gogo": false,
             "scroll": 2.0
           },
           {
-            "time": -4.855,
+            "time": 7.185,
             "type": "KA",
             "gogo": false,
             "scroll": 2.0
@@ -546,19 +546,19 @@
         ],
         "events_tail": [
           {
-            "time": 91.213,
+            "time": 103.253,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 2.0
           },
           {
-            "time": 91.5528,
+            "time": 103.5928,
             "type": "KA_BIG",
             "gogo": true,
             "scroll": 2.0
           },
           {
-            "time": 91.8441,
+            "time": 103.8841,
             "type": "DON_BIG",
             "gogo": false,
             "scroll": 2.0
@@ -599,37 +599,37 @@
         ],
         "events_head": [
           {
-            "time": -1.723,
+            "time": 1.723,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.6154,
+            "time": 2.8306,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.315,
+            "time": 4.761,
             "type": "ROLL_BIG_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.4226,
+            "time": 5.8686,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.3529,
+            "time": 7.7989,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 5.8719,
+            "time": 9.3179,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
@@ -637,19 +637,19 @@
         ],
         "events_tail": [
           {
-            "time": 102.3276,
+            "time": 105.7736,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 102.8973,
+            "time": 106.3433,
             "type": "ROLL_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.3846,
+            "time": 107.8306,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -669,37 +669,37 @@
         ],
         "events_head": [
           {
-            "time": -1.723,
+            "time": 1.723,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.6154,
+            "time": 2.8306,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.315,
+            "time": 4.761,
             "type": "ROLL_BIG_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.4226,
+            "time": 5.8686,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.3529,
+            "time": 7.7989,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.7327,
+            "time": 8.1787,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
@@ -707,19 +707,19 @@
         ],
         "events_tail": [
           {
-            "time": 103.4669,
+            "time": 106.9129,
             "type": "KA_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 103.8466,
+            "time": 107.2926,
             "type": "KA_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.2264,
+            "time": 107.6724,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
@@ -742,37 +742,37 @@
         ],
         "events_head": [
           {
-            "time": -1.723,
+            "time": 1.723,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.6154,
+            "time": 2.8306,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.3939,
+            "time": 3.0521,
             "type": "BALLOON_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.9352,
+            "time": 4.3812,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.315,
+            "time": 4.761,
             "type": "ROLL_BIG_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.4226,
+            "time": 5.8686,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
@@ -780,19 +780,19 @@
         ],
         "events_tail": [
           {
-            "time": 103.8466,
+            "time": 107.2926,
             "type": "KA_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.2264,
+            "time": 107.6724,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.4162,
+            "time": 107.8622,
             "type": "KA_BIG",
             "gogo": true,
             "scroll": 1.0
@@ -815,37 +815,37 @@
         ],
         "events_head": [
           {
-            "time": -1.723,
+            "time": 1.723,
             "type": "ROLL_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.6154,
+            "time": 2.8306,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": -0.3939,
+            "time": 3.0521,
             "type": "BALLOON_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.9352,
+            "time": 4.3812,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.315,
+            "time": 4.761,
             "type": "ROLL_BIG_START",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.4226,
+            "time": 5.8686,
             "type": "ROLL_END",
             "gogo": false,
             "scroll": 1.0
@@ -853,19 +853,19 @@
         ],
         "events_tail": [
           {
-            "time": 103.8466,
+            "time": 107.2926,
             "type": "KA_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.2264,
+            "time": 107.6724,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.4162,
+            "time": 107.8622,
             "type": "KA_BIG",
             "gogo": true,
             "scroll": 1.0
@@ -905,37 +905,37 @@
         ],
         "events_head": [
           {
-            "time": -0.2038,
+            "time": 4.7322,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.9282,
+            "time": 5.8642,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0603,
+            "time": 6.9963,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.1924,
+            "time": 8.1284,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.7584,
+            "time": 8.6944,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.3245,
+            "time": 9.2605,
             "type": "BALLOON_START",
             "gogo": false,
             "scroll": 1.0
@@ -943,19 +943,19 @@
         ],
         "events_tail": [
           {
-            "time": 101.6829,
+            "time": 106.6189,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 102.9565,
+            "time": 107.8925,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 103.3811,
+            "time": 108.3171,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -973,37 +973,37 @@
         ],
         "events_head": [
           {
-            "time": -0.2038,
+            "time": 4.7322,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.3622,
+            "time": 5.2982,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.9282,
+            "time": 5.8642,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0603,
+            "time": 6.9963,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.6263,
+            "time": 7.5623,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.1924,
+            "time": 8.1284,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
@@ -1011,19 +1011,19 @@
         ],
         "events_tail": [
           {
-            "time": 101.6829,
+            "time": 106.6189,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 102.9565,
+            "time": 107.8925,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 103.3811,
+            "time": 108.3171,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -1042,37 +1042,37 @@
         ],
         "events_head": [
           {
-            "time": -0.2038,
+            "time": 4.7322,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.3622,
+            "time": 5.2982,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.9282,
+            "time": 5.8642,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.2112,
+            "time": 6.1472,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.4943,
+            "time": 6.4303,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0603,
+            "time": 6.9963,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
@@ -1080,19 +1080,19 @@
         ],
         "events_tail": [
           {
-            "time": 101.6829,
+            "time": 106.6189,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 102.9565,
+            "time": 107.8925,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 103.3811,
+            "time": 108.3171,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -1111,37 +1111,37 @@
         ],
         "events_head": [
           {
-            "time": -0.2038,
+            "time": 4.7322,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.3622,
+            "time": 5.2982,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.9282,
+            "time": 5.8642,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.2112,
+            "time": 6.1472,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 1.4943,
+            "time": 6.4303,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0603,
+            "time": 6.9963,
             "type": "DON",
             "gogo": false,
             "scroll": 1.0
@@ -1149,19 +1149,19 @@
         ],
         "events_tail": [
           {
-            "time": 101.3999,
+            "time": 106.3359,
             "type": "KA",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 101.6829,
+            "time": 106.6189,
             "type": "BALLOON_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 103.3811,
+            "time": 108.3171,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -1201,37 +1201,37 @@
         ],
         "events_head": [
           {
-            "time": -1.7991,
+            "time": 2.7569,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.1239,
+            "time": 4.6799,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0628,
+            "time": 6.6188,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.0235,
+            "time": 7.5795,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.9908,
+            "time": 8.5468,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.9646,
+            "time": 9.5206,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
@@ -1239,19 +1239,19 @@
         ],
         "events_tail": [
           {
-            "time": 103.1865,
+            "time": 107.7425,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.1542,
+            "time": 108.7102,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 106.0897,
+            "time": 110.6457,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -1270,37 +1270,37 @@
         ],
         "events_head": [
           {
-            "time": -1.7991,
+            "time": 2.7569,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.1239,
+            "time": 4.6799,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0628,
+            "time": 6.6188,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.0235,
+            "time": 7.5795,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.9908,
+            "time": 8.5468,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.9646,
+            "time": 9.5206,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
@@ -1308,19 +1308,19 @@
         ],
         "events_tail": [
           {
-            "time": 103.1865,
+            "time": 107.7425,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.1542,
+            "time": 108.7102,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 106.0897,
+            "time": 110.6457,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -1339,37 +1339,37 @@
         ],
         "events_head": [
           {
-            "time": -1.7991,
+            "time": 2.7569,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.1239,
+            "time": 4.6799,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0628,
+            "time": 6.6188,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.0235,
+            "time": 7.5795,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.9908,
+            "time": 8.5468,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.9646,
+            "time": 9.5206,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
@@ -1377,19 +1377,19 @@
         ],
         "events_tail": [
           {
-            "time": 103.9123,
+            "time": 108.4683,
             "type": "DON_BIG",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 104.1542,
+            "time": 108.7102,
             "type": "BALLOON_BIG_START",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 106.0897,
+            "time": 110.6457,
             "type": "ROLL_END",
             "gogo": true,
             "scroll": 1.0
@@ -1408,37 +1408,37 @@
         ],
         "events_head": [
           {
-            "time": -1.7991,
+            "time": 2.7569,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 0.1239,
+            "time": 4.6799,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 2.0628,
+            "time": 6.6188,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.0235,
+            "time": 7.5795,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 3.9908,
+            "time": 8.5468,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
           },
           {
-            "time": 4.9646,
+            "time": 9.5206,
             "type": "KA",
             "gogo": false,
             "scroll": 1.0
@@ -1446,19 +1446,19 @@
         ],
         "events_tail": [
           {
-            "time": 107.1784,
+            "time": 111.7344,
             "type": "DON",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 107.2994,
+            "time": 111.8554,
             "type": "DON",
             "gogo": true,
             "scroll": 1.0
           },
           {
-            "time": 107.5413,
+            "time": 112.0973,
             "type": "KA_BIG",
             "gogo": true,
             "scroll": 1.0

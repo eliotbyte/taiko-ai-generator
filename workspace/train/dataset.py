@@ -131,7 +131,7 @@ def build_song_chunk_samples(
 
     segments = load_bpm_timeline(tja)
     if not segments:
-        segments = [BpmSegment(start_sec=offset, bpm=float(rec["bpm"]))]
+        segments = [BpmSegment(start_sec=-offset, bpm=float(rec["bpm"]))]
 
     grids: dict[str, list] = {}
     for stage in stages:
@@ -453,7 +453,7 @@ class M1SongDataset(Dataset):
 
         segments = load_bpm_timeline(tja)
         if not segments:
-            segments = [BpmSegment(start_sec=offset, bpm=float(rec["bpm"]))]
+            segments = [BpmSegment(start_sec=-offset, bpm=float(rec["bpm"]))]
         grid = build_snap_grid(
             rec["difficulties"][difficulty]["events"],
             segments,
