@@ -65,6 +65,38 @@ def make_playable(labels: np.ndarray, ticks_per_beat: int = 12, max_roll_beats: 
     return out
 
 
+_ROLLS = {C["ROLL"], C["ROLL_BIG"]}
+
+
+def consolidate_sustains(labels: np.ndarray, ticks_per_beat: int = 12, max_gap_beats: float = 1.0,
+                         min_beats: float = 0.5) -> np.ndarray:
+    """On a playable stream: glue a roll/balloon that the model split into fragments
+    (head…END head…END of the same family, gap ≤ max_gap_beats, nothing in between) into one
+    span, and turn spans shorter than min_beats into a plain hit."""
+    out = labels.copy()
+    ev = [i for i in range(len(out)) if out[i] > 0]
+    n = 0
+    while n < len(ev):
+        i = ev[n]
+        if out[i] not in _SUSTAIN or n + 1 >= len(ev) or out[ev[n + 1]] != C["END"]:
+            n += 1
+            continue
+        fam = _ROLLS if out[i] in _ROLLS else _BALLOONS
+        m = n + 1  # index into ev of the current END
+        while (m + 2 < len(ev) and out[ev[m + 1]] in fam and out[ev[m + 2]] == C["END"]
+               and ev[m + 1] - ev[m] <= max_gap_beats * ticks_per_beat):
+            out[ev[m]] = 0
+            out[ev[m + 1]] = 0
+            m += 2
+        j = ev[m]
+        if j - i < min_beats * ticks_per_beat:
+            big = out[i] in (C["ROLL_BIG"], C["BALLOON_BIG"])
+            out[i] = C["DON_BIG"] if big else C["DON"]
+            out[j] = 0
+        n = m + 1
+    return out
+
+
 def balloon_counts(labels: np.ndarray, ticks_per_beat: int = 12) -> list[int]:
     """Hits per balloon: ~4 per beat of duration, at least 5."""
     counts = []
@@ -117,7 +149,7 @@ def main() -> None:
                 continue
             tc = charts[name]
             dec, _, _ = decode_song(model, store, items[name], device, calib=args.calib)
-            lab = make_playable(np.where(dec > 0, dec, 0).astype(np.int8))
+            lab = consolidate_sustains(make_playable(np.where(dec > 0, dec, 0).astype(np.int8), max_roll_beats=8.0))
             pred = dataclasses.replace(tc, labels=lab, balloon=balloon_counts(lab))
             gt_texts.append(to_tja(tc, title=row["id"]))
             pred_texts.append(to_tja(pred, title=row["id"] + " [slotnet]"))

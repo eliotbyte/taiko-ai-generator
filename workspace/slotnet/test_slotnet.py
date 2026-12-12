@@ -121,3 +121,15 @@ def test_make_playable_closes_rolls_and_drops_stray_ends():
     assert list(out[2:6]) == [5, 0, 9, 1]  # roll closed before the next hit
     assert out[10] == 9 and balloon_counts(out, ticks_per_beat=2) == [8]
     assert 9 in out[12:] or out[12] == 1  # trailing roll closed or turned into a hit
+
+
+def test_consolidate_sustains_glues_fragments_and_drops_blips():
+    from slotnet.generate import consolidate_sustains
+    from tickchart import C
+    lab = np.zeros(40, dtype=np.int8)
+    lab[0], lab[4], lab[6], lab[10] = C["ROLL"], C["END"], C["ROLL"], C["END"]  # split roll
+    lab[20], lab[21] = C["BALLOON"], C["END"]  # blip shorter than half a beat
+    lab[30] = C["KA"]
+    out = consolidate_sustains(lab, ticks_per_beat=4)
+    assert out[0] == C["ROLL"] and out[10] == C["END"] and out[4] == 0 and out[6] == 0
+    assert out[20] == C["DON"] and out[21] == 0 and out[30] == C["KA"]
