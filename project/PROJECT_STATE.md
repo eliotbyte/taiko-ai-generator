@@ -51,4 +51,4 @@ tickchart.to_tja → .tja (same tempo map as the song)
 
 Training runs only in Docker: `docker compose run --rm train-gpu python workspace/slotnet/train.py ...`
 
-History: [`FLIGHT_LOG.md`](FLIGHT_LOG.md), reports in `reports/`.
+History: [`FLIGHT_LOG.md`](FLIGHT_LOG.md). Scripts write their reports to `reports/` (not tracked).

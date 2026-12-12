@@ -1,8 +1,0 @@
-{
-  "backend": "energy_heuristic_v1",
-  "n_ok": 2736,
-  "n_skip": 0,
-  "n_fail": 0,
-  "elapsed_sec": 1414.8,
-  "output": "workspace/data/section_chunks.jsonl"
-}

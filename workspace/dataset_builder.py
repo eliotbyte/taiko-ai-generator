@@ -8,7 +8,7 @@ Output (default under workspace/data/):
   skipped.jsonl       — excluded songs with reasons
   build_stats.json    — counts summary
 
-Schema: see reports/unified_dataset.md
+Schema: one JSON record per song (audio_path, offset, bpm, courses, ...)
 """
 
 from __future__ import annotations

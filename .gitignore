@@ -21,4 +21,11 @@ __pycache__/
 .pytest_cache/
 player/node_modules/
 player/dist/
-reports/*.log
+
+# local only: agent config, notes, reports
+.claude/
+.cursor/
+gpt-research-18-07-26/
+reports/
+project/steps/
+project/AGENT_RULES.md

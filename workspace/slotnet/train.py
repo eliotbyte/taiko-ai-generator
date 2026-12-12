@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train SlotNet. Run in Docker (see .cursor/rules/train-in-docker.mdc):
+"""Train SlotNet. Run in Docker (docker compose run --rm train-gpu ...):
 
     docker compose run --rm train-gpu python workspace/slotnet/train.py --run-name overfit1 --overfit auto --steps 600
     docker compose run --rm train-gpu python workspace/slotnet/train.py --run-name base1 --steps 30000

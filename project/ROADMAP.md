@@ -2,7 +2,7 @@
 
 Details: [`PLAN_2026-12.md`](PLAN_2026-12.md).
 
-* [x] STEP_01–09 — dataset, parser, research (`reports/`)
+* [x] STEP_01–09 — dataset, parser, research
 * [x] M1–M5, v0.1–v0.10, SD-inpaint — all trained on misaligned data, closed
 * [x] 1. Hygiene: git, cleanup (2026-12-12)
 * [x] 2. Data: OFFSET fix, regeneration, alignment gate (2026-12-12)

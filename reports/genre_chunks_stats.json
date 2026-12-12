@@ -1,8 +1,0 @@
-{
-  "backend": "essentia_msd_musicnn",
-  "n_ok": 164,
-  "n_skip": 2573,
-  "n_fail": 0,
-  "elapsed_sec": 180.0,
-  "output": "workspace/data/genre_chunks.jsonl"
-}
