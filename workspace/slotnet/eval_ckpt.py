@@ -31,6 +31,8 @@ def main() -> None:
     ap.add_argument("--no-calibrate", action="store_true")
     ap.add_argument("--n-iter", type=int, default=8)
     ap.add_argument("--no-hybrid", action="store_true")
+    ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--calib", default="global", choices=("global", "group", "block"))
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
 
@@ -50,11 +52,11 @@ def main() -> None:
     orig = ev.decode_song
 
     def patched(*a, **k):
-        return orig(*a, **k, calibrate=not args.no_calibrate, n_iter=args.n_iter, hybrid=not args.no_hybrid)
+        return orig(*a, **k, calibrate=not args.no_calibrate, n_iter=args.n_iter, hybrid=not args.no_hybrid, temperature=args.temperature, calib=args.calib)
 
     ev.decode_song = patched
     res = ev.evaluate(model, store, items, device, prior)
-    tag = f"{args.split} {args.ckpt.parent.name}@{ck.get('step')} cal={not args.no_calibrate} it={args.n_iter} hybrid={not args.no_hybrid}"
+    tag = f"{args.split} {args.ckpt.parent.name}@{ck.get('step')} cal={not args.no_calibrate} it={args.n_iter} hybrid={not args.no_hybrid} T={args.temperature} calib={args.calib}"
     for c in ("all", *COURSES):
         if c in res["model"]:
             print(fmt(tag, res, c), flush=True)

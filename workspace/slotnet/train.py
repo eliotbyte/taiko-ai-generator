@@ -46,6 +46,8 @@ def fmt(tag: str, res: dict, course: str = "all") -> str:
     )
     if "f1_dec" in m:
         s += f" || decoded f1={m['f1_dec']:.3f} dens={m['dens_dec']:.2f} color={m['color_dec']:.3f}"
+        if "pos_tv" in m:
+            s += f" posTV={m['pos_tv']:.3f} densCorr={m['dens_corr']:.3f}"
     for b in ("onset", "prior"):
         if b in res:
             s += f" | {b} f1@K={res[b][course]['f1_k']:.3f}"

@@ -6,35 +6,47 @@
 
 | Field | Value |
 |-------|-------|
-| Phase | **Перезапуск** — см. [`PLAN_2026-12.md`](PLAN_2026-12.md) |
-| Data | Время нот исправлено (2026-12-12): onset z=2.03, 95% песен выровнены (`reports/alignment_check.json`) |
-| Next action | Шаг 3 плана: базовая слот-модель; исключить песни с z<1 (`reports/alignment_check_all.json`) |
-| Models | Нет. Все чекпоинты v0.1–v0.10 и SD LoRA удалены (обучены на сдвинутых данных) |
+| Phase | Шаг 3–4 плана [`PLAN_2026-12.md`](PLAN_2026-12.md): базовая модель есть, идёт работа над качеством |
+| Data | Время нот верно (OFFSET-знак и команды внутри такта исправлены), формат без потерь — `tickchart` (12 тиков на долю, 10 классов) |
+| Best model | `workspace/train/outputs/slotnet/big-v1/best.pt` (13.2M, step 12000): holdout decoded F1 **0.741** (Easy 0.69 … Oni 0.79) |
+| Charts | `workspace/train/outputs/slotnet/golden/` — 50 holdout-песен, GT vs pred, смотреть в `player/` |
+| Next action | Аудио-признаки сильнее mel-CNN с нуля (предобученный энкодер / разделение источников) — нужны скачивания весов, решение за пользователем |
 
-## Цель
+## Как это работает
 
-Модель генерирует чарт (сначала Normal, затем все курсы) для трека «как человек-маппер»:
-ноты на музыкальных событиях, осмысленное DON/KA, фразы, управляемая сложность.
+```
+TJA ──chart_parser──> такты ──tickchart──> сетка 48/целую ноту на курс (10 классов)
+аудио ──librosa──> log-mel 80 × 10 мс
+         │
+SlotNet: 2D-CNN по mel → признак кадра у каждого тика (±20 мс) + позиция в доле, доля в такте,
+         BPM, курс, LEVEL, известные метки (MASK) → Transformer по тикам → presence + тип (9 классов)
+         │
+Генерация: один проход «где» (порог, калиброванный под ожидаемое число нот в группе долей),
+           затем 8 итераций «какая» (MaskGIT: самые уверенные решения фиксируются первыми)
+         │
+tickchart.to_tja → .tja (тот же темп-мап, что у песни)
+```
 
 ## Сплиты
 
 | Split | Count | Source |
 |-------|------:|--------|
-| Train | ~2428 | `train/songs.py` `select_m3_songs(split="train")` |
-| Val | ~240 | `select_m3_songs(split="val")` |
-| Holdout | 50 | `workspace/data/test_holdout.json` → `all_holdout_ids`, никогда в train |
-| Golden | 10 | `test_holdout.json` → `golden_ids`, подмножество holdout для прослушивания |
+| Train | 2406 песен / 9333 курса | `slotnet.dataset.select(rows, "train")`, без holdout |
+| Val | 237 / 925 (оценка на 60 песнях) | `split == "val"` |
+| Holdout | 51 / 193 | `workspace/data/test_holdout.json`, никогда в train |
+| Исключено | ~180 песен z<0.8, ~30 курсов (round trip / ноты вне сетки) | `slotnet.dataset.Z_MIN`, `course_ok` |
 
-## Что осталось в коде
+## Код
 
 | Path | Role |
 |------|------|
-| `workspace/chart_parser.py`, `dataset_builder.py` | TJA → `data/unified.jsonl`; время = секунды аудиофайла |
-| `workspace/train/grid.py`, `features.py`, `dataset.py`, `chunk_cache.py` | сетка 1/16, mel, чанки (**обрезка mel до 64 кадров** — переписать в шаге 3) |
-| `workspace/train/chart_boredom.py`, `score_chart_*.py`, `golden_pattern.py`, `metrics.py` | метрики: boredom, difficulty, onset F1 |
-| `workspace/check_alignment.py`, `test_alignment.py` | гейт данных: ноты на onset-ах |
-| `workspace/data/scores/` | `difficulty_normal.json`, `boredom_normal.json` по GT |
-| `workspace/inference/` | `tja_export`, `beats` (beat tracking), `chart_composition` |
-| `player/` | веб-плеер GT vs pred (ждёт новые preds) |
+| `workspace/chart_parser.py` | TJA → события; время на шкале аудио (первый такт в −OFFSET) |
+| `workspace/tickchart.py` | формат без потерь: сетка тиков по тактам курса, запись обратно в TJA (`to_tja`) |
+| `workspace/slotnet/` | `cache.py` (mel + сетки), `dataset.py`, `net.py`, `train.py`, `evaluate.py`, `eval_ckpt.py`, `error_analysis.py`, `generate.py`, `export_onnx.py` |
+| `workspace/tempo.py`, `eval_tempo.py` | BPM/фаза/сильная доля по аудио (для песен без TJA) |
+| `workspace/check_alignment.py`, `check_tickchart.py` | гейты данных |
+| `player/` | GT vs pred в браузере: `npm --prefix player run dev` → http://localhost:5173 |
 
-История экспериментов: [`FLIGHT_LOG.md`](FLIGHT_LOG.md), отчёты в `reports/`, старый код — в git-коммите `9593699`.
+Обучение — только в Docker: `docker compose run --rm train-gpu python workspace/slotnet/train.py ...`
+
+История: [`FLIGHT_LOG.md`](FLIGHT_LOG.md), отчёты в `reports/`.

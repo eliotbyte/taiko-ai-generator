@@ -91,6 +91,7 @@ def main() -> None:
     ap.add_argument("--ckpt", type=Path, required=True)
     ap.add_argument("--split", default="holdout", choices=("holdout", "golden", "val"))
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--calib", default="group", choices=("global", "group", "block"), help="group: on/off-beat mix like GT (posTV 0.07 vs 0.13), F1 -0.02")
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
 
@@ -115,7 +116,7 @@ def main() -> None:
             if name not in charts or name not in items or not course_ok(row, name):
                 continue
             tc = charts[name]
-            dec, _, _ = decode_song(model, store, items[name], device)
+            dec, _, _ = decode_song(model, store, items[name], device, calib=args.calib)
             lab = make_playable(np.where(dec > 0, dec, 0).astype(np.int8))
             pred = dataclasses.replace(tc, labels=lab, balloon=balloon_counts(lab))
             gt_texts.append(to_tja(tc, title=row["id"]))

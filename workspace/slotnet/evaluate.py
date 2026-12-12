@@ -93,13 +93,16 @@ def _ka_bias(pt: np.ndarray) -> float:
 
 
 @torch.no_grad()
-def decode_song(model, store: SongStore, item: Item, device: torch.device, window: int = 768, stride: int = 384, n_iter: int = 8, calibrate: bool = True, hybrid: bool = True, ka_calibrate: bool = False) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def decode_song(model, store: SongStore, item: Item, device: torch.device, window: int = 768, stride: int = 384, n_iter: int = 8, calibrate: bool = True, hybrid: bool = True, ka_calibrate: bool = False, temperature: float = 0.0, seed: int = 0, calib: str = "global") -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Iterative (MaskGIT) decoding for a masked model, windows left to right. In each window the
     ticks decided by earlier windows are given as input; the rest start as MASK and over n_iter
     passes the most confident decisions are committed (cosine schedule). Only the first `stride`
     ticks of a window are kept (except the last), the rest is redone with more left context.
 
     Returns decoded labels [N] (0..9) and, as recorded at commit time, p_event [N] and p_type [N, 9]."""
+    """temperature > 0: sample each tick's choice from the (calibrated) joint distribution and rank
+    commits by log-prob + annealed Gumbel noise (MaskGIT); 0 = argmax."""
+    rng = np.random.default_rng(seed)
     n = len(store.arr(item, "labels"))
     dec = np.full(n, -1, dtype=np.int64)
     p_ev = np.zeros(n, dtype=np.float32)
@@ -125,6 +128,20 @@ def decode_song(model, store: SongStore, item: Item, device: torch.device, windo
             logit = out["presence"][0].float()
             bias = _density_bias(torch.sigmoid(logit).cpu().numpy()[todo]) if calibrate else 0.0
             pe0 = torch.sigmoid(logit + bias).cpu().numpy()
+            if calibrate and calib != "global":
+                # keep round(sum p) events inside each group of ticks: per position-in-beat group
+                # ("group") or per group within each 48-tick block ("block")
+                p_raw = torch.sigmoid(logit).cpu().numpy()
+                grp = _POS_GROUP[w["pos"].numpy()]
+                if calib == "block":
+                    grp = grp + 5 * (np.arange(s1 - s0) // 48)
+                keep = np.zeros(s1 - s0, dtype=bool)
+                for gv in np.unique(grp[todo]):
+                    ix = todo[grp[todo] == gv]
+                    k = int(np.floor(p_raw[ix].sum() + rng.random()))  # stochastic rounding
+                    if k > 0:
+                        keep[ix[np.argsort(-p_raw[ix], kind="stable")[:k]]] = True
+                pe0 = np.where(keep, np.maximum(p_raw, 0.5 + 1e-6), np.minimum(p_raw, 0.5))
             rest = todo[pe0[todo] <= 0.5]
             known[rest] = 0
             p_ev[s0 + rest] = pe0[rest]
@@ -150,7 +167,14 @@ def decode_song(model, store: SongStore, item: Item, device: torch.device, windo
                 choice, conf = adj.argmax(1) + 1, adj.max(1)
             else:
                 joint = np.concatenate([(1 - pe)[:, None], pe[:, None] * pt], axis=1)
-                choice, conf = joint.argmax(1), joint.max(1)
+                if temperature > 0:
+                    lj = np.log(np.clip(joint, 1e-9, 1)) / temperature
+                    g = rng.gumbel(size=lj.shape)
+                    choice = (lj + g).argmax(1)
+                    lp = np.log(np.clip(joint[np.arange(len(choice)), choice], 1e-9, 1))
+                    conf = lp + temperature * (1 - (it + 1) / n_iter) * rng.gumbel(size=len(choice))
+                else:
+                    choice, conf = joint.argmax(1), joint.max(1)
             remain_after = int(np.floor(total * np.cos(np.pi / 2 * (it + 1) / n_iter)))
             n_commit = len(todo) - remain_after if it < n_iter - 1 else len(todo)
             order = todo[np.argsort(-conf[todo], kind="stable")]
@@ -261,7 +285,11 @@ def _aggregate(per: list[tuple[int, dict[str, float]]]) -> dict:
     }
 
 
-def decoded_metrics(labels: np.ndarray, dec: np.ndarray) -> dict[str, float]:
+# position in beat (0..11) → group: 0 beat, 1 8th, 2 16th, 3 triplet, 4 other
+_POS_GROUP = np.array([0, 4, 4, 2, 3, 4, 1, 4, 3, 2, 4, 4])
+
+
+def decoded_metrics(labels: np.ndarray, dec: np.ndarray, pos: np.ndarray | None = None) -> dict[str, float]:
     """Metrics of the decoded chart itself (the model chooses how many notes): f1_dec, dens_dec,
     color_dec (DON/KA agreement on ticks that are hits in both)."""
     valid = labels >= 0
@@ -269,11 +297,20 @@ def decoded_metrics(labels: np.ndarray, dec: np.ndarray) -> dict[str, float]:
     gt, pr = lab > 0, (dec > 0) & valid
     tp = (gt & pr).sum()
     both = gt & pr & _HIT[lab] & _HIT[np.clip(dec, 0, 9)]
-    return {
+    out = {
         "f1_dec": _f1(tp, pr.sum(), tp, gt.sum()),
         "dens_dec": float(pr.sum() / max(gt.sum(), 1)),
         "color_dec": float((_KA[lab][both] == _KA[np.clip(dec, 0, 9)][both]).mean()) if both.any() else float("nan"),
     }
+    if pos is not None:
+        g = _POS_GROUP[pos]
+        hg = np.bincount(g[gt], minlength=5) / max(gt.sum(), 1)
+        hp = np.bincount(g[pr], minlength=5) / max(pr.sum(), 1)
+        out["pos_tv"] = float(0.5 * np.abs(hg - hp).sum())  # 0 = same on/off-beat mix as GT
+        n = len(lab) // 48 * 48
+        g4, p4 = gt[:n].reshape(-1, 48).sum(1), pr[:n].reshape(-1, 48).sum(1)
+        out["dens_corr"] = float(np.corrcoef(g4, p4)[0, 1]) if n >= 48 * 8 and g4.std() > 0 and p4.std() > 0 else float("nan")
+    return out
 
 
 def evaluate(model, store: SongStore, items: list[Item], device: torch.device, prior: PriorBaseline | None = None, window: int = 768) -> dict:
@@ -285,7 +322,7 @@ def evaluate(model, store: SongStore, items: list[Item], device: torch.device, p
         labels = store.arr(it, "labels")
         if getattr(model.cfg, "masked", False):
             dec, p_ev, p_ty = decode_song(model, store, it, device, window=window, stride=window // 2)
-            res["model"].append((it.course, song_metrics(labels, p_ev, p_ty) | decoded_metrics(labels, dec)))
+            res["model"].append((it.course, song_metrics(labels, p_ev, p_ty) | decoded_metrics(labels, dec, store.arr(it, "pos").astype(np.int64))))
         else:
             p_ev, p_ty = predict_song(model, store, it, device, window=window, stride=window // 2)
             res["model"].append((it.course, song_metrics(labels, p_ev, p_ty)))
