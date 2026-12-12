@@ -44,8 +44,8 @@ def test_gather_reads_the_slot_frame():
 def test_collate_pads_and_masks():
     a = {"mel": torch.zeros(10, 80), "slot_frame": torch.arange(4), "pos": torch.zeros(4, dtype=torch.long),
          "beat": torch.zeros(4, dtype=torch.long), "log_bpm": torch.zeros(4), "labels": torch.ones(4, dtype=torch.long),
-         "course": torch.tensor(0), "level": torch.tensor(0)}
-    b = {k: (v[:2] if k not in ("mel", "course", "level") else v) for k, v in a.items()}
+         "course": torch.tensor(0), "level": torch.tensor(0), "style": torch.zeros(6), "style_known": torch.tensor(True)}
+    b = {k: (v[:2] if k not in ("mel", "course", "level", "style", "style_known") else v) for k, v in a.items()}
     out = collate([a, b])
     assert out["slot_mask"].tolist() == [[True] * 4, [True, True, False, False]]
     assert out["labels"][1, 2:].tolist() == [-1, -1]
@@ -120,7 +120,27 @@ def test_make_playable_closes_rolls_and_drops_stray_ends():
     assert out[0] == 0  # stray END
     assert list(out[2:6]) == [5, 0, 9, 1]  # roll closed before the next hit
     assert out[10] == 9 and balloon_counts(out, ticks_per_beat=2) == [8]
-    assert 9 in out[12:] or out[12] == 1  # trailing roll closed or turned into a hit
+    assert out[12] == 3  # trailing big roll with no room → big hit
+
+
+def test_make_playable_keeps_a_gap_after_rolls():
+    from slotnet.generate import make_playable
+
+    # notes inside a roll the model closes later: dropped, roll kept
+    lab = np.zeros(30, dtype=np.int8)
+    lab[0], lab[3], lab[5], lab[8], lab[20] = 5, 1, 2, 9, 1
+    out = make_playable(lab, ticks_per_beat=4)
+    assert out[0] == 5 and out[8] == 9 and out[3] == 0 and out[5] == 0 and out[20] == 1
+    # END right before a note: END moves half a beat earlier
+    lab = np.zeros(30, dtype=np.int8)
+    lab[0], lab[10], lab[11] = 7, 9, 1
+    out = make_playable(lab, ticks_per_beat=4)
+    assert out[9] == 9 and out[10] == 0 and out[11] == 1
+    # no room for a roll before the next note: plain hit
+    lab = np.zeros(10, dtype=np.int8)
+    lab[0], lab[2] = 6, 1
+    out = make_playable(lab, ticks_per_beat=4)
+    assert out[0] == 3 and out[2] == 1 and 9 not in out
 
 
 def test_consolidate_sustains_glues_fragments_and_drops_blips():
@@ -153,3 +173,26 @@ def test_mert_branch_forward_and_no_mel():
         loss = slotnet_loss(out, torch.randint(0, 3, (b, s)))["loss"]
         loss.backward()
         assert m.mert_w.grad is not None
+
+
+def test_chart_style_and_style_conditioning():
+    import torch
+    from slotnet.dataset import STYLE_DIM, chart_style
+    from slotnet.net import NetConfig, SlotNet
+    lab = np.zeros(48, dtype=np.int64)
+    lab[[0, 12, 24, 36]] = [1, 2, 1, 2]
+    lab[6] = 1
+    v = chart_style(lab, np.arange(48) % 12)
+    assert v.shape == (STYLE_DIM,) and abs(v[1] - 0.4) < 1e-6 and abs(v[2] - 0.2) < 1e-6
+    m = SlotNet(NetConfig(d_model=32, n_layers=1, n_heads=2, style_dim=STYLE_DIM))
+    b, s, t = 2, 16, 40
+    batch = {
+        "mel": torch.randn(b, t, 80), "slot_frame": torch.randint(0, t, (b, s)),
+        "pos": torch.randint(0, 12, (b, s)), "beat": torch.randint(0, 4, (b, s)),
+        "log_bpm": torch.zeros(b, s), "course": torch.zeros(b, dtype=torch.long),
+        "level": torch.zeros(b, dtype=torch.long), "slot_mask": torch.ones(b, s, dtype=torch.bool),
+        "style": torch.randn(b, STYLE_DIM), "style_known": torch.tensor([True, False]),
+    }
+    out = m(batch)
+    out["presence"].sum().backward()
+    assert m.style_unk.grad is not None

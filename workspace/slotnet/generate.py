@@ -24,7 +24,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from slotnet.data import MERT_DIR, CACHE_DIR, COURSES, ROOT, course_charts, load_records, song_key  # noqa: E402
-from slotnet.dataset import SongStore, course_ok, items_for, load_index, select  # noqa: E402
+from slotnet.dataset import STYLE_NAMES, SongStore, course_ok, items_for, load_index, select  # noqa: E402
 from slotnet.evaluate import decode_song  # noqa: E402
 from slotnet.net import NetConfig, SlotNet  # noqa: E402
 from tickchart import C, TickChart, to_tja  # noqa: E402
@@ -34,34 +34,66 @@ _SUSTAIN = {C["ROLL"], C["ROLL_BIG"], C["BALLOON"], C["BALLOON_BIG"]}
 _BALLOONS = {C["BALLOON"], C["BALLOON_BIG"]}
 
 
-def make_playable(labels: np.ndarray, ticks_per_beat: int = 12, max_roll_beats: float = 4.0) -> np.ndarray:
-    """Valid TJA note stream: every roll/balloon is closed by END before the next note,
-    stray ENDs are dropped, and a roll without an END is closed after the gap or max_roll_beats."""
-    out = labels.copy()
-    open_at = -1
-    for i, c in enumerate(labels):
-        c = int(c)
-        if c == C["END"]:
-            if open_at < 0:
-                out[i] = 0
-            open_at = -1
-        elif c > 0:
-            if open_at >= 0:  # a note while a roll is open: close the roll on the previous tick
-                out[i - 1] = C["END"] if i - 1 > open_at else out[i - 1]
-                if i - 1 == open_at:
-                    out[open_at] = C["DON"]  # zero-length roll → a plain hit
-                open_at = -1
-            if c in _SUSTAIN:
-                open_at = i
-        elif open_at >= 0 and i - open_at >= max_roll_beats * ticks_per_beat:
-            out[i] = C["END"]
-            open_at = -1
-    if open_at >= 0:
-        end = min(len(out) - 1, open_at + ticks_per_beat)
-        if end > open_at:
+def _as_hit(c: int) -> int:
+    return C["DON_BIG"] if c in (C["ROLL_BIG"], C["BALLOON_BIG"]) else C["DON"]
+
+
+def make_playable(labels: np.ndarray, ticks_per_beat: int = 12, max_roll_beats: float = 8.0,
+                  gap_beats: float = 0.5) -> np.ndarray:
+    """Valid TJA note stream shaped like human charts:
+    - every roll/balloon is closed by an END; stray ENDs are dropped;
+    - notes the model put inside a roll it closes later itself are dropped (the roll wins);
+    - otherwise the roll ends gap_beats before the next note (in GT 99% of rolls leave at least
+      half a beat free after the END); a roll that would get shorter than that becomes a hit;
+    - a roll without an END is closed after one beat (or max_roll_beats if the next note is far)."""
+    out = labels.astype(np.int8).copy()
+    tpb = ticks_per_beat
+    gap = int(round(gap_beats * tpb))
+    max_len = int(max_roll_beats * tpb)
+    ev = [i for i in range(len(out)) if out[i] > 0]
+
+    def close(h: int, nxt: int | None) -> None:
+        """Close the roll opened at h given the next note at nxt (None = end of chart)."""
+        end = min(h + max_len, len(out) - 1) if nxt is None else min(h + max_len, nxt - gap)
+        if nxt is None:
+            end = min(end, h + tpb)
+        if end - h >= gap:
             out[end] = C["END"]
         else:
-            out[open_at] = C["DON"]
+            out[h] = _as_hit(int(out[h]))
+
+    k = 0
+    while k < len(ev):
+        i = ev[k]
+        c = int(out[i])
+        if c == C["END"]:
+            out[i] = 0  # an END with no open roll
+            k += 1
+            continue
+        if c not in _SUSTAIN:
+            k += 1
+            continue
+        # roll opened at i: the model's own END, if any, before the next roll head and within reach
+        m = k + 1
+        end_k = None
+        while m < len(ev) and ev[m] - i <= max_len and int(out[ev[m]]) not in _SUSTAIN:
+            if int(out[ev[m]]) == C["END"]:
+                end_k = m
+                break
+            m += 1
+        if end_k is not None:
+            for q in range(k + 1, end_k):  # notes inside the roll
+                out[ev[q]] = 0
+            e = ev[end_k]
+            nxt = next((ev[q] for q in range(end_k + 1, len(ev)) if out[ev[q]] > 0 and out[ev[q]] != C["END"]), None)
+            if nxt is not None and nxt - e < gap:  # keep a free half beat after the roll
+                out[e] = 0
+                close(i, nxt)
+            k = end_k + 1
+        else:
+            nxt = ev[k + 1] if k + 1 < len(ev) else None
+            close(i, nxt)
+            k += 1
     return out
 
 
@@ -123,6 +155,8 @@ def main() -> None:
     ap.add_argument("--ckpt", type=Path, required=True)
     ap.add_argument("--split", default="holdout", choices=("holdout", "golden", "val"))
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--style", default="default", choices=("default", "oracle", "none"), help="style-conditioned models: course+level defaults, GT chart stats, or unknown")
+    ap.add_argument("--style-set", default="", help="override style knobs for every course, e.g. ka_share=0.4,sixteenth_share=0.2")
     ap.add_argument("--calib", default="group", choices=("global", "group", "block"), help="group: on/off-beat mix like GT (posTV 0.07 vs 0.13), F1 -0.02")
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
@@ -132,6 +166,12 @@ def main() -> None:
     model = SlotNet(NetConfig.from_dict(ck["net"])).to(device).eval()
     model.load_state_dict(ck["model"])
     store = SongStore(CACHE_DIR, MERT_DIR if model.cfg.mert_layers else None)
+    store.style_mode, store.style_table = args.style, ck.get("style_table", {})
+    for kv in filter(None, args.style_set.split(",")):
+        name, val = kv.split("=")
+        j = STYLE_NAMES.index(name)
+        for v in store.style_table.values():
+            v[j] = float(val)
     rows = select(load_index(CACHE_DIR), args.split)
     if args.limit:
         rows = rows[: args.limit]
@@ -149,7 +189,7 @@ def main() -> None:
                 continue
             tc = charts[name]
             dec, _, _ = decode_song(model, store, items[name], device, calib=args.calib)
-            lab = consolidate_sustains(make_playable(np.where(dec > 0, dec, 0).astype(np.int8), max_roll_beats=8.0))
+            lab = consolidate_sustains(make_playable(np.where(dec > 0, dec, 0).astype(np.int8)))
             pred = dataclasses.replace(tc, labels=lab, balloon=balloon_counts(lab))
             gt_texts.append(to_tja(tc, title=row["id"]))
             pred_texts.append(to_tja(pred, title=row["id"] + " [slotnet]"))
