@@ -25,7 +25,7 @@ from torch.utils.data import DataLoader
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from slotnet.data import MERT_DIR, CACHE_DIR, COURSES, ROOT  # noqa: E402
-from slotnet.dataset import Z_MIN, SongStore, WindowDataset, collate, items_for, load_index, select  # noqa: E402
+from slotnet.dataset import STYLE_DIM, Z_MIN, SongStore, style_table, WindowDataset, collate, items_for, load_index, select  # noqa: E402
 from slotnet.evaluate import PriorBaseline, evaluate  # noqa: E402
 from slotnet.net import NetConfig, SlotNet, mask_labels, slotnet_loss  # noqa: E402
 
@@ -82,6 +82,8 @@ def main() -> None:
     ap.add_argument("--dropout", type=float, default=0.1)
     ap.add_argument("--mert", action="store_true", help="add cached MERT features (slotnet/mert_cache.py)")
     ap.add_argument("--no-mel", action="store_true", help="drop the mel CNN branch")
+    ap.add_argument("--style", action="store_true", help="condition on chart style stats (dataset.STYLE_NAMES)")
+    ap.add_argument("--style-drop", type=float, default=0.2, help="share of training windows with style unknown")
     ap.add_argument("--ema", type=float, default=0.0, help="EMA decay of weights used for eval/checkpoints (0 = off)")
     ap.add_argument("--vram-fraction", type=float, default=0.9, help="hard cap: OOM instead of silently spilling into shared RAM")
     args = ap.parse_args()
@@ -131,7 +133,9 @@ def main() -> None:
         use_level=args.level,
         mert_layers=n_mert,
         use_mel=not args.no_mel,
+        style_dim=STYLE_DIM if args.style else 0,
     )
+    stable = style_table(store, train_items) if args.style else {}
     model = SlotNet(cfg).to(device)
     log(f"params: {sum(p.numel() for p in model.parameters()) / 1e6:.2f}M")
     ema = torch.optim.swa_utils.AveragedModel(model, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema)) if args.ema else None
@@ -165,6 +169,8 @@ def main() -> None:
         only = None
         if cfg.masked:
             batch["label_in"], only = mask_labels(batch["labels"])
+        if cfg.style_dim:
+            batch["style_known"] = batch["style_known"] & (torch.rand(batch["style_known"].shape, device=device) >= args.style_drop)
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_amp):
             out = model(batch)
         losses = slotnet_loss(out, batch["labels"], only=only)
@@ -195,12 +201,12 @@ def main() -> None:
             hist.append({"step": step, "val": res, "score": score})
             if score > best:
                 best = score
-                torch.save({"model": eval_model.state_dict(), "net": cfg.to_dict(), "step": step}, out_dir / "best.pt")
+                torch.save({"model": eval_model.state_dict(), "net": cfg.to_dict(), "step": step, "style_table": stable}, out_dir / "best.pt")
                 log(f"  best -> {score:.4f}")
         if step >= args.steps:
             break
 
-    torch.save({"model": eval_model.state_dict(), "net": cfg.to_dict(), "step": args.steps}, out_dir / "last.pt")
+    torch.save({"model": eval_model.state_dict(), "net": cfg.to_dict(), "step": args.steps, "style_table": stable}, out_dir / "last.pt")
     ck = torch.load(out_dir / "best.pt", map_location=device)
     eval_model.load_state_dict(ck["model"])
     hold = evaluate(eval_model, store, hold_items, device, prior, window=args.window)

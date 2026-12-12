@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from slotnet import evaluate as ev  # noqa: E402
 from slotnet.data import MERT_DIR, CACHE_DIR, COURSES  # noqa: E402
-from slotnet.dataset import SongStore, items_for, load_index, select  # noqa: E402
+from slotnet.dataset import STYLE_NAMES, SongStore, items_for, load_index, select  # noqa: E402
 from slotnet.net import NetConfig, SlotNet  # noqa: E402
 from slotnet.train import fmt  # noqa: E402
 
@@ -32,6 +32,8 @@ def main() -> None:
     ap.add_argument("--n-iter", type=int, default=8)
     ap.add_argument("--no-hybrid", action="store_true")
     ap.add_argument("--temperature", type=float, default=0.0)
+    ap.add_argument("--style", default="default", choices=("default", "oracle", "none"), help="style-conditioned models: course+level defaults, GT chart stats, or unknown")
+    ap.add_argument("--style-set", default="", help="override style knobs for every course, e.g. ka_share=0.4,sixteenth_share=0.2")
     ap.add_argument("--calib", default="global", choices=("global", "group", "block"))
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
@@ -42,6 +44,12 @@ def main() -> None:
     model.load_state_dict(ck["model"])
     rows = load_index(CACHE_DIR)
     store = SongStore(CACHE_DIR, MERT_DIR if model.cfg.mert_layers else None)
+    store.style_mode, store.style_table = args.style, ck.get("style_table", {})
+    for kv in filter(None, args.style_set.split(",")):
+        name, val = kv.split("=")
+        j = STYLE_NAMES.index(name)
+        for v in store.style_table.values():
+            v[j] = float(val)
     sel = select(rows, args.split)
     if args.split == "val":
         random.Random(0).shuffle(sel)

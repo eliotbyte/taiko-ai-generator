@@ -22,6 +22,29 @@ MAX_FRAMES = 2400  # cap a training window at ~24 s of audio: VRAM grows with fr
 MERT_FPS = 75.0
 MERT_OFFS = np.array([-1, 0, 1])  # MERT frames (13.3 ms) gathered around each tick
 
+# Chart style: whole-course statistics the model can be conditioned on (oracle from the GT chart
+# in training; per course+level defaults, or user knobs, at generation time).
+STYLE_NAMES = ("log_density", "ka_share", "eighth_share", "sixteenth_share", "big_share", "sustain_rate")
+STYLE_DIM = len(STYLE_NAMES)
+_POS_GROUP = np.array([0, 4, 4, 2, 3, 4, 1, 4, 3, 2, 4, 4])  # 0 beat, 1 8th, 2 16th, 3 triplet, 4 other
+
+
+def chart_style(labels: np.ndarray, pos: np.ndarray) -> np.ndarray:
+    lab = np.asarray(labels)
+    valid = lab >= 0
+    beats = max(1.0, valid.sum() / 12.0)
+    hit = (lab >= 1) & (lab <= 4)
+    n = max(1, int(hit.sum()))
+    g = _POS_GROUP[np.asarray(pos)[hit]]
+    return np.array([
+        np.log1p(hit.sum() / beats),
+        np.isin(lab[hit], (2, 4)).sum() / n,
+        (g == 1).sum() / n,
+        (g >= 2).sum() / n,
+        np.isin(lab[hit], (3, 4)).sum() / n,
+        np.isin(lab, (5, 6, 7, 8)).sum() / beats * 16,  # roll/balloon heads per 4 bars
+    ], dtype=np.float32)
+
 
 @dataclass(frozen=True)
 class Item:
@@ -74,6 +97,9 @@ class SongStore:
     def __init__(self, cache_dir: Path = CACHE_DIR, mert_dir: Path | None = None) -> None:
         self.dir = cache_dir
         self.mert_dir = mert_dir  # set → windows carry MERT features ("mert")
+        self.style_mode = "oracle"  # "oracle": GT chart stats | "default": style_table | "none"
+        self.style_table: dict[str, list[float]] = {}  # "course:level" or "course" → style vector
+        self._style: dict[tuple[str, int], np.ndarray] = {}
         self._mel: dict[str, np.ndarray] = {}
         self._mert: dict[str, np.ndarray] = {}
         self._grid: dict[str, dict[str, np.ndarray]] = {}
@@ -97,6 +123,28 @@ class SongStore:
     def arr(self, item: Item, field: str) -> np.ndarray:
         return self.grid(item.key)[f"{item.name}_{field}"]
 
+    def style(self, item: Item) -> tuple[np.ndarray, bool]:
+        if self.style_mode == "oracle":
+            k = (item.key, item.course)
+            if k not in self._style:
+                self._style[k] = chart_style(self.arr(item, "labels"), self.arr(item, "pos"))
+            return self._style[k], True
+        if self.style_mode == "default":
+            v = self.style_table.get(f"{item.name}:{item.level}") or self.style_table.get(item.name)
+            if v is not None:
+                return np.asarray(v, dtype=np.float32), True
+        return np.zeros(STYLE_DIM, dtype=np.float32), False
+
+
+def style_table(store: SongStore, items: list[Item]) -> dict[str, list[float]]:
+    """Median style per course and per course:level (levels with >= 20 charts)."""
+    by: dict[str, list[np.ndarray]] = {}
+    for it in items:
+        v = chart_style(store.arr(it, "labels"), store.arr(it, "pos"))
+        by.setdefault(it.name, []).append(v)
+        by.setdefault(f"{it.name}:{it.level}", []).append(v)
+    return {k: np.median(np.stack(v), 0).round(4).tolist() for k, v in by.items() if len(v) >= 20 or ":" not in k}
+
 
 def make_window(store: SongStore, item: Item, s0: int, s1: int) -> dict[str, torch.Tensor]:
     mel = store.mel(item.key)
@@ -113,6 +161,9 @@ def make_window(store: SongStore, item: Item, s0: int, s1: int) -> dict[str, tor
         "course": torch.tensor(item.course, dtype=torch.long),
         "level": torch.tensor(item.level, dtype=torch.long),
     }
+    sv, known = store.style(item)
+    w["style"] = torch.from_numpy(sv)
+    w["style_known"] = torch.tensor(known)
     if store.mert_dir is not None:
         h = store.mert(item.key)  # [T75, L, 768] float16
         mi = np.round(frames / FPS * MERT_FPS).astype(np.int64)
@@ -183,6 +234,8 @@ def collate(batch: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
         "slot_mask": torch.zeros(b, s_max, dtype=torch.bool),  # True = real tick
         "course": torch.stack([x["course"] for x in batch]),
         "level": torch.stack([x["level"] for x in batch]),
+        "style": torch.stack([x["style"] for x in batch]),
+        "style_known": torch.stack([x["style_known"] for x in batch]),
     }
     if "mert" in batch[0]:
         out["mert"] = torch.zeros(b, s_max, *batch[0]["mert"].shape[1:], dtype=torch.float16)

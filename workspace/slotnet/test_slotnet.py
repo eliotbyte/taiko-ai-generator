@@ -196,3 +196,23 @@ def test_chart_style_and_style_conditioning():
     out = m(batch)
     out["presence"].sum().backward()
     assert m.style_unk.grad is not None
+
+
+def test_drop_adjacent_keeps_the_surer_hit():
+    from slotnet.generate import drop_adjacent
+    lab = np.array([1, 2, 0, 1, 0, 0, 1, 1], dtype=np.int8)
+    p = np.array([0.6, 0.9, 0, 0.8, 0, 0, 0.9, 0.7], dtype=np.float32)
+    out = drop_adjacent(lab, p)
+    assert out.tolist() == [0, 2, 0, 1, 0, 0, 1, 0]
+
+
+def test_rebalance_moves_the_closest_hits_and_spans():
+    from slotnet.generate import rebalance
+    lab = np.array([1, 1, 1, 1, 5, 0, 9, 5, 0, 9], dtype=np.int8)
+    pt = np.full((10, 9), 0.01, dtype=np.float32)
+    pt[:4, 0] = 0.9
+    pt[2, 1] = 0.6  # tick 2: closest to KA
+    pt[3, 2] = 0.5  # tick 3: closest to big DON
+    pt[7, 6] = 0.4  # second roll: closer to balloon
+    out = rebalance(lab, pt, ka_share=0.25, big_share=0.25, balloon_share=0.5)
+    assert out.tolist() == [1, 1, 2, 3, 5, 0, 9, 7, 0, 9]

@@ -32,6 +32,7 @@ class NetConfig:
     mert_layers: int = 0  # >0: add frozen MERT features (batch["mert"]: [B, S, K, L, 768])
     mert_k: int = 3  # MERT frames per tick
     use_mel: bool = True  # mel CNN branch
+    style_dim: int = 0  # >0: condition on chart style stats (batch["style"], ["style_known"])
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -121,6 +122,9 @@ class SlotNet(nn.Module):
             self.label_emb = nn.Embedding(N_CLASSES + 1, cfg.d_model)  # N_CLASSES = MASK
         if cfg.use_level:
             self.level_emb = nn.Embedding(MAX_LEVEL + 1, cfg.d_model)
+        if cfg.style_dim:
+            self.style_proj = nn.Sequential(nn.Linear(cfg.style_dim, cfg.d_model), nn.GELU(), nn.Linear(cfg.d_model, cfg.d_model))
+            self.style_unk = nn.Parameter(torch.zeros(cfg.d_model))
         layer = nn.TransformerEncoderLayer(
             cfg.d_model, cfg.n_heads, cfg.d_model * 4, cfg.dropout, batch_first=True, norm_first=True, activation="gelu"
         )
@@ -160,6 +164,10 @@ class SlotNet(nn.Module):
             x = x + self.label_emb(batch["label_in"])
         if self.cfg.use_level:
             x = x + self.level_emb(batch["level"]).unsqueeze(1)
+        if self.cfg.style_dim:
+            st = self.style_proj(batch["style"].float())
+            st = torch.where(batch["style_known"].view(-1, 1), st, self.style_unk.expand_as(st))
+            x = x + st.unsqueeze(1)
         x = self.context(x, src_key_padding_mask=~batch["slot_mask"])
         x = self.norm(x)
         return {"presence": self.presence_head(x).squeeze(-1), "type": self.type_head(x)}

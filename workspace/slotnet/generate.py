@@ -24,7 +24,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from slotnet.data import MERT_DIR, CACHE_DIR, COURSES, ROOT, course_charts, load_records, song_key  # noqa: E402
-from slotnet.dataset import STYLE_NAMES, SongStore, course_ok, items_for, load_index, select  # noqa: E402
+from slotnet.dataset import STYLE_NAMES, SongStore, chart_style, course_ok, items_for, load_index, select  # noqa: E402
 from slotnet.evaluate import decode_song  # noqa: E402
 from slotnet.net import NetConfig, SlotNet  # noqa: E402
 from tickchart import C, TickChart, to_tja  # noqa: E402
@@ -129,6 +129,82 @@ def consolidate_sustains(labels: np.ndarray, ticks_per_beat: int = 12, max_gap_b
     return out
 
 
+def drop_adjacent(labels: np.ndarray, p_ev: np.ndarray, min_gap: int = 2) -> np.ndarray:
+    """Of two hits closer than min_gap ticks (1/12 beat apart: 48th notes, absent from human charts
+    below Oni and rare there), keep the one the model was surer of."""
+    out = labels.copy()
+    last = -10**9
+    for i in np.flatnonzero((out >= 1) & (out <= 4)):
+        if i - last < min_gap:
+            if p_ev[i] > p_ev[last]:
+                out[last] = 0
+                last = i
+            else:
+                out[i] = 0
+        else:
+            last = i
+    return out
+
+
+def _flip(out: np.ndarray, idx: np.ndarray, score: np.ndarray, want: int, mapping: dict[int, int]) -> None:
+    """Apply mapping to the `want` entries of idx with the highest score."""
+    if want <= 0 or not len(idx):
+        return
+    for i in idx[np.argsort(-score, kind="stable")[:want]]:
+        out[i] = mapping[int(out[i])]
+
+
+def rebalance(labels: np.ndarray, p_ty: np.ndarray, ka_share: float | None, big_share: float | None,
+              balloon_share: float | None = 0.35) -> np.ndarray:
+    """Argmax decoding drifts to the majority class (small DON, roll). Move the hits/spans whose
+    type the model found closest to the other side until the shares match the targets: KA share and
+    big-note share among hits (course+level medians from training), balloons among roll/balloon
+    spans (35% in training charts, every course). p_ty: type-head probabilities [N, 9] (class-1)."""
+    out = labels.copy()
+    lp = np.log(np.clip(p_ty, 1e-9, 1))
+    def fam(cls: tuple[int, ...]) -> np.ndarray:
+        return np.logaddexp.reduce(lp[:, [c - 1 for c in cls]], axis=1)
+    hits = np.flatnonzero((out >= 1) & (out <= 4))
+    n = len(hits)
+    if n and ka_share is not None:
+        ka = np.isin(out[hits], (2, 4))
+        margin = (fam((2, 4)) - fam((1, 3)))[hits]
+        diff = int(round(ka_share * n)) - int(ka.sum())
+        if diff > 0:
+            _flip(out, hits[~ka], margin[~ka], diff, {1: 2, 3: 4})
+        else:
+            _flip(out, hits[ka], -margin[ka], -diff, {2: 1, 4: 3})
+    if n and big_share is not None:
+        big = np.isin(out[hits], (3, 4))
+        margin = (fam((3, 4)) - fam((1, 2)))[hits]
+        diff = int(round(big_share * n)) - int(big.sum())
+        if diff > 0:
+            _flip(out, hits[~big], margin[~big], diff, {1: 3, 2: 4})
+        else:
+            _flip(out, hits[big], -margin[big], -diff, {3: 1, 4: 2})
+    heads = np.flatnonzero(np.isin(out, (5, 6, 7, 8)))
+    if len(heads) and balloon_share is not None:
+        bal = np.isin(out[heads], (7, 8))
+        diff = int(round(balloon_share * len(heads))) - int(bal.sum())
+        if diff > 0:
+            margin = (fam((7, 8)) - fam((5, 6)))[heads]
+            _flip(out, heads[~bal], margin[~bal], diff, {5: 7, 6: 8})
+    return out
+
+
+def big_share_table(store: SongStore) -> dict[str, float]:
+    """Mean big-note share per course and course:level (>= 20 charts) over training charts. The
+    mean, not the style-table median: many charts have few big notes, so the median sits ~30%
+    below what a listener hears on average."""
+    j = STYLE_NAMES.index("big_share")
+    by: dict[str, list[float]] = {}
+    for it in items_for(select(load_index(CACHE_DIR), "train")):
+        v = float(chart_style(store.arr(it, "labels"), store.arr(it, "pos"))[j])
+        by.setdefault(it.name, []).append(v)
+        by.setdefault(f"{it.name}:{it.level}", []).append(v)
+    return {k: float(np.mean(v)) for k, v in by.items() if len(v) >= 20 or ":" not in k}
+
+
 def balloon_counts(labels: np.ndarray, ticks_per_beat: int = 12) -> list[int]:
     """Hits per balloon: ~4 per beat of duration, at least 5."""
     counts = []
@@ -158,6 +234,8 @@ def main() -> None:
     ap.add_argument("--style", default="default", choices=("default", "oracle", "none"), help="style-conditioned models: course+level defaults, GT chart stats, or unknown")
     ap.add_argument("--style-set", default="", help="override style knobs for every course, e.g. ka_share=0.4,sixteenth_share=0.2")
     ap.add_argument("--calib", default="group", choices=("global", "group", "block"), help="group: on/off-beat mix like GT (posTV 0.07 vs 0.13), F1 -0.02")
+    ap.add_argument("--ka-calibrate", action="store_true", help="shift KA vs DON so the KA share matches the model's expected share (more KA, less colour accuracy)")
+    ap.add_argument("--raw", action="store_true", help="no drop_adjacent/rebalance (model argmax as is)")
     ap.add_argument("--out", type=Path, default=OUT)
     args = ap.parse_args()
 
@@ -172,6 +250,7 @@ def main() -> None:
         j = STYLE_NAMES.index(name)
         for v in store.style_table.values():
             v[j] = float(val)
+    big_tab = {} if args.raw else big_share_table(store)
     rows = select(load_index(CACHE_DIR), args.split)
     if args.limit:
         rows = rows[: args.limit]
@@ -188,8 +267,17 @@ def main() -> None:
             if name not in charts or name not in items or not course_ok(row, name):
                 continue
             tc = charts[name]
-            dec, _, _ = decode_song(model, store, items[name], device, calib=args.calib)
-            lab = consolidate_sustains(make_playable(np.where(dec > 0, dec, 0).astype(np.int8)))
+            it = items[name]
+            dec, p_ev, p_ty = decode_song(model, store, it, device, calib=args.calib, ka_calibrate=args.ka_calibrate)
+            lab = np.where(dec > 0, dec, 0).astype(np.int8)
+            if not args.raw:
+                lab = drop_adjacent(lab, p_ev)
+            lab = consolidate_sustains(make_playable(lab))
+            if not args.raw:
+                sv = store.style_table.get(f"{it.name}:{it.level}") or store.style_table.get(it.name)
+                ka_t = sv[STYLE_NAMES.index("ka_share")] if sv else None
+                big_t = big_tab.get(f"{it.name}:{it.level}", big_tab.get(it.name))
+                lab = rebalance(lab, p_ty, ka_t, big_t)
             pred = dataclasses.replace(tc, labels=lab, balloon=balloon_counts(lab))
             gt_texts.append(to_tja(tc, title=row["id"]))
             pred_texts.append(to_tja(pred, title=row["id"] + " [slotnet]"))
