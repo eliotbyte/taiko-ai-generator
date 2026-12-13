@@ -29,3 +29,6 @@ gpt-research-18-07-26/
 reports/
 project/steps/
 project/AGENT_RULES.md
+
+# exported browser model (weights)
+player/public/model/

@@ -2,9 +2,10 @@
 
 Generates Taiko-style rhythm game charts (`.tja`) from a song's audio and tempo map, for four difficulties.
 
-**Model (SlotNet):** log-mel CNN + frozen MERT-v1-95M features → bidirectional Transformer over a 12-ticks-per-beat grid,
-trained masked (MaskGIT) and decoded iteratively, then post-processed into playable charts
-(DON/KA, big notes, rolls, balloons).
+**Model (SlotNet):** log-mel CNN → bidirectional Transformer over a 12-ticks-per-beat grid, trained masked (MaskGIT)
+and decoded iteratively, then post-processed into playable charts (DON/KA, big notes, rolls, balloons, repeated
+measures). The teacher also uses frozen MERT-v1-95M features; the mel-only student distilled from it (13.7M
+parameters) is as accurate and runs in the browser.
 
 ## Usage
 
@@ -22,6 +23,14 @@ Compare generated charts with the originals in the browser:
 cd player && npm install && npm run dev   # http://localhost:5173
 ```
 
-The dataset (songs + TJA charts) is not part of this repository.
+Generate a chart for any track in the browser (WebGPU, or multi-threaded WASM): export the model once, then open
+`generate.html`, drop a track, play it with the chart, download the `.tja`:
+
+```bash
+python workspace/slotnet/export_onnx.py --ckpt workspace/train/outputs/slotnet/kd-v1/best.pt --out player/public/model
+cd player && npm run dev   # http://localhost:5173/generate.html
+```
+
+The dataset (songs + TJA charts) and the trained weights are not part of this repository.
 
 More: [`project/PROJECT_STATE.md`](project/PROJECT_STATE.md), experiment log in [`project/FLIGHT_LOG.md`](project/FLIGHT_LOG.md).

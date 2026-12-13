@@ -296,3 +296,28 @@ cd player; npm run dev
   Holdout, 51 songs: KA 0.22/0.29/0.38/0.44 (GT 0.26/0.30/0.37/0.44), big notes 15/11/7/5% (GT 18/14/9/6%).
 - Open: too few rolls+balloons (Oni 4.8 per chart, GT 8.0); too few repeated measures on Hard/Oni (3–4% vs 5–8%),
   too many on Easy (27% vs 12%).
+
+## 2026-12-13 — repeated measures, rolls, mel-only student, browser generator
+
+- **generate**: `add_sustains` (hits followed by ≥ 2 free beats → rolls, up to the course:level roll rate of train
+  charts) and `repeat_motifs` (copy the measure 1/2/4 back when the mel features are close and the onsets mostly agree,
+  up to the train repeat rate; in train charts a measure is repeated in 22–59% of such audio repeats).
+  Holdout, 51 songs, GT / before / after: rolls+balloons per chart Easy 12.5 / 7.7 / 11.0, Normal 12.3 / 8.7 / 10.9,
+  Hard 10.2 / 8.3 / 9.6, Oni 8.0 / 4.8 / 6.8; repeated measures 0.36 / 0.28 / 0.32, 0.32 / 0.11 / 0.18,
+  0.26 / 0.06 / 0.14, 0.19 / 0.04 / 0.12. Onset F1 −0.002…−0.006.
+- **Distillation** (`train.py --teacher --kd-alpha 0.5 --kd-mert 0.5`): `kd-v1`, mel only, 13.7M, teacher `style-v1`,
+  16k steps, 2.1 h. Holdout (oracle style) f1@K 0.742, decoded 0.755 — the teacher has 0.742 / 0.754, big-v1 (mel only,
+  no teacher) 0.731 / 0.741. Per course within ±0.004 of the teacher. MERT is no longer needed at inference.
+- **Browser generator** (`player/generate.html`, `player/src/gen/`, `slotnet/export_onnx.py`): encoder and context
+  as two ONNX graphs (the CNN runs once per song; chunked encoding is exact, receptive field ±21 frames < 24).
+  ONNX vs PyTorch: max |Δp| 1e-6 (fp32), 0.03 (int8 context). TS ports of log-mel (max |Δ| vs librosa 2e-7),
+  MaskGIT decoding and all post-processing; on 4 holdout courses with the GT grid TS vs Python onset agreement 0.98–0.99.
+  WebGPU: ~3 s per difficulty for a 2-min song (+ ~2 s analysis); WASM ×8 threads ~40 s.
+- **Tempo for an arbitrary track** (`tempo.ts`): autocorrelation seeds → fold sharpness fine search → snap to an integer
+  BPM → downbeat by spectral change at bar lines. 400 constant-BPM charts: BPM exact 91% (100% up to ×2 / ÷2 / ×3/2),
+  beat phase within 30 ms 93% of those, downbeat ~81%. Half-beat errors (~7%) cost Easy/Normal a lot (onset F1 0.44 →
+  0.69 on one song after a manual ½-beat shift), Oni little. A model-confidence pick among 8 half-beat shifts was worse
+  (phase 54%, downbeat 19% on 37 songs), so was on-beat vs off-beat Normal note probability (28/34 vs 32/34);
+  the page has a manual "grid +½ beat" button instead.
+- **Trim** (`trim.ts`): from the first sound to a bar line where the music changes (4-bar spectral change, 4/8-bar
+  phrase bonus, energy drop after), at most 2:15 (90% of dataset songs are ≤ 2:25), then a one-bar fade-out.

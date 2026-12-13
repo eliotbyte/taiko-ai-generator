@@ -8,9 +8,9 @@
 |-------|-------|
 | Phase | Steps 3–4 of [`PLAN_2026-12.md`](PLAN_2026-12.md): the base model works, now improving chart quality |
 | Data | Note timing is correct (OFFSET sign and mid-measure commands fixed); lossless format `tickchart` (12 ticks per beat, 10 classes) |
-| Best model | `workspace/train/outputs/slotnet/style-v1/best.pt` (14.4M, step 12000, MERT features + style conditioning): holdout decoded F1 **0.744** with default style |
+| Best model | `workspace/train/outputs/slotnet/kd-v1/best.pt` (13.7M, mel only, distilled from `style-v1` with MERT): holdout decoded F1 **0.755** (oracle style; teacher 0.754). Runs in the browser: `player/generate.html` |
 | Charts | `workspace/train/outputs/slotnet/golden/` — 51 holdout songs, GT vs pred, view in `player/` |
-| Next action | Rhythm motifs (too few repeated measures on Hard/Oni), too few rolls/balloons |
+| Next action | Web generator: beat phase / downbeat detection is the weak point (half-beat errors hurt Easy/Normal); publish on GitHub Pages (needs the weights in public) |
 
 ## How it works
 
