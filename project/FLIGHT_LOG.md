@@ -356,3 +356,20 @@ taken outside the first 15% of the cut (the model rates the intro about as high 
 Drop a track → cut, tempo, meta, then Oni → Hard → Normal → Easy (→ Ura) on WebGPU in ~6 s for a 2:09 cut (WASM ×8
 under a minute). Star changes regenerate that course and the easier ones; one `.tja` with every course, GENRE, MAKER,
 DEMOSTART, SCOREMODE 2 values, #GOGOSTART/#GOGOEND, loudness-matched WAV.
+
+### Tempo drift (web generator)
+- 925/2737 songs have #BPMCHANGE; in ~18% of the songs with many small changes (live recordings, rubato) the
+  beats really leave a constant grid (p90 residual > 30 ms). The 400-song tempo test held constant-tempo songs only
+  (drift over 2 min there: median 0 ms, p90 6 ms, fractional BPMs included).
+- `trackBeats` (`tempo.ts`): the constant grid is followed in 16-beat windows (phase shift ≤ 0.12 beat, period change
+  ≤ 2% per window, small changes preferred), smoothed by a local linear fit over ±8 beats; used only when it leaves
+  the constant grid (p90 > 20 ms) and sits on ≥ 5% more onset energy (otherwise a window that slipped onto the
+  off-beat wins). Beats within ±30 ms of GT: drifting songs 66.6% → 70.5% (My Sharona 26 → 100, Ookami Shounen 56 → 97,
+  Tondemo-Wonderz 48 → 94, Yomi no Izanami 75 → 97; Nagoya-bayashi 31 → 0), constant songs 87.1% → 87.1%.
+  A first DP tracker (Ellis 2007) was worse on both (71% / 78%).
+- Tracked grids: one BPM per measure (rounded to 0.001, measure starts accumulated from the rounded values, so the
+  TJA timing is exact), `#BPMCHANGE` per measure; the per-tick BPM goes to the model's log_bpm input.
+- "Atarashii Hikari" (BPM 181.76 in the header, 492 #BPMCHANGE between 174 and 188): its mean tempo 179.96 was found
+  right; the grid was half a beat off (the "grid +½" button).
+- Star levels: non-decreasing Easy ≤ Normal ≤ Hard ≤ Oni instead of strictly increasing (equal neighbours in 7–21% of
+  the dataset's songs).

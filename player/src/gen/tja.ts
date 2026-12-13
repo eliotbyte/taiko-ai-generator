@@ -58,7 +58,7 @@ export function toTja(grid: Grid, courses: CourseChart[], head: SongHeader, gogo
     ...(head.subtitle ? [`SUBTITLE:--${head.subtitle}`] : []),
     ...(head.genre ? [`GENRE:${head.genre}`] : []),
     `MAKER:${MAKER}`,
-    `BPM:${fmt(grid.bpm)}`,
+    `BPM:${fmt(grid.barBpm[0] ?? grid.bpm)}`,
     `WAVE:${head.wave}`,
     `OFFSET:${fmt(-grid.start)}`,
     ...(head.demoStart != null ? [`DEMOSTART:${head.demoStart.toFixed(3)}`] : []),
@@ -75,6 +75,7 @@ export function toTja(grid: Grid, courses: CourseChart[], head: SongHeader, gogo
     let prev = 0;
     for (let b = 0; b * TICKS_PER_BAR < c.labels.length; b++) {
       const b0 = b * TICKS_PER_BAR;
+      if (b > 0 && grid.barBpm[b] !== grid.barBpm[b - 1]) lines.push(`#BPMCHANGE ${fmt(grid.barBpm[b])}`);
       lines.push(...barRows(c.labels.subarray(b0, b0 + TICKS_PER_BAR), gogo, b0, prev));
       if (gogo) prev = gogo[Math.min(b0 + TICKS_PER_BAR, gogo.length) - 1];
     }

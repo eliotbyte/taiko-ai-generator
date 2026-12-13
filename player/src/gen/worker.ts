@@ -7,9 +7,9 @@ import wasmUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url";
 // worker, the embedded copy would point them back at this file)
 import mjsUrl from "onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs?url";
 import { Engine, type ModelMeta } from "./engine.ts";
-import { buildGrid, type Grid } from "./grid.ts";
+import { buildGrid, buildGridFromBeats, type Grid } from "./grid.ts";
 import { logMel } from "./mel.ts";
-import { estimateTempo, type Tempo } from "./tempo.ts";
+import { estimateTempo, trackBeats, type BeatTrack, type Tempo } from "./tempo.ts";
 import { demoStart, gogoTicks, pickLevels } from "./meta.ts";
 import { toTja, type SongHeader } from "./tja.ts";
 import { autoTrim, barLines, cutAudio, type Trim } from "./trim.ts";
@@ -35,7 +35,7 @@ export interface MetaInfo {
 
 export type WorkerOut =
   | { type: "ready"; backend: string; meta: Pick<ModelMeta, "courses" | "levels" | "ckpt_step" | "genres"> }
-  | { type: "analyzed"; tempo: Tempo; duration: number; trim: Trim; bars: number[]; overview: Float32Array }
+  | { type: "analyzed"; tempo: Tempo; /** median BPM when the tempo drifts and beats are tracked */ varying: number | null; duration: number; trim: Trim; bars: number[]; overview: Float32Array }
   | { type: "progress"; stage: string; f: number }
   | { type: "meta"; info: MetaInfo }
   | { type: "chart"; course: string; level: number; notes: number; ms: number; tja: string; pending: string[] }
@@ -47,7 +47,7 @@ const post = (m: WorkerOut, tr?: Transferable[]) => (self as unknown as Dedicate
 
 let engine: Engine | null = null;
 let fb: Float32Array;
-let song: { y: Float32Array; tempo: Tempo; mel: Float32Array } | null = null;
+let song: { y: Float32Array; tempo: Tempo; track: BeatTrack; mel: Float32Array } | null = null;
 // per trim: cut mel and frame features
 let cut: { key: string; mel: Float32Array; feats: Float32Array } | null = null;
 /** the song being generated: grid on the cut, metadata, charts per course */
@@ -109,7 +109,8 @@ function analyze(y: Float32Array, maxLen: number) {
   const m = engine!.meta;
   const mel = melOf(y, "analyze");
   const tempo = estimateTempo(mel, m.n_mels, m.fps, { latency: 0.007 });
-  song = { y, tempo, mel };
+  const track = trackBeats(mel, m.n_mels, m.fps, tempo, { latency: 0.007 });
+  song = { y, tempo, track, mel };
   cut = null;
   const duration = y.length / m.sr;
   const inp = { mel, nMels: m.n_mels, fps: m.fps, duration, bpm: tempo.bpm, t0: tempo.t0 };
@@ -122,7 +123,7 @@ function analyze(y: Float32Array, maxLen: number) {
     for (let t = i * step; t < Math.min(T, (i + 1) * step); t++, n++) for (let f = 0; f < m.n_mels; f++) s += mel[t * m.n_mels + f];
     overview[i] = s / Math.max(1, n * m.n_mels);
   }
-  post({ type: "analyzed", tempo, duration, trim, bars: barLines(inp), overview });
+  post({ type: "analyzed", tempo, varying: track.varying ? track.bpm : null, duration, trim, bars: barLines(inp), overview });
 }
 
 /** The cut, its mel and frame features, computed once per trim. */
@@ -141,6 +142,19 @@ async function prepare(trim: Trim) {
  * phase hypotheses were tried and picked worse than the detector (phase 54% vs 89% on 37 songs). */
 function gridFor(trim: Trim, bpm: number, shift: number, nFrames: number): Grid {
   const m = engine!.meta;
+  const tr = song!.track;
+  // tracked beats (tempo drift) unless the user typed another BPM
+  if (tr.varying && Math.abs(bpm - Math.round(tr.bpm * 100) / 100) < 0.005) {
+    const B = tr.beats.length;
+    const beats = new Float64Array(B);
+    for (let k = 0; k < B; k++) {
+      // shift by a fraction of a beat: interpolate between neighbouring beats
+      const x = Math.min(k + shift, B - 1.000001);
+      const i = Math.floor(x);
+      beats[k] = tr.beats[i] + (x - i) * (tr.beats[i + 1] - tr.beats[i]) - trim.start;
+    }
+    return buildGridFromBeats(beats, tr.down, trim.end - trim.start, m.fps, nFrames);
+  }
   const P = 60 / bpm;
   const t0 = (((song!.tempo.t0 - trim.start + shift * P) % (4 * P)) + 4 * P) % (4 * P);
   return buildGrid(bpm, t0, trim.end - trim.start, m.fps, nFrames);

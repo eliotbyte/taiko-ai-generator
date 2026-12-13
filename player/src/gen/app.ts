@@ -207,12 +207,14 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     progress(m.stage, m.f);
   } else if (m.type === "analyzed") {
     analysis = m;
-    bpm = Math.round(m.tempo.bpm * 100) / 100;
+    bpm = Math.round((m.varying ?? m.tempo.bpm) * 100) / 100;
     shift = 0;
     ui.shift.textContent = "grid +0 beat";
     ui.bpm.value = String(bpm);
     setTrim(m.trim);
-    ui.trackInfo.textContent = `${fmtTime(m.duration)} · detected ${m.tempo.bpm.toFixed(2)} BPM`;
+    ui.trackInfo.textContent = `${fmtTime(m.duration)} · ` + (m.varying
+      ? `tempo drifts around ${m.varying.toFixed(2)} BPM: the chart follows the beats (typing a BPM makes it constant)`
+      : `detected ${m.tempo.bpm.toFixed(2)} BPM`);
     busy = false;
     void generateSong();
   } else if (m.type === "meta") {

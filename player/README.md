@@ -24,7 +24,7 @@ loudness-matched.
 2. `npm run dev` → http://localhost:5173/generate.html. `?src=<url>` loads a track by URL, `?backend=wasm` skips WebGPU.
 
 Pipeline (`src/gen/`): decode → mono 22.05 kHz → log-mel as in training (`mel.ts`) → constant BPM, beat phase and
-downbeat (`tempo.ts`) → cut of a long track to at most 2:15 on a section boundary (`trim.ts`) → audio encoder once
+downbeat, beats followed where the tempo drifts (`tempo.ts`; the TJA gets a #BPMCHANGE per measure) → cut of a long track to at most 2:15 on a section boundary (`trim.ts`) → audio encoder once
 per cut → song metadata from beat-pooled features: gogo, demo start, genre, levels, Ura (`meta.ts`, `meta.onnx`) →
 MaskGIT decoding per difficulty, hardest first, each easier difficulty given the chart of the one above it
 (`engine.ts`, `decode.ts`) → the post-processing of `generate.py` (`post.ts`) → TJA (`tja.ts`). Changing the stars of a

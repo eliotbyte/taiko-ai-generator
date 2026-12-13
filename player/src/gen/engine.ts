@@ -72,7 +72,7 @@ export class Engine {
     const out = await this.metaNet.run({
       x: new this.ort.Tensor("float32", tk.x, [1, B, tk.W]),
       beat: i64(this.ort, tk.beat, [1, B]),
-      log_bpm: new this.ort.Tensor("float32", new Float32Array(B).fill(Math.log(Math.max(grid.bpm, 1) / 120)), [1, B]),
+      log_bpm: new this.ort.Tensor("float32", Float32Array.from(tk.ticks, (i) => Math.log(Math.max(grid.bpms[i], 1) / 120)), [1, B]),
       mask: new this.ort.Tensor("bool", new Uint8Array(B).fill(1), [1, B]),
     });
     const sig = (a: Float32Array) => a.map((v) => 1 / (1 + Math.exp(-v)));
@@ -133,7 +133,7 @@ export class Engine {
     const ci = this.meta.courses.indexOf(course);
     const lv = Math.min(Math.max(level, 0), this.meta.max_level);
     const style = this.styleKey(course, lv);
-    const logBpm = Math.log(Math.max(grid.bpm, 1) / 120);
+    const logBpm = Float32Array.from(grid.bpms, (b) => Math.log(Math.max(b, 1) / 120));
     const nStyle = this.meta.style_names.length;
     const refIn = new Int32Array(N).fill(this.meta.ref_none);
     if (ref) for (let i = 0; i < N; i++) refIn[i] = Math.max(0, ref[i]);
@@ -145,7 +145,7 @@ export class Engine {
         g: new this.ort.Tensor("float32", G.slice(s0 * D, s1 * D), [1, S, D]),
         pos: i64(this.ort, grid.pos.subarray(s0, s1), [1, S]),
         beat: i64(this.ort, grid.beat.subarray(s0, s1), [1, S]),
-        log_bpm: new this.ort.Tensor("float32", new Float32Array(S).fill(logBpm), [1, S]),
+        log_bpm: new this.ort.Tensor("float32", logBpm.slice(s0, s1), [1, S]),
         course: i64(this.ort, [ci], [1]),
         level: i64(this.ort, [lv], [1]),
         style: new this.ort.Tensor("float32", Float32Array.from(style ?? new Array(nStyle).fill(0)), [1, nStyle]),

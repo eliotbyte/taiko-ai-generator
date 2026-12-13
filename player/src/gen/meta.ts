@@ -72,7 +72,8 @@ export function gogoTicks(p: Float32Array, grid: Grid): Uint8Array {
 export const COURSE_ORDER = ["Easy", "Normal", "Hard", "Oni", "Edit"];
 
 /** Star level per course from the level distributions [courses, 10] (classes 1..10): the
- * expected level, then made increasing Easy < Normal < Hard < Oni where there is room, Ura >= Oni. */
+ * expected level, then made non-decreasing Easy <= Normal <= Hard <= Oni (equal neighbours: 7-21% of the
+ * dataset's songs, lower: 1-3%), Ura >= Oni. */
 export function pickLevels(prob: Float32Array, courses: string[], maxLevel = 10): Record<string, number> {
   const exp: Record<string, number> = {};
   courses.forEach((c, ci) => {
@@ -83,8 +84,7 @@ export function pickLevels(prob: Float32Array, courses: string[], maxLevel = 10)
   const out: Record<string, number> = {};
   for (const c of courses) out[c] = Math.min(maxLevel, Math.max(1, Math.round(exp[c])));
   const chain = ["Easy", "Normal", "Hard", "Oni"].filter((c) => c in out);
-  for (let i = 1; i < chain.length; i++) out[chain[i]] = Math.max(out[chain[i]], Math.min(maxLevel, out[chain[i - 1]] + 1));
-  for (let i = chain.length - 2; i >= 0; i--) out[chain[i]] = Math.min(out[chain[i]], Math.max(1, out[chain[i + 1]] - 1));
+  for (let i = 1; i < chain.length; i++) out[chain[i]] = Math.max(out[chain[i]], out[chain[i - 1]]);
   if ("Edit" in out && "Oni" in out) out.Edit = Math.max(out.Edit, out.Oni);
   return out;
 }
