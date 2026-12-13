@@ -7,7 +7,10 @@ The model is split in two graphs so the browser runs the expensive mel CNN once 
   encoder.onnx   mel [1, T, 80] -> frame features [1, T, D]   (receptive field +-21 frames, so a
                  song can be encoded in overlapping chunks and stitched exactly)
   context.onnx   per tick: frame features max-pooled at the tick (+-2 frames, done in JS), tick
-                 grid, course/level/style, label_in (MaskGIT) -> presence logit, type probabilities
+                 grid, course/level/style, label_in (MaskGIT), ref (next harder course's chart),
+                 gogo -> presence logit, type probabilities
+  meta.onnx      (--meta) song metadata from beat-pooled frame features: gogo per beat, demo
+                 start, genre, star level per course, Ura (slotnet/meta.py)
   *.int8.onnx    dynamic int8 quantization of the MatMul weights (4x smaller, for WASM)
   mel_fb.bin     librosa mel filterbank, float32 [80, 513]
   model.json     constants, style table (course:level -> style vector), post-processing targets,
@@ -27,12 +30,13 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from slotnet.data import CACHE_DIR, COURSES, FPS, HOP, MAX_BEAT, MAX_LEVEL, N_FFT, N_MELS, SR, TICKS_PER_BEAT  # noqa: E402
-from slotnet.dataset import CTX_FRAMES, STYLE_NAMES, SongStore, items_for, load_index, make_window, select  # noqa: E402
+from slotnet.dataset import CTX_FRAMES, GOGO_UNK, REF_NONE, STYLE_NAMES, SongStore, items_for, load_index, make_window, select  # noqa: E402
 from slotnet.generate import target_table  # noqa: E402
 from slotnet.net import MASK, NetConfig, SlotNet, _sinusoid  # noqa: E402
+from slotnet.meta import GENRES, LEVEL_COURSES  # noqa: E402
 from tickchart import CLASSES  # noqa: E402
 
-CTX_INPUTS = ("g", "pos", "beat", "log_bpm", "course", "level", "style", "style_known", "label_in")
+CTX_INPUTS = ("g", "pos", "beat", "log_bpm", "course", "level", "style", "style_known", "label_in", "ref", "gogo")
 CHUNK = 500  # encoder chunk in frames, as in the browser
 
 
@@ -46,13 +50,13 @@ class Encoder(torch.nn.Module):
 
 
 class Context(torch.nn.Module):
-    """SlotNet.forward after the mel gather (masked, level- and style-conditioned model)."""
+    """SlotNet.forward after the mel gather (masked, level-, style-, ref- and gogo-conditioned model)."""
 
     def __init__(self, m: SlotNet) -> None:
         super().__init__()
         self.m = m
 
-    def forward(self, g, pos, beat, log_bpm, course, level, style, style_known, label_in):
+    def forward(self, g, pos, beat, log_bpm, course, level, style, style_known, label_in, ref, gogo):
         m = self.m
         x = (
             g
@@ -66,7 +70,7 @@ class Context(torch.nn.Module):
         )
         st = m.style_proj(style)
         st = torch.where(style_known.view(-1, 1), st, m.style_unk.expand_as(st))
-        x = x + st.unsqueeze(1)
+        x = x + st.unsqueeze(1) + m.ref_emb(ref) + m.gogo_emb(gogo)
         x = m.norm(m.context(x))
         return m.presence_head(x).squeeze(-1), torch.softmax(m.type_head(x), -1)
 
@@ -87,16 +91,59 @@ def encode_chunked(sess, mel: np.ndarray, d: int) -> np.ndarray:
     return feats
 
 
+def export_meta(ckpt: Path, out: Path) -> dict:
+    """meta.onnx: beat tokens -> gogo logit per beat, demo logit per beat, genre / level / Ura."""
+    import onnxruntime as ort
+
+    from slotnet.meta import FEAT_DIR, MetaNet
+
+    ck = torch.load(ckpt, map_location="cpu")
+    net = MetaNet(ck["d_in"], ck["d_model"], ck["layers"]).eval()
+    net.load_state_dict(ck["model"])
+
+    class Wrap(torch.nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.net = net
+
+        def forward(self, x, beat, log_bpm, mask):
+            o = self.net(x, beat, log_bpm, mask)
+            return o["gogo"], o["demo"], torch.softmax(o["genre"], -1), torch.softmax(o["level"], -1), torch.sigmoid(o["ura"])
+
+    w = Wrap().eval()
+    nb = torch.export.Dim("beats", min=8, max=2048)
+    g = torch.Generator().manual_seed(1)
+    x = (torch.randn(1, 200, ck["d_in"], generator=g), torch.randint(0, 4, (1, 200), generator=g),
+         torch.zeros(1, 200), torch.ones(1, 200, dtype=torch.bool))
+    p = out / "meta.onnx"
+    prog = torch.onnx.export(w, x, input_names=["x", "beat", "log_bpm", "mask"], output_names=["gogo", "demo", "genre", "level", "ura"],
+                             dynamic_shapes=({1: nb}, {1: nb}, {1: nb}, {1: nb}), opset_version=18, dynamo=True, external_data=False)
+    prog.save(str(p), external_data=False)
+    # parity on a real song
+    key = json.loads((FEAT_DIR / "index.json").read_text(encoding="utf-8"))["rows"][0]["key"]
+    with np.load(FEAT_DIR / f"{key}.npz") as z:
+        xx = z["x"].astype(np.float32)[None]
+        bb = np.minimum(z["beat"], MAX_BEAT - 1).astype(np.int64)[None]
+        lb = np.log(np.clip(z["bpm"], 1, None) / 120.0).astype(np.float32)[None]
+    mk = np.ones(bb.shape, dtype=bool)
+    with torch.no_grad():
+        ref = [t.numpy() for t in w(torch.from_numpy(xx), torch.from_numpy(bb), torch.from_numpy(lb), torch.from_numpy(mk))]
+    got = ort.InferenceSession(str(p), providers=["CPUExecutionProvider"]).run(None, {"x": xx, "beat": bb, "log_bpm": lb, "mask": mk})
+    return {"mb": round(p.stat().st_size / 2**20, 1), "max_abs": float(max(np.abs(a - b).max() for a, b in zip(ref, got))), "step": ck["step"]}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--meta", type=Path, default=None, help="slotnet/meta.py checkpoint to export as meta.onnx")
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
 
     ck = torch.load(args.ckpt, map_location="cpu")
     cfg = NetConfig.from_dict(ck["net"])
-    assert cfg.use_mel and not cfg.mert_layers and cfg.masked and cfg.use_level and cfg.style_dim, "needs a mel-only masked level+style model"
+    assert cfg.use_mel and not cfg.mert_layers and cfg.masked and cfg.use_level and cfg.style_dim and cfg.ref and cfg.gogo, \
+        "needs a mel-only masked level+style+ref+gogo model"
     model = SlotNet(cfg)
     model.load_state_dict(ck["model"])
     model.eval()
@@ -116,13 +163,15 @@ def main() -> None:
         torch.zeros(1, len(STYLE_NAMES)),
         torch.tensor([True]),
         torch.full((1, s), MASK),
+        torch.randint(0, REF_NONE + 1, (1, s), generator=g),
+        torch.randint(0, GOGO_UNK + 1, (1, s), generator=g),
     )
     frames = torch.export.Dim("frames", min=16, max=40000)
     ticks = torch.export.Dim("ticks", min=2, max=4096)
     paths = {}
     for name, mod, x, dyn, ins, outs in (
         ("encoder", enc, (torch.randn(1, 600, N_MELS, generator=g),), ({1: frames},), ["mel"], ["feats"]),
-        ("context", ctx, ctx_x, ({1: ticks}, {1: ticks}, {1: ticks}, {1: ticks}, None, None, None, None, {1: ticks}),
+        ("context", ctx, ctx_x, ({1: ticks}, {1: ticks}, {1: ticks}, {1: ticks}, None, None, None, None, {1: ticks}, {1: ticks}, {1: ticks}),
          list(CTX_INPUTS), ["presence", "p_type"]),
     ):
         p = args.out / f"{name}.onnx"
@@ -142,7 +191,7 @@ def main() -> None:
     # parity on a real holdout window: full PyTorch model vs chunked encoder -> numpy gather -> context
     store = SongStore(CACHE_DIR)
     store.style_mode, store.style_table = "default", ck.get("style_table", {})
-    item = next(it for it in items_for(select(load_index(CACHE_DIR), "holdout")) if it.name == "Oni")
+    item = next(it for it in items_for(select(load_index(CACHE_DIR), "holdout")) if it.name == "Hard")  # has a ref
     n = 640
     w = make_window(store, item, 0, n)
     batch = {k: v.unsqueeze(0) for k, v in w.items()}
@@ -164,6 +213,7 @@ def main() -> None:
             "course": w["course"].view(1).numpy(), "level": w["level"].view(1).numpy(),
             "style": w["style"].numpy()[None].astype(np.float32), "style_known": w["style_known"].view(1).numpy(),
             "label_in": np.full((1, n), MASK, np.int64),
+            "ref": w["ref"].numpy()[None], "gogo": w["gogo"].numpy()[None],
         }
         pr, pt = cs.run(None, feeds)
         e = 1 / (1 + np.exp(-pr[0]))
@@ -173,6 +223,8 @@ def main() -> None:
             "max_abs_p_type": float(np.abs(pt[0] - ref_t).max()),
             "event_agree@0.5": float(((e > 0.5) == (ref_e > 0.5)).mean()),
         }
+    if args.meta:
+        report["meta"] = export_meta(args.meta, args.out)
     print(json.dumps(report, indent=1))
 
     import librosa
@@ -194,6 +246,8 @@ def main() -> None:
                 "courses": list(COURSES), "classes": list(CLASSES), "levels": levels,
                 "style_names": list(STYLE_NAMES), "style_table": ck.get("style_table", {}),
                 "targets": target_table(store),
+                "genres": list(GENRES), "meta_courses": list(LEVEL_COURSES), "ref_none": REF_NONE, "gogo_unk": GOGO_UNK,
+                "meta_ckpt": str(args.meta).replace("\\", "/") if args.meta else None,
                 "ckpt": str(args.ckpt).replace("\\", "/"), "ckpt_step": ck.get("step"),
                 "parity": report,
             },

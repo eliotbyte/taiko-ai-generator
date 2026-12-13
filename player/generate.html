@@ -11,13 +11,6 @@
     <div id="app">
       <header class="top">
         <div class="brand"><span class="dot don"></span><span class="dot ka"></span>Taiko generator</div>
-        <div class="seg" id="course-seg" role="group" aria-label="Difficulty">
-          <button data-course="Easy">Easy</button>
-          <button data-course="Normal">Normal</button>
-          <button data-course="Hard">Hard</button>
-          <button data-course="Oni" class="on">Oni</button>
-        </div>
-        <label class="field">Level <select id="level"></select></label>
         <span class="badge" id="backend">loading model…</span>
         <a class="link" href="./index.html">compare with originals →</a>
       </header>
@@ -30,16 +23,17 @@
 
       <section class="panel" id="track-panel" hidden>
         <div class="row">
-          <span class="track-name" id="track-name"></span>
+          <label class="field meta">Title <input id="meta-title" type="text" placeholder="song title" /></label>
+          <label class="field meta">Artist <input id="meta-artist" type="text" placeholder="artist" /></label>
+          <label class="field">Genre <select id="genre"></select></label>
           <span class="muted" id="track-info"></span>
-          <span class="spacer"></span>
+        </div>
+        <canvas id="overview" class="overview"></canvas>
+        <div class="row">
           <label class="field">BPM <input id="bpm" type="number" min="40" max="400" step="0.01" /></label>
           <button class="btn small" id="bpm-half" type="button" title="half tempo">÷2</button>
           <button class="btn small" id="bpm-double" type="button" title="double tempo">×2</button>
           <button class="btn small" id="shift" type="button" title="if the notes sit between the beats: move the grid by half a beat">grid +0 beat</button>
-        </div>
-        <canvas id="overview" class="overview"></canvas>
-        <div class="row">
           <label class="field">Max length
             <select id="maxlen">
               <option value="95">1:35</option>
@@ -52,10 +46,12 @@
           <label class="field grow">Start <input id="trim-start" type="range" min="0" max="1" step="0.01" /><span id="trim-start-v" class="time"></span></label>
           <label class="field grow">End <input id="trim-end" type="range" min="0" max="1" step="0.01" /><span id="trim-end-v" class="time"></span></label>
           <button class="btn small" id="trim-auto" type="button">auto</button>
-          <button class="btn primary" id="btn-gen" type="button">Generate</button>
+          <button class="btn primary" id="btn-gen" type="button" title="generate again with this cut, tempo and grid">Regenerate</button>
         </div>
         <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div><span id="progress-text"></span></div>
       </section>
+
+      <section class="courses" id="courses" hidden></section>
 
       <section class="lane-wrap" id="lane-panel">
         <div class="lane-head">
@@ -72,10 +68,10 @@
         <span id="dur-display" class="time">0:00</span>
         <label class="vol">Music <input id="vol-music" type="range" min="0" max="1" step="0.01" value="0.6" /></label>
         <label class="vol">Hits <input id="vol-sfx" type="range" min="0" max="1.5" step="0.01" value="0.9" /></label>
-        <button class="btn small" id="dl-tja" type="button" disabled>download .tja</button>
+        <button class="btn small" id="dl-tja" type="button" disabled title="all difficulties in one file">download .tja</button>
         <button class="btn small" id="dl-wav" type="button" disabled>download audio</button>
       </footer>
-      <div class="hint">Space — play/pause · ← → — seek 5 s · 1–4 — difficulty (generated on demand)</div>
+      <div class="hint">Space — play/pause · ← → — seek 5 s · 1–5 — show a difficulty · stars: pick another level and that difficulty (and the easier ones below it) are generated again</div>
     </div>
     <script type="module" src="/src/gen/app.ts"></script>
   </body>

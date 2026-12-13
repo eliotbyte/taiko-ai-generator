@@ -287,15 +287,22 @@ def repeat_motifs(labels: np.ndarray, meas: np.ndarray, feat: np.ndarray, target
     return out
 
 
-def balloon_counts(labels: np.ndarray, ticks_per_beat: int = 12) -> list[int]:
-    """Hits per balloon: ~4 per beat of duration, at least 5."""
+# hits per second of balloon, median of the dataset's charts per course (player/src/gen/post.ts too)
+BALLOON_RATE = {"Easy": 4.8, "Normal": 6.0, "Hard": 8.5, "Oni": 10.7, "Edit": 12.9}
+
+
+def balloon_counts(labels: np.ndarray, course: str = "Oni", bpm: float = 120.0, ticks_per_beat: int = 12) -> list[int]:
+    """Hits per balloon: the course's median hits per second of balloon, at least 2 (a flat 4 per
+    beat asked 2-2.5x too much on Easy and Normal)."""
+    rate = BALLOON_RATE.get(course, BALLOON_RATE["Oni"])
     counts = []
     open_at = -1
     for i, c in enumerate(labels):
         if c in _BALLOONS:
             open_at = i
         elif c == C["END"] and open_at >= 0 and labels[open_at] in _BALLOONS:
-            counts.append(max(5, int(round(4 * (i - open_at) / ticks_per_beat))))
+            sec = (i - open_at) / ticks_per_beat * 60.0 / bpm
+            counts.append(max(2, int(round(rate * sec))))
             open_at = -1
         elif c == C["END"]:
             open_at = -1
@@ -364,7 +371,7 @@ def main() -> None:
                 meas = measure_ids(store.arr(it, "beat"), store.arr(it, "pos"))
                 feat = np.asarray(store.mel(it.key), dtype=np.float32)[store.arr(it, "frames")]
                 lab = repeat_motifs(lab, meas, feat, tg["repeat"])
-            pred = dataclasses.replace(tc, labels=lab, balloon=balloon_counts(lab))
+            pred = dataclasses.replace(tc, labels=lab, balloon=balloon_counts(lab, it.name, float(np.median(tc.bpm))))
             gt_texts.append(to_tja(tc, title=row["id"]))
             pred_texts.append(to_tja(pred, title=row["id"] + " [slotnet]"))
             gt_n = int((tc.labels > 0).sum())

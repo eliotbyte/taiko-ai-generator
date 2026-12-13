@@ -34,6 +34,8 @@ class NetConfig:
     use_mel: bool = True  # mel CNN branch
     style_dim: int = 0  # >0: condition on chart style stats (batch["style"], ["style_known"])
     mert_distill: bool = False  # training-only head: predict the teacher's MERT feature at each tick from mel
+    ref: bool = False  # condition on the next harder course's chart (batch["ref"], REF_NONE = not given)
+    gogo: bool = False  # condition on gogo time per tick (batch["gogo"]: 0 off, 1 on, 2 unknown)
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -126,6 +128,12 @@ class SlotNet(nn.Module):
         if cfg.style_dim:
             self.style_proj = nn.Sequential(nn.Linear(cfg.style_dim, cfg.d_model), nn.GELU(), nn.Linear(cfg.d_model, cfg.d_model))
             self.style_unk = nn.Parameter(torch.zeros(cfg.d_model))
+        if cfg.ref:
+            self.ref_emb = nn.Embedding(N_CLASSES + 1, cfg.d_model)  # N_CLASSES = not given
+            nn.init.zeros_(self.ref_emb.weight)
+        if cfg.gogo:
+            self.gogo_emb = nn.Embedding(3, cfg.d_model)
+            nn.init.zeros_(self.gogo_emb.weight)
         layer = nn.TransformerEncoderLayer(
             cfg.d_model, cfg.n_heads, cfg.d_model * 4, cfg.dropout, batch_first=True, norm_first=True, activation="gelu"
         )
@@ -171,6 +179,10 @@ class SlotNet(nn.Module):
             x = x + self.label_emb(batch["label_in"])
         if self.cfg.use_level:
             x = x + self.level_emb(batch["level"]).unsqueeze(1)
+        if self.cfg.ref:
+            x = x + self.ref_emb(batch["ref"])
+        if self.cfg.gogo:
+            x = x + self.gogo_emb(batch["gogo"])
         if self.cfg.style_dim:
             st = self.style_proj(batch["style"].float())
             st = torch.where(batch["style_known"].view(-1, 1), st, self.style_unk.expand_as(st))
@@ -188,6 +200,22 @@ class SlotNet(nn.Module):
 MASK = N_CLASSES
 
 
+def load_init(model: "SlotNet", state: dict) -> list[str]:
+    """Start a model from another checkpoint's weights: new inputs keep their (zero) init, a
+    course table with fewer rows is copied and the extra courses start from the last one (Oni)."""
+    own = model.state_dict()
+    for k, v in state.items():
+        if k not in own:
+            continue
+        if own[k].shape == v.shape:
+            own[k] = v
+        elif k == "course_emb.weight" and v.shape[1] == own[k].shape[1]:
+            own[k][: len(v)] = v
+            own[k][len(v):] = v[-1]
+    model.load_state_dict(own)
+    return [k for k in own if k not in state]
+
+
 def distill_loss(out: dict[str, torch.Tensor], teacher: dict[str, torch.Tensor], labels: torch.Tensor,
                  only: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
     """Soft targets from a teacher on the same ticks as slotnet_loss: presence BCE against the
@@ -197,6 +225,9 @@ def distill_loss(out: dict[str, torch.Tensor], teacher: dict[str, torch.Tensor],
     if only is not None:
         valid = valid & only
     hit = valid & (labels > 0)
+    if not valid.any():
+        zero = out["presence"].sum() * 0.0
+        return {"kd_presence": zero, "kd_type": zero} | ({"kd_mert": zero} if "mert_pred" in out and "mert_mix" in teacher else {})
     pres = F.binary_cross_entropy_with_logits(out["presence"][valid].float(), torch.sigmoid(teacher["presence"][valid].float()))
     if hit.any():
         typ = F.kl_div(F.log_softmax(out["type"][hit].float(), -1), F.log_softmax(teacher["type"][hit].float(), -1),

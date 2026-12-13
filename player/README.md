@@ -12,17 +12,23 @@ Keys: Space — play/pause, ← → — seek 5 s, 1–4 — difficulty.
 
 ## Generate (`generate.html`)
 
-Drop any track: everything runs in the browser (a Web Worker with onnxruntime-web, WebGPU or WASM).
+Drop any track: everything runs in the browser (a Web Worker with onnxruntime-web, WebGPU or WASM). Out of the box it
+cuts the track, picks the genre, the star level of every difficulty and whether there is an Ura, and generates all
+difficulties; the title, artist, genre, star levels, Ura, the cut and the tempo can then be changed by hand. The
+download is one `.tja` with every difficulty (gogo time, demo start, score values) and the cut audio as WAV,
+loudness-matched.
 
-1. Export the model once: `python workspace/slotnet/export_onnx.py --ckpt <mel-only best.pt> --out player/public/model`
-   (encoder + context ONNX graphs, mel filterbank, style/post-processing tables; checks ONNX against PyTorch).
+1. Export the models once:
+   `python workspace/slotnet/export_onnx.py --ckpt <cascade best.pt> --meta <meta best.pt> --out player/public/model`
+   (encoder, context and meta ONNX graphs, mel filterbank, style/post-processing tables; checks ONNX against PyTorch).
 2. `npm run dev` → http://localhost:5173/generate.html. `?src=<url>` loads a track by URL, `?backend=wasm` skips WebGPU.
 
 Pipeline (`src/gen/`): decode → mono 22.05 kHz → log-mel as in training (`mel.ts`) → constant BPM, beat phase and
 downbeat (`tempo.ts`) → cut of a long track to at most 2:15 on a section boundary (`trim.ts`) → audio encoder once
-per cut, MaskGIT decoding per difficulty (`engine.ts`, `decode.ts`) → the post-processing of `generate.py` (`post.ts`) → TJA
-(`tja.ts`). BPM (×2 / ÷2), a half-beat grid shift and the cut can be corrected by hand. A difficulty takes ~3 s with
-WebGPU, ~40 s with WASM.
+per cut → song metadata from beat-pooled features: gogo, demo start, genre, levels, Ura (`meta.ts`, `meta.onnx`) →
+MaskGIT decoding per difficulty, hardest first, each easier difficulty given the chart of the one above it
+(`engine.ts`, `decode.ts`) → the post-processing of `generate.py` (`post.ts`) → TJA (`tja.ts`). Changing the stars of a
+difficulty regenerates it and the easier ones below it. A difficulty takes ~3 s with WebGPU, ~40 s with WASM.
 
 `npm run build` writes a static site to `dist/` (relative paths). Multi-threaded WASM needs cross-origin isolation
 (COOP/COEP headers, set for `dev` and `preview`); without it WASM runs on one thread.

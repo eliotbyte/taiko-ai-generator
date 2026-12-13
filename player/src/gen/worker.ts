@@ -10,19 +10,37 @@ import { Engine, type ModelMeta } from "./engine.ts";
 import { buildGrid, type Grid } from "./grid.ts";
 import { logMel } from "./mel.ts";
 import { estimateTempo, type Tempo } from "./tempo.ts";
-import { toTja } from "./tja.ts";
+import { demoStart, gogoTicks, pickLevels } from "./meta.ts";
+import { toTja, type SongHeader } from "./tja.ts";
 import { autoTrim, barLines, cutAudio, type Trim } from "./trim.ts";
 
 export type WorkerIn =
   | { type: "init"; base: string; backend?: string | null }
   | { type: "analyze"; y: Float32Array; maxLen: number }
-  | { type: "generate"; trim: Trim; course: string; level: number; bpm: number; shift: number; title: string; wave: string; seed: number };
+  /** the whole song: metadata, then every course hardest first, each given the one above it */
+  | { type: "song"; trim: Trim; bpm: number; shift: number; pinned: Record<string, number>; ura: boolean | null }
+  /** one course at a new level, and the easier courses that hang off it */
+  | { type: "regen"; course: string; level: number; levels?: Record<string, number> }
+  | { type: "ura"; on: boolean; level: number | null }
+  | { type: "export"; head: SongHeader };
+
+export interface MetaInfo {
+  genre: string;
+  genreProbs: Record<string, number>;
+  levels: Record<string, number>;
+  ura: number;
+  demoStart: number;
+  gogoShare: number;
+}
 
 export type WorkerOut =
-  | { type: "ready"; backend: string; meta: Pick<ModelMeta, "courses" | "levels" | "ckpt_step"> }
+  | { type: "ready"; backend: string; meta: Pick<ModelMeta, "courses" | "levels" | "ckpt_step" | "genres"> }
   | { type: "analyzed"; tempo: Tempo; duration: number; trim: Trim; bars: number[]; overview: Float32Array }
   | { type: "progress"; stage: string; f: number }
-  | { type: "generated"; course: string; level: number; tja: string; bpm: number; start: number; notes: number; ms: number }
+  | { type: "meta"; info: MetaInfo }
+  | { type: "chart"; course: string; level: number; notes: number; ms: number; tja: string; pending: string[] }
+  | { type: "done"; ms: number }
+  | { type: "export"; tja: string }
   | { type: "error"; message: string };
 
 const post = (m: WorkerOut, tr?: Transferable[]) => (self as unknown as DedicatedWorkerGlobalScope).postMessage(m, tr ?? []);
@@ -32,6 +50,15 @@ let fb: Float32Array;
 let song: { y: Float32Array; tempo: Tempo; mel: Float32Array } | null = null;
 // per trim: cut mel and frame features
 let cut: { key: string; mel: Float32Array; feats: Float32Array } | null = null;
+/** the song being generated: grid on the cut, metadata, charts per course */
+let cur: {
+  grid: Grid; gogo: Uint8Array; demo: number; genre: string;
+  charts: Map<string, { level: number; labels: Int8Array }>;
+} | null = null;
+let job = 0;
+/** easier course → the course it is generated from */
+const HIGHER: Record<string, string> = { Easy: "Normal", Normal: "Hard", Hard: "Oni" };
+const LOWER: Record<string, string> = { Oni: "Hard", Hard: "Normal", Normal: "Easy" };
 
 const files = new Map<string, Uint8Array>();
 async function bytes(url: string): Promise<Uint8Array> {
@@ -60,8 +87,10 @@ async function init(base: string, prefer?: string | null) {
       // one at a time: the WebGPU EP refuses to create two sessions at once
       const enc = await ort.InferenceSession.create(await bytes(base + "encoder.onnx"), opts);
       const ctx = await ort.InferenceSession.create(await bytes(base + ctxFile), opts);
-      engine = new Engine(ort, meta, enc, ctx, name);
-      post({ type: "ready", backend: name + (name === "wasm" ? ` ×${ort.env.wasm.numThreads}` : ""), meta: { courses: meta.courses, levels: meta.levels, ckpt_step: meta.ckpt_step } });
+      const mn = await ort.InferenceSession.create(await bytes(base + "meta.onnx"), opts);
+      engine = new Engine(ort, meta, enc, ctx, mn, name);
+      post({ type: "ready", backend: name + (name === "wasm" ? ` ×${ort.env.wasm.numThreads}` : ""),
+        meta: { courses: meta.courses, levels: meta.levels, ckpt_step: meta.ckpt_step, genres: meta.genres } });
       return;
     } catch (e) {
       console.warn(`[gen] ${name} backend failed:`, e);
@@ -117,25 +146,105 @@ function gridFor(trim: Trim, bpm: number, shift: number, nFrames: number): Grid 
   return buildGrid(bpm, t0, trim.end - trim.start, m.fps, nFrames);
 }
 
-async function generate(msg: Extract<WorkerIn, { type: "generate" }>) {
+const progress = (s: string, f: number) => post({ type: "progress", stage: s, f });
+const hdr = (): SongHeader => ({ title: "untitled", wave: "song.wav", genre: cur?.genre, demoStart: cur?.demo });
+
+function chartsTja(head: SongHeader): string {
+  const c = cur!;
+  const list = [...c.charts].map(([course, v]) => ({ course, level: v.level, labels: v.labels }));
+  return toTja(c.grid, list, head, c.gogo);
+}
+
+/** Generates `course` (given its harder neighbour when there is one) and stores it. */
+async function genCourse(course: string, level: number, my: number) {
   const t = performance.now();
-  const c = await prepare(msg.trim);
-  const grid = gridFor(msg.trim, msg.bpm, msg.shift, c.mel.length / engine!.meta.n_mels);
-  const { labels } = await engine!.generate(c.feats, c.mel, grid, msg.course, msg.level, {
-    seed: msg.seed, onProgress: (s, f) => post({ type: "progress", stage: s, f }),
-  });
+  const c = cut!, g = cur!;
+  const ref = HIGHER[course] ? g.charts.get(HIGHER[course])?.labels ?? null : null;
+  const { labels } = await engine!.generate(c.feats, c.mel, g.grid, course, level, { seed: 0, ref, gogo: g.gogo, onProgress: progress });
+  if (my !== job) return false;
+  g.charts.set(course, { level, labels });
   let notes = 0;
   for (const v of labels) if (v > 0 && v < 9) notes++;
-  const tja = toTja(grid, [{ course: msg.course, level: msg.level, labels }], msg.title, msg.wave);
-  post({ type: "generated", course: msg.course, level: msg.level, tja, bpm: grid.bpm, start: grid.start, notes, ms: performance.now() - t });
+  return { notes, ms: performance.now() - t };
 }
+
+async function runCourses(list: [string, number][], my: number) {
+  const t0 = performance.now();
+  for (let i = 0; i < list.length; i++) {
+    const [course, level] = list[i];
+    const r = await genCourse(course, level, my);
+    if (!r) return;
+    post({ type: "chart", course, level, notes: r.notes, ms: r.ms, tja: chartsTja(hdr()), pending: list.slice(i + 1).map((x) => x[0]) });
+  }
+  post({ type: "done", ms: performance.now() - t0 });
+}
+
+async function songAll(msg: Extract<WorkerIn, { type: "song" }>) {
+  const my = ++job;
+  const m = engine!.meta;
+  const c = await prepare(msg.trim);
+  if (my !== job) return;
+  const grid = gridFor(msg.trim, msg.bpm, msg.shift, c.mel.length / m.n_mels);
+  progress("meta", 0);
+  const sm = await engine!.songMeta(c.feats, c.mel, grid);
+  if (my !== job) return;
+  const gogo = gogoTicks(sm.gogo, grid);
+  let gi = 0;
+  sm.genre.forEach((v, i) => v > sm.genre[gi] && (gi = i));
+  const levels = { ...pickLevels(sm.level, m.meta_courses, m.max_level), ...msg.pinned };
+  const demo = demoStart(sm.demo, grid);
+  cur = { grid, gogo, demo, genre: m.genres[gi], charts: new Map() };
+  let gs = 0;
+  for (const v of gogo) gs += v;
+  post({ type: "meta", info: {
+    genre: m.genres[gi], genreProbs: Object.fromEntries(m.genres.map((g, i) => [g, sm.genre[i]])),
+    levels, ura: sm.ura, demoStart: demo, gogoShare: gs / Math.max(1, grid.n),
+  } });
+  const withUra = msg.ura ?? sm.ura > 0.5;
+  const order = ["Oni", "Hard", "Normal", "Easy", ...(withUra ? ["Edit"] : [])];
+  await runCourses(order.map((k) => [k, levels[k]]), my);
+}
+
+async function regen(msg: Extract<WorkerIn, { type: "regen" }>) {
+  if (!cur) return;
+  const my = ++job;
+  const list: [string, number][] = [[msg.course, msg.level]];
+  for (let k = LOWER[msg.course]; k; k = LOWER[k]) {
+    const have = cur.charts.get(k);
+    if (have) list.push([k, msg.levels?.[k] ?? have.level]);
+  }
+  await runCourses(list, my);
+}
+
+async function ura(msg: Extract<WorkerIn, { type: "ura" }>) {
+  if (!cur) return;
+  if (!msg.on) {
+    cur.charts.delete("Edit");
+    post({ type: "chart", course: "Edit", level: 0, notes: 0, ms: 0, tja: chartsTja(hdr()), pending: [] });
+    post({ type: "done", ms: 0 });
+    return;
+  }
+  const oni = cur.charts.get("Oni")?.level ?? 9;
+  await runCourses([["Edit", msg.level ?? Math.min(10, oni + 1)]], ++job);
+}
+
+// one message at a time: a new song / regen waits for the previous step, and supersedes it (job)
+let queue: Promise<void> = Promise.resolve();
 
 self.onmessage = async (ev: MessageEvent<WorkerIn>) => {
   try {
     const m = ev.data;
     if (m.type === "init") await init(m.base, m.backend);
-    else if (m.type === "analyze") analyze(m.y, m.maxLen);
-    else if (m.type === "generate") await generate(m);
+    else if (m.type === "analyze") {
+      job++;
+      analyze(m.y, m.maxLen);
+    } else if (m.type === "export") post({ type: "export", tja: cur ? chartsTja({ ...m.head, genre: m.head.genre ?? cur.genre, demoStart: cur.demo }) : "" });
+    else {
+      if (m.type === "song" || m.type === "regen") job++; // stop what is running at its next course
+      const step = m.type === "song" ? () => songAll(m) : m.type === "regen" ? () => regen(m) : () => ura(m);
+      queue = queue.then(step).catch((e) => post({ type: "error", message: e instanceof Error ? e.message : String(e) }));
+      await queue;
+    }
   } catch (e) {
     post({ type: "error", message: e instanceof Error ? e.message : String(e) });
   }

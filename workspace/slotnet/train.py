@@ -25,9 +25,9 @@ from torch.utils.data import DataLoader
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from slotnet.data import MERT_DIR, CACHE_DIR, COURSES, ROOT  # noqa: E402
-from slotnet.dataset import STYLE_DIM, Z_MIN, SongStore, style_table, WindowDataset, collate, items_for, load_index, select  # noqa: E402
+from slotnet.dataset import GOGO_UNK, REF_NONE, STYLE_DIM, Z_MIN, SongStore, style_table, WindowDataset, collate, items_for, load_index, select  # noqa: E402
 from slotnet.evaluate import PriorBaseline, evaluate  # noqa: E402
-from slotnet.net import NetConfig, SlotNet, distill_loss, mask_labels, slotnet_loss  # noqa: E402
+from slotnet.net import NetConfig, SlotNet, distill_loss, load_init, mask_labels, slotnet_loss  # noqa: E402
 
 OUT_ROOT = ROOT / "workspace" / "train" / "outputs" / "slotnet"
 
@@ -88,6 +88,12 @@ def main() -> None:
     ap.add_argument("--kd-alpha", type=float, default=0.5, help="weight of the teacher's soft targets vs the GT labels")
     ap.add_argument("--kd-mert", type=float, default=0.0, help=">0: student predicts the teacher's MERT feature from mel (training-only head)")
     ap.add_argument("--ema", type=float, default=0.0, help="EMA decay of weights used for eval/checkpoints (0 = off)")
+    ap.add_argument("--ref", action="store_true", help="condition on the next harder course's chart (course cascade)")
+    ap.add_argument("--ref-drop", type=float, default=0.3, help="share of training windows with the reference hidden")
+    ap.add_argument("--gogo", action="store_true", help="condition on gogo time")
+    ap.add_argument("--gogo-drop", type=float, default=0.3, help="share of training windows with gogo unknown")
+    ap.add_argument("--init", type=Path, default=None, help="start from this checkpoint's weights (new inputs start at zero)")
+    ap.add_argument("--freeze-encoder", action="store_true", help="keep the mel frame encoder fixed (the browser encoder stays the same)")
     ap.add_argument("--vram-fraction", type=float, default=0.9, help="hard cap: OOM instead of silently spilling into shared RAM")
     args = ap.parse_args()
 
@@ -145,9 +151,21 @@ def main() -> None:
         use_mel=not args.no_mel,
         style_dim=STYLE_DIM if args.style else 0,
         mert_distill=args.kd_mert > 0,
+        n_courses=len(COURSES),
+        ref=args.ref,
+        gogo=args.gogo,
     )
     stable = style_table(store, train_items) if args.style else {}
     model = SlotNet(cfg).to(device)
+    if args.init:
+        ick = torch.load(args.init, map_location=device)
+        new = load_init(model, ick["model"])
+        log(f"init from {args.init} (step {ick.get('step')}); new weights: {new}")
+        if args.style and ick.get("style_table"):
+            stable = {**stable, **{k: v for k, v in ick["style_table"].items() if k not in stable}}
+    if args.freeze_encoder:
+        for p in model.frames.parameters():
+            p.requires_grad_(False)
     log(f"params: {sum(p.numel() for p in model.parameters()) / 1e6:.2f}M" + (f" (teacher {args.teacher}, step {tck['step']})" if teacher else ""))
     ema = torch.optim.swa_utils.AveragedModel(model, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema)) if args.ema else None
     eval_model = ema.module if ema else model
@@ -162,7 +180,7 @@ def main() -> None:
         pin_memory=device.type == "cuda",
         persistent_workers=args.workers > 0,
     )
-    opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=args.weight_decay)
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=args.lr, weight_decay=args.weight_decay)
     sched = torch.optim.lr_scheduler.LambdaLR(
         opt,
         lambda s: min(1.0, (s + 1) / args.warmup) * 0.5 * (1 + math.cos(math.pi * min(1.0, s / args.steps))),
@@ -183,13 +201,26 @@ def main() -> None:
             batch["label_in"], only = mask_labels(batch["labels"])
         if cfg.style_dim:
             batch["style_known"] = batch["style_known"] & (torch.rand(batch["style_known"].shape, device=device) >= args.style_drop)
+        if cfg.ref:
+            hide = torch.rand(batch["ref"].shape[0], 1, device=device) < args.ref_drop
+            batch["ref"] = torch.where(hide, torch.full_like(batch["ref"], REF_NONE), batch["ref"])
+        if cfg.gogo:
+            hide = torch.rand(batch["gogo"].shape[0], 1, device=device) < args.gogo_drop
+            batch["gogo"] = torch.where(hide, torch.full_like(batch["gogo"], GOGO_UNK), batch["gogo"])
+        if args.freeze_encoder:
+            model.frames.eval()  # BatchNorm statistics stay those of the init checkpoint
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_amp):
             out = model(batch)
         losses = slotnet_loss(out, batch["labels"], only=only)
         if teacher is not None:
+            # the teacher knows neither the reference chart nor Ura: soft targets only where it
+            # sees what the student sees
+            n_tc = teacher.cfg.n_courses
+            t_ok = (batch["course"] < n_tc) & (batch["ref"] == REF_NONE).all(1) if cfg.ref else batch["course"] < n_tc
             with torch.no_grad(), torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_amp):
-                t_out = teacher({**batch, "want_mert": args.kd_mert > 0})
-            kd = distill_loss(out, t_out, batch["labels"], only=only)
+                t_out = teacher({**batch, "course": batch["course"].clamp(max=n_tc - 1), "want_mert": args.kd_mert > 0})
+            kd_only = t_ok[:, None].expand_as(batch["labels"])
+            kd = distill_loss(out, t_out, batch["labels"], only=kd_only if only is None else only & kd_only)
             losses |= kd
             losses["loss"] = (1 - args.kd_alpha) * losses["loss"] + args.kd_alpha * (kd["kd_presence"] + kd["kd_type"])
             if "kd_mert" in kd:

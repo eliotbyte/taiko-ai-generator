@@ -3,21 +3,24 @@ import { LaneRenderer } from "../laneRenderer";
 import { sfxNotes, stats } from "../sfx";
 import { parseTja } from "../tjaParser";
 import { cutAudio, type Trim } from "./trim.ts";
-import type { WorkerIn, WorkerOut } from "./worker.ts";
+import type { MetaInfo, WorkerIn, WorkerOut } from "./worker.ts";
 
-const COURSES = ["Easy", "Normal", "Hard", "Oni"];
+const COURSES = ["Easy", "Normal", "Hard", "Oni", "Edit"];
+const LABEL: Record<string, string> = { Easy: "Easy", Normal: "Normal", Hard: "Hard", Oni: "Oni", Edit: "Ura" };
 const SR = 22050;
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const ui = {
-  courseSeg: $("course-seg"), level: $<HTMLSelectElement>("level"), backend: $("backend"),
+  backend: $("backend"),
   drop: $("drop"), file: $<HTMLInputElement>("file"), dropMain: $("drop-main"), dropSub: $("drop-sub"),
-  trackPanel: $("track-panel"), trackName: $("track-name"), trackInfo: $("track-info"),
+  trackPanel: $("track-panel"), metaTitle: $<HTMLInputElement>("meta-title"), metaArtist: $<HTMLInputElement>("meta-artist"),
+  genre: $<HTMLSelectElement>("genre"), trackInfo: $("track-info"),
   bpm: $<HTMLInputElement>("bpm"), bpmHalf: $<HTMLButtonElement>("bpm-half"), bpmDouble: $<HTMLButtonElement>("bpm-double"), shift: $<HTMLButtonElement>("shift"),
   overview: $<HTMLCanvasElement>("overview"), maxlen: $<HTMLSelectElement>("maxlen"),
   trimStart: $<HTMLInputElement>("trim-start"), trimEnd: $<HTMLInputElement>("trim-end"),
   trimStartV: $("trim-start-v"), trimEndV: $("trim-end-v"), trimAuto: $<HTMLButtonElement>("trim-auto"),
   gen: $<HTMLButtonElement>("btn-gen"), progress: $("progress"), progressBar: $("progress-bar"), progressText: $("progress-text"),
+  courses: $("courses"),
   laneTitle: $("lane-title"), stats: $("stats"), canvas: $<HTMLCanvasElement>("canvas"),
   play: $<HTMLButtonElement>("btn-play"), seek: $<HTMLInputElement>("seek"), time: $("time-display"), dur: $("dur-display"),
   volMusic: $<HTMLInputElement>("vol-music"), volSfx: $<HTMLInputElement>("vol-sfx"),
@@ -43,10 +46,9 @@ const draw = (t: number) => {
 const player = new DemoPlayer(draw, () => setPlaying(false), sfx);
 player.setSfxSource("pred");
 
-let levels: Record<string, { default: number; min: number; max: number }> = {};
-let course = localStorage.getItem("gen.course") ?? "Oni";
 let ready = false;
 let busy = false;
+let genres: string[] = [];
 
 // current track
 let fileName = "";
@@ -56,53 +58,150 @@ let trim: Trim | null = null;
 let bpm = 120;
 /** grid shift in beats (0, 0.5, 1, ...) set by the user */
 let shift = 0;
-/** generated charts of the current cut: key = course:level */
-const charts = new Map<string, string>();
-let cutKey = "";
+/** what the shown charts were generated with; differs from the controls → "Regenerate" lights up */
+let genKey = "";
+/** levels the user picked (kept when the song is generated again) */
+let pinned: Record<string, number> = {};
+/** Ura: null = the model decides */
+let uraChoice: boolean | null = null;
+let metaInfo: MetaInfo | null = null;
+/** all generated courses, placeholder header */
+let tja = "";
+const state = new Map<string, { level: number; notes: number; status: "pending" | "ready" | "off" }>();
+let view = localStorage.getItem("gen.view") ?? "Oni";
 let wavUrl = "";
 let wavBlob: Blob | null = null;
-let shownKey = "";
+let audioKey = "";
 
 function setPlaying(on: boolean) {
   ui.play.textContent = on ? "❚❚" : "▶";
   ui.play.classList.toggle("on", on);
 }
 
-function markCourse() {
-  ui.courseSeg.querySelectorAll<HTMLButtonElement>("button[data-course]").forEach((b) => b.classList.toggle("on", b.dataset.course === course));
-  const lv = levels[course];
-  ui.level.innerHTML = "";
-  if (!lv) return;
-  const saved = Number(localStorage.getItem(`gen.level.${course}`) ?? lv.default);
-  for (let l = Math.max(1, lv.min); l <= Math.min(10, lv.max); l++) {
-    const o = document.createElement("option");
-    o.value = String(l);
-    o.textContent = `★${l}`;
-    if (l === saved) o.selected = true;
-    ui.level.appendChild(o);
-  }
-}
-
-const level = () => Number(ui.level.value || levels[course]?.default || 5);
-const chartKey = () => `${course}:${level()}`;
-
 function progress(stage: string | null, f = 0) {
   ui.progress.hidden = stage === null;
   ui.progressBar.style.width = `${Math.round(f * 100)}%`;
   const names: Record<string, string> = {
-    analyze: "Analyzing the track", mel: "Spectrogram", encode: "Listening (audio encoder)", grid: "Finding the beat grid",
+    analyze: "Analyzing the track", mel: "Spectrogram", encode: "Listening (audio encoder)", meta: "Reading the song",
     decode: "Placing notes", load: "Loading the model",
   };
-  ui.progressText.textContent = stage ? `${names[stage] ?? stage} … ${Math.round(f * 100)}%` : "";
+  const pend = [...state].filter(([, v]) => v.status === "pending").map(([k]) => LABEL[k]);
+  const what = stage === "decode" && pend.length ? `Placing notes: ${pend[0]}` : names[stage ?? ""] ?? stage;
+  ui.progressText.textContent = stage ? `${what} … ${Math.round(f * 100)}%` : "";
+}
+
+const cutKeyOf = () => (trim ? `${trim.start}:${trim.end}:${trim.fade}:${bpm}:${shift}` : "");
+const markStale = () => ui.gen.classList.toggle("stale", !!genKey && cutKeyOf() !== genKey);
+
+// ---------- courses strip
+function renderCourses() {
+  ui.courses.hidden = !metaInfo;
+  ui.courses.innerHTML = "";
+  for (const c of COURSES) {
+    const st = state.get(c);
+    const card = document.createElement("div");
+    card.className = "course" + (c === view ? " on" : "") + (!st || st.status === "off" ? " off" : "");
+    card.dataset.course = c;
+    const name = document.createElement("div");
+    name.className = "name";
+    name.textContent = LABEL[c];
+    if (c === "Edit") {
+      const lab = document.createElement("label");
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = !!st && st.status !== "off";
+      cb.addEventListener("click", (e) => e.stopPropagation());
+      cb.addEventListener("change", () => setUra(cb.checked));
+      lab.append(cb, uraChoice === null ? "auto" : "on");
+      lab.title = metaInfo ? `the model gives this song an Ura with p = ${metaInfo.ura.toFixed(2)}` : "";
+      name.append(lab);
+    }
+    const sel = document.createElement("select");
+    const cur = st?.level ?? metaInfo?.levels[c] ?? 5;
+    for (let l = 1; l <= 10; l++) {
+      const o = document.createElement("option");
+      o.value = String(l);
+      o.textContent = `★${l}` + (metaInfo?.levels[c] === l && !(c in pinned) ? " (auto)" : "");
+      if (l === cur) o.selected = true;
+      sel.append(o);
+    }
+    sel.disabled = !st || st.status === "off";
+    sel.addEventListener("click", (e) => e.stopPropagation());
+    sel.addEventListener("change", () => setLevel(c, Number(sel.value)));
+    const s = document.createElement("div");
+    s.className = "state" + (st?.status === "pending" ? " busy" : "");
+    s.textContent = !st || st.status === "off" ? "off" : st.status === "pending" ? "generating…" : `${st.notes} notes`;
+    card.append(name, sel, s);
+    card.addEventListener("click", () => setView(c));
+    ui.courses.append(card);
+  }
+}
+
+function setView(c: string) {
+  view = c;
+  localStorage.setItem("gen.view", c);
+  renderCourses();
+  void show();
+}
+
+/** star changes made while something is generating: applied when it is done */
+const queued = new Set<string>();
+
+function setLevel(c: string, lv: number) {
+  pinned[c] = lv;
+  const st = state.get(c);
+  if (!st) return renderCourses();
+  if (busy) {
+    queued.add(c);
+    st.level = lv;
+    return renderCourses();
+  }
+  // this course and the easier ones generated from it
+  const chain = { Oni: ["Oni", "Hard", "Normal", "Easy"], Hard: ["Hard", "Normal", "Easy"], Normal: ["Normal", "Easy"], Easy: ["Easy"], Edit: ["Edit"] }[c] ?? [c];
+  for (const k of chain) {
+    const s = state.get(k);
+    if (s && s.status !== "off") s.status = "pending";
+  }
+  st.level = lv;
+  busy = true;
+  renderCourses();
+  progress("decode", 0);
+  send({ type: "regen", course: c, level: lv, levels: Object.fromEntries([...state].map(([k, v]) => [k, v.level])) });
+}
+
+function setUra(on: boolean) {
+  uraChoice = on;
+  if (busy) return renderCourses();
+  state.set("Edit", { level: pinned.Edit ?? metaInfo?.levels.Edit ?? 9, notes: 0, status: on ? "pending" : "off" });
+  busy = on;
+  renderCourses();
+  if (on) progress("decode", 0);
+  send({ type: "ura", on, level: pinned.Edit ?? metaInfo?.levels.Edit ?? null });
+}
+
+function fillGenres(auto: string | null) {
+  const keep = ui.genre.value;
+  ui.genre.innerHTML = "";
+  const a = document.createElement("option");
+  a.value = "";
+  a.textContent = auto ? `${auto} (auto)` : "auto";
+  ui.genre.append(a);
+  for (const g of genres) {
+    const o = document.createElement("option");
+    o.value = g;
+    o.textContent = g;
+    ui.genre.append(o);
+  }
+  ui.genre.value = keep && genres.includes(keep) ? keep : "";
 }
 
 worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
   const m = ev.data;
   if (m.type === "ready") {
     ready = true;
-    levels = m.meta.levels;
+    genres = m.meta.genres;
+    fillGenres(null);
     ui.backend.textContent = `model ready · ${m.backend}`;
-    markCourse();
     if (audio && !analysis) void analyze();
   } else if (m.type === "progress") {
     progress(m.stage, m.f);
@@ -115,15 +214,39 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     setTrim(m.trim);
     ui.trackInfo.textContent = `${fmtTime(m.duration)} · detected ${m.tempo.bpm.toFixed(2)} BPM`;
     busy = false;
-    progress(null);
-    void generate();
-  } else if (m.type === "generated") {
+    void generateSong();
+  } else if (m.type === "meta") {
+    metaInfo = m.info;
+    fillGenres(m.info.genre);
+    const withUra = uraChoice ?? m.info.ura > 0.5;
+    state.clear();
+    for (const c of COURSES) {
+      const on = c !== "Edit" || withUra;
+      state.set(c, { level: m.info.levels[c], notes: 0, status: on ? "pending" : "off" });
+    }
+    renderCourses();
+    console.info("[gen] song meta", JSON.stringify(m.info));
+  } else if (m.type === "chart") {
+    tja = m.tja;
+    const st = state.get(m.course);
+    if (st && m.level) Object.assign(st, { level: m.level, notes: m.notes, status: "ready" });
+    renderCourses();
+    console.info(`[gen] ${m.course} ★${m.level}: ${m.notes} notes in ${(m.ms / 1000).toFixed(1)} s`);
+    if (m.course === view || state.get(view)?.status !== "ready" || m.course === "Edit") void show();
+  } else if (m.type === "done") {
     busy = false;
     progress(null);
-    charts.set(`${m.course}:${m.level}`, m.tja);
     ui.gen.disabled = false;
-    console.info(`[gen] ${m.course} ★${m.level}: ${m.notes} notes in ${(m.ms / 1000).toFixed(1)} s`);
-    if (m.course === course && m.level === level()) void show();
+    ui.dlTja.disabled = !tja;
+    // the hardest queued course first: its regeneration also redoes the easier ones
+    const next = ["Edit", "Oni", "Hard", "Normal", "Easy"].find((k) => queued.has(k));
+    if (next) {
+      queued.delete(next);
+      if (next !== "Edit") for (const k of ["Hard", "Normal", "Easy"]) if (["Oni", "Hard", "Normal", "Easy"].indexOf(k) > ["Oni", "Hard", "Normal", "Easy"].indexOf(next)) queued.delete(k);
+      setLevel(next, pinned[next]);
+    }
+  } else if (m.type === "export") {
+    download(`${baseName()}.tja`, new Blob([m.tja], { type: "text/plain" }));
   } else if (m.type === "error") {
     busy = false;
     ui.gen.disabled = false;
@@ -152,12 +275,22 @@ async function loadFile(f: File) {
     void ctx.close();
   }
   ui.dropSub.textContent = "drop another track to replace it";
-  ui.trackName.textContent = fileName;
+  const guess = guessMeta(fileName);
+  ui.metaTitle.value = guess.title;
+  ui.metaArtist.value = guess.artist;
+  ui.genre.value = "";
   ui.trackInfo.textContent = fmtTime(audio.duration);
   ui.trackPanel.hidden = false;
   analysis = null;
-  charts.clear();
-  shownKey = "";
+  metaInfo = null;
+  pinned = {};
+  queued.clear();
+  uraChoice = null;
+  tja = "";
+  state.clear();
+  genKey = "";
+  audioKey = "";
+  renderCourses();
   if (ready) void analyze();
 }
 
@@ -172,7 +305,7 @@ async function mono22k(b: AudioBuffer): Promise<Float32Array> {
 }
 
 async function analyze() {
-  if (!audio || busy) return;
+  if (!audio) return;
   busy = true;
   ui.gen.disabled = true;
   progress("analyze", 0);
@@ -200,6 +333,7 @@ function setTrim(t: Trim) {
   ui.trimStartV.textContent = fmtTime(trim.start);
   ui.trimEndV.textContent = `${fmtTime(trim.end)} (${fmtTime(trim.end - trim.start)})`;
   drawOverview();
+  markStale();
 }
 
 function onTrimInput() {
@@ -253,7 +387,7 @@ function drawOverview() {
     g.fillRect(x(trim.end) - 1, 0, 2, r.height);
   }
   const t = player.currentTime;
-  if (trim && shownKey && t > 0) {
+  if (trim && tja && t > 0) {
     g.fillStyle = "#fff";
     g.fillRect(x(trim.start + t) - 0.5, 0, 1, r.height);
   }
@@ -263,6 +397,16 @@ function drawOverview() {
 function wav(b: AudioBuffer, t: Trim): Blob {
   const chans = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, c) => cutAudio(b.getChannelData(c), b.sampleRate, t));
   const n = chans[0].length, nc = chans.length;
+  // loudness: bring the cut to the same RMS (about -13 dBFS) without clipping, so every exported
+  // song sits at the same level next to the hit sounds (SONGVOL stays 100)
+  let sq = 0, peak = 1e-6;
+  for (const ch of chans) for (let i = 0; i < n; i++) {
+    sq += ch[i] * ch[i];
+    peak = Math.max(peak, Math.abs(ch[i]));
+  }
+  const rms = Math.sqrt(sq / Math.max(1, n * nc));
+  const gain = rms > 1e-4 ? Math.min(0.22 / rms, 0.98 / peak) : 1;
+  for (const ch of chans) for (let i = 0; i < n; i++) ch[i] *= gain;
   const buf = new ArrayBuffer(44 + n * nc * 2);
   const v = new DataView(buf);
   const str = (o: number, s: string) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
@@ -290,50 +434,61 @@ function wav(b: AudioBuffer, t: Trim): Blob {
   return new Blob([buf], { type: "audio/wav" });
 }
 
-async function generate() {
-  if (!audio || !analysis || !trim || busy) return;
-  const key = `${trim.start}:${trim.end}:${trim.fade}:${bpm}:${shift}`;
-  if (key !== cutKey) {
-    charts.clear();
-    cutKey = key;
-    shownKey = "";
-  }
-  if (charts.has(chartKey())) return show();
+/** Every course from scratch with the current cut, tempo and grid (levels the user picked stay). */
+async function generateSong() {
+  if (!audio || !analysis || !trim) return;
+  genKey = cutKeyOf();
+  markStale();
   busy = true;
   ui.gen.disabled = true;
   progress("mel", 0);
-  send({ type: "generate", trim, course, level: level(), bpm, shift, title: fileName, wave: `${fileName}.wav`, seed: 0 });
+  send({ type: "song", trim, bpm, shift, pinned, ura: uraChoice });
 }
 
 async function show() {
-  const tja = charts.get(chartKey());
   if (!tja || !audio || !trim) return;
-  const key = `${cutKey}|${chartKey()}`;
   const t = player.currentTime;
   const wasPlaying = player.playing;
-  if (!shownKey.startsWith(cutKey + "|") || !wavUrl) {
+  if (audioKey !== genKey || !wavUrl) {
     if (wavUrl) URL.revokeObjectURL(wavUrl);
     wavBlob = wav(audio, trim);
     wavUrl = URL.createObjectURL(wavBlob);
+    audioKey = genKey;
     await player.loadAudio(wavUrl, (d) => {
       ui.seek.max = String(d || 1);
       ui.dur.textContent = fmtTime(d);
     });
   }
-  shownKey = key;
   const song = parseTja(tja);
-  const c = song.courses.get(course);
+  const c = song.courses.get(view);
   lane.setBpm(song.bpm);
   lane.setChart(c?.events ?? [], c?.bars ?? [], song.offsetSec);
   player.setOffset(song.offsetSec);
   player.setNoteStreams([], sfxNotes(c?.events ?? [], song.bpm));
-  ui.laneTitle.textContent = `${course} ★${level()}`;
-  ui.stats.textContent = stats(c?.events ?? []);
+  const st = state.get(view);
+  ui.laneTitle.textContent = `${LABEL[view]}` + (st && st.status !== "off" ? ` ★${st.level}` : "");
+  ui.stats.textContent = c ? stats(c.events) : st?.status === "pending" ? "generating…" : "this difficulty is off";
   ui.play.disabled = false;
-  ui.dlTja.disabled = ui.dlWav.disabled = false;
+  ui.dlWav.disabled = false;
   player.seek(t);
   if (wasPlaying) await player.play();
   else draw(player.currentTime);
+}
+
+/** "Artist - Title" file names are common; anything else is taken as the title. */
+function guessMeta(name: string): { title: string; artist: string } {
+  const clean = name.replace(/_/g, " ").trim();
+  const m = clean.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+  return m ? { artist: m[1].trim(), title: m[2].trim() } : { title: clean, artist: "" };
+}
+
+const meta = () => ({ title: ui.metaTitle.value.trim() || fileName, artist: ui.metaArtist.value.trim() });
+
+/** Base name for the downloaded files: "Artist - Title", without characters file systems reject. */
+function baseName(): string {
+  const { title, artist } = meta();
+  const s = (artist ? `${artist} - ${title}` : title).replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").trim();
+  return s || "chart";
 }
 
 function download(name: string, blob: Blob) {
@@ -371,18 +526,6 @@ ui.drop.addEventListener("drop", (e) => {
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => e.preventDefault());
 
-ui.courseSeg.addEventListener("click", (ev) => {
-  const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-course]");
-  if (!b) return;
-  course = b.dataset.course!;
-  localStorage.setItem("gen.course", course);
-  markCourse();
-  void generate();
-});
-ui.level.addEventListener("change", () => {
-  localStorage.setItem(`gen.level.${course}`, ui.level.value);
-  void generate();
-});
 ui.trimStart.addEventListener("input", onTrimInput);
 ui.trimEnd.addEventListener("input", onTrimInput);
 ui.trimAuto.addEventListener("click", () => analysis && setTrim(analysis.trim));
@@ -397,7 +540,7 @@ ui.overview.addEventListener("click", (e) => {
   const r = ui.overview.getBoundingClientRect();
   const t = ((e.clientX - r.left) / r.width) * analysis.duration;
   // click inside the cut seeks; outside moves the nearer edge
-  if (shownKey && t >= trim.start && t <= trim.end) player.seek(t - trim.start);
+  if (tja && t >= trim.start && t <= trim.end) player.seek(t - trim.start);
   else if (Math.abs(t - trim.start) < Math.abs(t - trim.end)) {
     ui.trimStart.value = String(t);
     onTrimInput();
@@ -410,6 +553,7 @@ const setBpm = (v: number) => {
   if (!Number.isFinite(v) || v < 40 || v > 400) return;
   bpm = Math.round(v * 100) / 100;
   ui.bpm.value = String(bpm);
+  markStale();
 };
 ui.bpm.addEventListener("change", () => setBpm(Number(ui.bpm.value)));
 ui.bpmHalf.addEventListener("click", () => setBpm(bpm / 2));
@@ -417,9 +561,9 @@ ui.bpmDouble.addEventListener("click", () => setBpm(bpm * 2));
 ui.shift.addEventListener("click", () => {
   shift = (shift + 0.5) % 4;
   ui.shift.textContent = `grid +${shift} beat`;
-  void generate();
+  void generateSong();
 });
-ui.gen.addEventListener("click", () => void generate());
+ui.gen.addEventListener("click", () => void generateSong());
 
 ui.play.addEventListener("click", () => void togglePlay());
 ui.seek.addEventListener("input", () => {
@@ -435,10 +579,10 @@ ui.volMusic.addEventListener("input", applyVol);
 ui.volSfx.addEventListener("input", applyVol);
 applyVol();
 ui.dlTja.addEventListener("click", () => {
-  const tja = charts.get(chartKey());
-  if (tja) download(`${fileName}.tja`, new Blob([tja], { type: "text/plain" }));
+  const { title, artist } = meta();
+  send({ type: "export", head: { title, subtitle: artist || undefined, genre: ui.genre.value || metaInfo?.genre, wave: `${baseName()}.wav` } });
 });
-ui.dlWav.addEventListener("click", () => wavBlob && download(`${fileName}.wav`, wavBlob));
+ui.dlWav.addEventListener("click", () => wavBlob && download(`${baseName()}.wav`, wavBlob));
 
 window.addEventListener("keydown", (ev) => {
   if (ev.target instanceof HTMLSelectElement || (ev.target instanceof HTMLInputElement && ev.target.type !== "range")) return;
@@ -448,11 +592,8 @@ window.addEventListener("keydown", (ev) => {
   } else if (ev.code === "ArrowLeft" || ev.code === "ArrowRight") {
     ev.preventDefault();
     player.seek(player.currentTime + (ev.code === "ArrowLeft" ? -5 : 5));
-  } else if (/^Digit[1-4]$/.test(ev.code)) {
-    course = COURSES[Number(ev.code.slice(5)) - 1];
-    localStorage.setItem("gen.course", course);
-    markCourse();
-    void generate();
+  } else if (/^Digit[1-5]$/.test(ev.code)) {
+    setView(COURSES[Number(ev.code.slice(5)) - 1]);
   }
 });
 const resize = () => {
@@ -463,7 +604,6 @@ const resize = () => {
 window.addEventListener("resize", resize);
 setInterval(() => player.playing && drawOverview(), 250);
 resize();
-markCourse();
 send({ type: "init", base: new URL("model/", document.baseURI).href, backend: new URLSearchParams(location.search).get("backend") });
 
 // ?src=<url>: load a track by URL (e.g. /api/audio/... from the local dataset server)

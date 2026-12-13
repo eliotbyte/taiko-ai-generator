@@ -259,14 +259,21 @@ export function repeatMotifs(labels: Int8Array, meas: Int32Array, feat: Float32A
   return out;
 }
 
-export function balloonCounts(labels: Int8Array, tpb = 12): number[] {
+/** Hits a balloon needs, per course: the median rate of the dataset's charts per second of balloon
+ * (Easy 4.8 ... Ura 12.9 hits/s; within ~15-20% of the chart's own count for half the balloons), at
+ * least 2. A flat 4 hits per beat asked 2-2.5x too much on Easy and Normal. */
+export const BALLOON_RATE: Record<string, number> = { Easy: 4.8, Normal: 6.0, Hard: 8.5, Oni: 10.7, Edit: 12.9 };
+
+export function balloonCounts(labels: Int8Array, course = "Oni", bpm = 120, tpb = 12): number[] {
+  const rate = BALLOON_RATE[course] ?? BALLOON_RATE.Oni;
   const counts: number[] = [];
   let open = -1;
   for (let i = 0; i < labels.length; i++) {
     const c = labels[i];
     if (isBalloon(c)) open = i;
     else if (c === END && open >= 0 && isBalloon(labels[open])) {
-      counts.push(Math.max(5, Math.round((4 * (i - open)) / tpb)));
+      const sec = ((i - open) / tpb) * (60 / bpm);
+      counts.push(Math.max(2, Math.round(rate * sec)));
       open = -1;
     } else if (c === END) open = -1;
   }

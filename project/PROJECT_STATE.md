@@ -8,9 +8,9 @@
 |-------|-------|
 | Phase | Steps 3–4 of [`PLAN_2026-12.md`](PLAN_2026-12.md): the base model works, now improving chart quality |
 | Data | Note timing is correct (OFFSET sign and mid-measure commands fixed); lossless format `tickchart` (12 ticks per beat, 10 classes) |
-| Best model | `workspace/train/outputs/slotnet/kd-v1/best.pt` (13.7M, mel only, distilled from `style-v1` with MERT): holdout decoded F1 **0.755** (oracle style; teacher 0.754). Runs in the browser: `player/generate.html` |
+| Best model | `workspace/train/outputs/slotnet/cascade-v1/best.pt` (13.4M, mel only): `kd-v1` fine-tuned with the next harder course's chart, gogo and the Ura course as inputs (frozen audio encoder). Course cascade from audio: holdout decoded F1 0.720 (default style), same as `kd-v1` independent (0.721); courses nested 97–99.7% (GT 93–96%). Song metadata: `workspace/train/outputs/meta/meta-v1/best.pt` (`slotnet/meta.py`). Both run in the browser: `player/generate.html` |
 | Charts | `workspace/train/outputs/slotnet/golden/` — 51 holdout songs, GT vs pred, view in `player/` |
-| Next action | Web generator: beat phase / downbeat detection is the weak point (half-beat errors hurt Easy/Normal); publish on GitHub Pages (needs the weights in public) |
+| Next action | Weak spots of the web generator: beat phase / downbeat and 1–2% BPM errors (a non-integer BPM drifts over 2 min), genre (holdout accuracy 35%), Ura detection (AUC 0.54); publish on GitHub Pages (needs the weights in public) |
 
 ## How it works
 

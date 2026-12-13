@@ -1,11 +1,13 @@
 # taiko-ai-generator
 
-Generates Taiko-style rhythm game charts (`.tja`) from a song's audio and tempo map, for four difficulties.
+Generates Taiko-style rhythm game charts (`.tja`) from a song's audio: every difficulty (Ura included), star levels,
+gogo time, demo start and genre.
 
 **Model (SlotNet):** log-mel CNN → bidirectional Transformer over a 12-ticks-per-beat grid, trained masked (MaskGIT)
 and decoded iteratively, then post-processed into playable charts (DON/KA, big notes, rolls, balloons, repeated
 measures). The teacher also uses frozen MERT-v1-95M features; the mel-only student distilled from it (13.7M
-parameters) is as accurate and runs in the browser.
+parameters) is as accurate and runs in the browser. Easier difficulties are generated from the chart of the next harder
+one (course cascade); a small second model reads gogo time, demo start, genre, star levels and Ura from the audio.
 
 ## Usage
 
@@ -23,11 +25,12 @@ Compare generated charts with the originals in the browser:
 cd player && npm install && npm run dev   # http://localhost:5173
 ```
 
-Generate a chart for any track in the browser (WebGPU, or multi-threaded WASM): export the model once, then open
-`generate.html`, drop a track, play it with the chart, download the `.tja`:
+Generate charts for any track in the browser (WebGPU, or multi-threaded WASM): export the models once, then open
+`generate.html`, drop a track, play it with the chart, download the `.tja` and the cut audio:
 
 ```bash
-python workspace/slotnet/export_onnx.py --ckpt workspace/train/outputs/slotnet/kd-v1/best.pt --out player/public/model
+python workspace/slotnet/export_onnx.py --ckpt workspace/train/outputs/slotnet/cascade-v1/best.pt \
+  --meta workspace/train/outputs/meta/meta-v1/best.pt --out player/public/model
 cd player && npm run dev   # http://localhost:5173/generate.html
 ```
 

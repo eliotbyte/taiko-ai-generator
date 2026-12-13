@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from .data import CACHE_DIR, COURSES, FPS, MAX_BEAT, MAX_LEVEL, MERT_DIR
+from .data import CACHE_DIR, COURSES, FPS, MAX_BEAT, MAX_LEVEL, MERT_DIR, N_CLASSES
 
 # Alignment gate per song on the cache's spectral-flux z. Flux z runs lower than the librosa
 # onset z of check_alignment.py; 0.8 here ~ 1.0 there (200-song comparison, 2026-12-12).
@@ -27,6 +27,30 @@ MERT_OFFS = np.array([-1, 0, 1])  # MERT frames (13.3 ms) gathered around each t
 STYLE_NAMES = ("log_density", "ka_share", "eighth_share", "sixteenth_share", "big_share", "sustain_rate")
 STYLE_DIM = len(STYLE_NAMES)
 _POS_GROUP = np.array([0, 4, 4, 2, 3, 4, 1, 4, 3, 2, 4, 4])  # 0 beat, 1 8th, 2 16th, 3 triplet, 4 other
+
+# Course cascade: each course may see the chart of the next harder one ("ref" input). In the
+# dataset 94-96% of a course's hits sit on a hit of the next harder course. Oni and Edit (Ura)
+# have no reference. REF_NONE = reference unknown / not given.
+HIGHER = {"Easy": "Normal", "Normal": "Hard", "Hard": "Oni"}
+REF_NONE = N_CLASSES
+GOGO_UNK = 2  # gogo input: 0 off, 1 on, 2 unknown
+REF_TOL_FRAMES = 2  # courses may sit on different measure grids: match ticks by audio frame
+
+
+def map_by_frame(src_frames: np.ndarray, src_labels: np.ndarray, dst_frames: np.ndarray, tol: int = REF_TOL_FRAMES) -> np.ndarray:
+    """Labels of one course moved onto another course's ticks: each event goes to the dst tick
+    nearest in audio frames (within tol); everything else is REST."""
+    out = np.zeros(len(dst_frames), dtype=np.int64)
+    ev = np.flatnonzero(np.asarray(src_labels) > 0)
+    if not len(ev) or not len(dst_frames):
+        return out
+    f = np.asarray(src_frames, dtype=np.int64)[ev]
+    dst = np.asarray(dst_frames, dtype=np.int64)
+    j = np.clip(np.searchsorted(dst, f), 1, len(dst) - 1)
+    j = np.where(np.abs(dst[j - 1] - f) <= np.abs(dst[j] - f), j - 1, j)
+    ok = np.abs(dst[j] - f) <= tol
+    out[j[ok]] = np.asarray(src_labels)[ev[ok]]
+    return out
 
 
 def chart_style(labels: np.ndarray, pos: np.ndarray) -> np.ndarray:
@@ -103,6 +127,12 @@ class SongStore:
         self._mel: dict[str, np.ndarray] = {}
         self._mert: dict[str, np.ndarray] = {}
         self._grid: dict[str, dict[str, np.ndarray]] = {}
+        self.ref_mode = "gt"  # "gt": next harder course from the cache | "none"
+        self.gogo_mode = "gt"  # "gt" | "none"
+        # generated charts used instead of the GT: (key, course name) -> labels on that course's grid
+        self.ref_override: dict[tuple[str, str], np.ndarray] = {}
+        self.gogo_override: dict[tuple[str, str], np.ndarray] = {}
+        self._ref: dict[tuple[str, int], np.ndarray] = {}
 
     def mert(self, key: str) -> np.ndarray:
         if key not in self._mert:
@@ -122,6 +152,30 @@ class SongStore:
 
     def arr(self, item: Item, field: str) -> np.ndarray:
         return self.grid(item.key)[f"{item.name}_{field}"]
+
+    def ref(self, item: Item) -> np.ndarray:
+        """Per tick label of the next harder course (REF_NONE where there is none)."""
+        n = len(self.arr(item, "labels"))
+        hi = HIGHER.get(item.name)
+        g = self.grid(item.key)
+        if self.ref_mode == "none" or hi is None or (f"{hi}_labels" not in g and (item.key, hi) not in self.ref_override):
+            return np.full(n, REF_NONE, dtype=np.int64)
+        src = self.ref_override.get((item.key, hi))
+        if src is not None:
+            return map_by_frame(g[f"{hi}_frames"], src, self.arr(item, "frames"))
+        k = (item.key, item.course)
+        if k not in self._ref:
+            self._ref[k] = map_by_frame(g[f"{hi}_frames"], g[f"{hi}_labels"], self.arr(item, "frames"))
+        return self._ref[k]
+
+    def gogo(self, item: Item) -> np.ndarray:
+        o = self.gogo_override.get((item.key, item.name))
+        if o is not None:
+            return o.astype(np.int64)
+        n = len(self.arr(item, "labels"))
+        if self.gogo_mode == "none" or f"{item.name}_gogo" not in self.grid(item.key):
+            return np.full(n, GOGO_UNK, dtype=np.int64)
+        return self.arr(item, "gogo").astype(np.int64)
 
     def style(self, item: Item) -> tuple[np.ndarray, bool]:
         if self.style_mode == "oracle":
@@ -160,6 +214,8 @@ def make_window(store: SongStore, item: Item, s0: int, s1: int) -> dict[str, tor
         "labels": torch.from_numpy(store.arr(item, "labels")[s0:s1].astype(np.int64)),
         "course": torch.tensor(item.course, dtype=torch.long),
         "level": torch.tensor(item.level, dtype=torch.long),
+        "ref": torch.from_numpy(store.ref(item)[s0:s1]),
+        "gogo": torch.from_numpy(store.gogo(item)[s0:s1]),
     }
     sv, known = store.style(item)
     w["style"] = torch.from_numpy(sv)
@@ -231,6 +287,8 @@ def collate(batch: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
         "beat": torch.zeros(b, s_max, dtype=torch.long),
         "log_bpm": torch.zeros(b, s_max),
         "labels": torch.full((b, s_max), -1, dtype=torch.long),
+        "ref": torch.full((b, s_max), REF_NONE, dtype=torch.long),
+        "gogo": torch.full((b, s_max), GOGO_UNK, dtype=torch.long),
         "slot_mask": torch.zeros(b, s_max, dtype=torch.bool),  # True = real tick
         "course": torch.stack([x["course"] for x in batch]),
         "level": torch.stack([x["level"] for x in batch]),
@@ -244,7 +302,8 @@ def collate(batch: list[dict[str, torch.Tensor]]) -> dict[str, torch.Tensor]:
         if "mert" in x:
             out["mert"][i, :s] = x["mert"]
         out["mel"][i, :t] = x["mel"]
-        for k in ("slot_frame", "pos", "beat", "log_bpm", "labels"):
-            out[k][i, :s] = x[k]
+        for k in ("slot_frame", "pos", "beat", "log_bpm", "labels", "ref", "gogo"):
+            if k in x:
+                out[k][i, :s] = x[k]
         out["slot_mask"][i, :s] = True
     return out

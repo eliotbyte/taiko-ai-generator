@@ -165,7 +165,7 @@ def from_measures(
 
 
 def parse_courses(tja_path: Path | str) -> dict[str, TickChart]:
-    """All standard courses of a TJA (default branch), each on its own measure grid."""
+    """All standard courses of a TJA (default branch), Edit (Ura) included, each on its own measure grid."""
     text = read_tja_text(Path(tja_path))
     parts = re.split(r"(?m)^COURSE\s*:", text)
     meta = build_song_metadata(parse_metadata_block(parts[0]))
@@ -175,7 +175,7 @@ def parse_courses(tja_path: Path | str) -> dict[str, TickChart]:
         if not lines:
             continue
         name = normalize_course_name(lines[0].strip())
-        if name not in ("Easy", "Normal", "Hard", "Oni") or name in out:
+        if name not in ("Easy", "Normal", "Hard", "Oni", "Edit") or name in out:
             continue
         body = "\n".join(lines[1:])
         notation = extract_notation(body)

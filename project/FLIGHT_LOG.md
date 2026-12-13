@@ -321,3 +321,38 @@ cd player; npm run dev
   the page has a manual "grid +½ beat" button instead.
 - **Trim** (`trim.ts`): from the first sound to a bar line where the music changes (4-bar spectral change, 4/8-bar
   phrase bonus, energy drop after), at most 2:15 (90% of dataset songs are ≤ 2:25), then a one-bar fade-out.
+
+---
+
+## 2026-12-13 — course cascade, song metadata, Ura, everything automatic in the browser
+
+### Data
+- Course nesting in the dataset: 96% of Hard hits sit on an Oni hit, 94% Normal on Hard, 94% Easy on Normal; the
+  shared notes have the same colour 72–86% of the time. Gogo is the same in all courses (99% of ticks).
+- Ura (`COURSE:Edit`): 377/2737 songs, levels 8–10 (9 and 10 most often). Added to the cache (v4, mel reused).
+- Header fields: SONGVOL/SEVOL set in 12 charts of 2737 (all 100) — nothing to learn; the browser normalizes the cut's
+  loudness instead. SCOREINIT/SCOREDIFF are formula values (AC15 era: 1M for an all-GOOD full combo) — computed, not
+  learned. GENRE: not in the TJAs, taken from the pack folder (8 genres). DEMOSTART: in every chart.
+- Balloon hit counts: the old flat "4 per beat, at least 5" asked 2–2.5x the dataset's count on Easy/Normal (median
+  relative error 133% / 73%). Now per course hits per second of balloon (Easy 4.8, Normal 6.0, Hard 8.5, Oni 10.7,
+  Ura 12.9; error 15–20%). Balloon length and count per chart of the model were already like GT.
+
+### cascade-v1 (kd-v1 + inputs: next harder course's chart by audio frame, gogo; Ura course; encoder frozen; 10k steps, KD from style-v1 where the teacher sees the same)
+- With the GT chart above (teacher forcing, oracle style), holdout decoded F1: Easy 0.707 → 0.782, Normal 0.740 → 0.786,
+  Hard 0.773 → 0.821, Oni 0.797 → 0.800, Ura 0.775 (5 songs).
+- From audio (`cascade_eval.py`: Oni decoded, then Hard given it, …; default style, no gogo): F1 0.720 vs 0.718 with
+  every course on its own and 0.721 for kd-v1 — no gain: kd-v1 already nests its courses (91–98%), errors of the
+  generated Oni carry down. Nesting goes up to 97–99.7% (GT 93–96%). Kept for the structure (changing Oni redoes the
+  easier courses from it), Ura and gogo.
+
+### meta-v1 (`slotnet/meta.py`: beat tokens from the frozen encoder, mean/max pooled + mean mel; Transformer 3.4M)
+Holdout (51 songs): gogo F1 0.69 per beat; demo start within 2 bars 63%; genre accuracy 35% (val 60%); star level MAE
+Easy 0.49 / Normal 0.68 / Hard 0.65 / Oni 0.74 / Ura 0.32 (median baseline 0.94 / 1.49 / 1.69 / 1.71 / 0.83), within
+±1 star 75–83%; Ura AUC 0.54 (val 0.73; 6 holdout songs with Ura). In the browser: gogo sections shorter than 2 bars
+dropped and gaps under 2 bars filled (same F1, 2 sections per song instead of 3.3; GT median 3); the demo start is
+taken outside the first 15% of the cut (the model rates the intro about as high as the chorus).
+
+### Browser
+Drop a track → cut, tempo, meta, then Oni → Hard → Normal → Easy (→ Ura) on WebGPU in ~6 s for a 2:09 cut (WASM ×8
+under a minute). Star changes regenerate that course and the easier ones; one `.tja` with every course, GENRE, MAKER,
+DEMOSTART, SCOREMODE 2 values, #GOGOSTART/#GOGOEND, loudness-matched WAV.

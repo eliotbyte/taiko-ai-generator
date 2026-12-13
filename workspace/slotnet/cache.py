@@ -39,7 +39,7 @@ from slotnet.data import (  # noqa: E402
 )
 from tickchart import roundtrip_errors  # noqa: E402
 
-CACHE_VERSION = 3
+CACHE_VERSION = 4  # 4: Edit (Ura) course; mel.npy of v3 reused
 
 
 def build_one(rec: dict, out_dir: Path, force: bool = False) -> dict:
@@ -51,8 +51,14 @@ def build_one(rec: dict, out_dir: Path, force: bool = False) -> dict:
         if meta.get("v") == CACHE_VERSION:
             return meta
     charts = course_charts(rec)
-    y, pad = load_audio(rec)
-    mel = log_mel(y)
+    if not force and (d / "mel.npy").is_file():  # the mel does not depend on the chart
+        from train.grid import offset_pad
+
+        mel = np.load(d / "mel.npy").astype(np.float32)
+        pad = offset_pad(float(rec["offset"]))
+    else:
+        y, pad = load_audio(rec)
+        mel = log_mel(y)
 
     arrays: dict[str, np.ndarray] = {}
     courses: dict[str, dict] = {}
@@ -81,9 +87,13 @@ def build_one(rec: dict, out_dir: Path, force: bool = False) -> dict:
             "roundtrip_ok": not roundtrip_errors(tc),
         }
     z = alignment_z(onset_curve(mel), np.concatenate(hit_frames)) if hit_frames else float("nan")
+    if meta_path.is_file():  # keep the v3 gate value: same mel, same split of good/bad songs
+        old = json.loads(meta_path.read_text(encoding="utf-8")).get("z")
+        z = float("nan") if old is None else old
 
     d.mkdir(parents=True, exist_ok=True)
-    np.save(d / "mel.npy", mel.astype(np.float16))
+    if not (d / "mel.npy").is_file() or force:
+        np.save(d / "mel.npy", mel.astype(np.float16))
     np.savez(d / "grid.npz", **arrays)
     meta = {
         "v": CACHE_VERSION,

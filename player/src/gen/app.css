@@ -23,6 +23,15 @@
 .field input[type="number"] {
   width: 90px;
 }
+.field.meta input {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 14px;
+  width: 200px;
+}
 
 .badge {
   font-size: 12px;
@@ -151,4 +160,60 @@ canvas.overview {
 .play:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+.courses {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+.course {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  cursor: pointer;
+}
+.course.on {
+  border-color: var(--don);
+  box-shadow: 0 0 0 1px var(--don) inset;
+}
+.course.off {
+  opacity: 0.55;
+}
+.course .name {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.course .name label {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--muted);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.course select {
+  background: #18161c;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 14px;
+}
+.course .state {
+  font-size: 12px;
+  color: var(--muted);
+}
+.course .state.busy {
+  color: #f7c531;
+}
+.btn.primary.stale {
+  box-shadow: 0 0 0 2px #f7c531;
 }

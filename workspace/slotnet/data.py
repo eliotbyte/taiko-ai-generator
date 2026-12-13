@@ -24,7 +24,7 @@ if str(_WS) not in sys.path:
 from tickchart import CLASSES, TICKS_PER_BEAT, TickChart, parse_courses  # noqa: E402,F401
 from train.grid import offset_pad  # noqa: E402
 
-COURSES: tuple[str, ...] = ("Easy", "Normal", "Hard", "Oni")
+COURSES: tuple[str, ...] = ("Easy", "Normal", "Hard", "Oni", "Edit")  # Edit = Ura, in ~14% of songs
 N_CLASSES = len(CLASSES)  # 10, REST included
 N_TYPES = N_CLASSES - 1  # event types predicted by the type head (labels 1..9)
 MAX_BEAT = 8  # beat-in-bar index is clipped to this many embeddings

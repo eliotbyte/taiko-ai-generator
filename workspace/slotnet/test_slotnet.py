@@ -119,7 +119,8 @@ def test_make_playable_closes_rolls_and_drops_stray_ends():
     out = make_playable(lab, ticks_per_beat=2)
     assert out[0] == 0  # stray END
     assert list(out[2:6]) == [5, 0, 9, 1]  # roll closed before the next hit
-    assert out[10] == 9 and balloon_counts(out, ticks_per_beat=2) == [8]
+    assert out[10] == 9 and balloon_counts(out, ticks_per_beat=2) == [11]  # 2 beats at 120 BPM = 1 s x 10.7 hits/s (Oni)
+    assert balloon_counts(out, "Easy", 120.0, ticks_per_beat=2) == [5]
     assert out[12] == 3  # trailing big roll with no room → big hit
 
 
@@ -263,3 +264,24 @@ def test_distill_loss_teacher_with_mert_student_without():
     assert student.mert_pred.weight.grad is not None
     student.eval()
     assert "mert_pred" not in student(batch)  # inference graph has no MERT anywhere
+
+
+def test_map_by_frame_moves_events_to_nearest_tick():
+    from slotnet.dataset import map_by_frame
+
+    src_f = np.array([0, 10, 20, 30, 40])
+    src_l = np.array([1, 0, 2, -1, 3])
+    dst_f = np.array([0, 5, 11, 19, 25, 45])
+    out = map_by_frame(src_f, src_l, dst_f, tol=2)
+    assert out.tolist() == [1, 0, 0, 2, 0, 0]  # frame 40 is 5 frames from 45: dropped
+
+
+def test_load_init_extends_course_table_and_keeps_new_inputs_zero():
+    from slotnet.net import load_init
+
+    old = SlotNet(NetConfig(d_model=32, n_layers=1, n_heads=2, cnn_channels=(4, 4, 4), masked=True, n_courses=4))
+    new = SlotNet(NetConfig(d_model=32, n_layers=1, n_heads=2, cnn_channels=(4, 4, 4), masked=True, n_courses=5, ref=True, gogo=True))
+    added = load_init(new, old.state_dict())
+    assert set(added) == {"ref_emb.weight", "gogo_emb.weight"}
+    assert torch.equal(new.course_emb.weight[4], old.course_emb.weight[3])
+    assert not new.ref_emb.weight.any()

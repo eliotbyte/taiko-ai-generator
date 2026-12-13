@@ -3,6 +3,7 @@
 import type * as Ort from "onnxruntime-web";
 import { decodeSong, N_TYPES } from "./decode.ts";
 import { measureIds, type Grid } from "./grid.ts";
+import { beatTokens } from "./meta.ts";
 import { postProcess, type Targets } from "./post.ts";
 
 export interface ModelMeta {
@@ -25,6 +26,21 @@ export interface ModelMeta {
   style_table: Record<string, number[]>;
   targets: Record<string, Targets>;
   ckpt_step?: number;
+  genres: string[];
+  meta_courses: string[];
+  ref_none: number;
+  gogo_unk: number;
+}
+
+export interface SongMeta {
+  /** per beat */
+  gogo: Float32Array;
+  demo: Float32Array;
+  genre: Float32Array;
+  /** [meta_courses, 10] */
+  level: Float32Array;
+  ura: number;
+  beatTicks: number[];
 }
 
 export type Progress = (stage: string, f: number) => void;
@@ -37,13 +53,39 @@ export class Engine {
   readonly backend: string;
   private enc: Ort.InferenceSession;
   private ctx: Ort.InferenceSession;
+  private metaNet: Ort.InferenceSession;
 
-  constructor(ort: typeof Ort, meta: ModelMeta, enc: Ort.InferenceSession, ctx: Ort.InferenceSession, backend: string) {
+  constructor(ort: typeof Ort, meta: ModelMeta, enc: Ort.InferenceSession, ctx: Ort.InferenceSession, metaNet: Ort.InferenceSession, backend: string) {
     this.ort = ort;
     this.meta = meta;
     this.enc = enc;
     this.ctx = ctx;
+    this.metaNet = metaNet;
     this.backend = backend;
+  }
+
+  /** Gogo, demo start, genre, star levels and Ura for the song on this grid (meta.onnx). */
+  async songMeta(feats: Float32Array, mel: Float32Array, grid: Grid): Promise<SongMeta> {
+    const { d_model: D, n_mels: M } = this.meta;
+    const tk = beatTokens(feats, D, mel, M, grid);
+    const B = tk.B;
+    const out = await this.metaNet.run({
+      x: new this.ort.Tensor("float32", tk.x, [1, B, tk.W]),
+      beat: i64(this.ort, tk.beat, [1, B]),
+      log_bpm: new this.ort.Tensor("float32", new Float32Array(B).fill(Math.log(Math.max(grid.bpm, 1) / 120)), [1, B]),
+      mask: new this.ort.Tensor("bool", new Uint8Array(B).fill(1), [1, B]),
+    });
+    const sig = (a: Float32Array) => a.map((v) => 1 / (1 + Math.exp(-v)));
+    const r: SongMeta = {
+      gogo: sig((out.gogo.data as Float32Array).slice()),
+      demo: (out.demo.data as Float32Array).slice(),
+      genre: (out.genre.data as Float32Array).slice(),
+      level: (out.level.data as Float32Array).slice(),
+      ura: (out.ura.data as Float32Array)[0],
+      beatTicks: tk.ticks,
+    };
+    for (const k of Object.keys(out)) out[k].dispose?.();
+    return r;
   }
 
   /** Frame features [T, D] for the whole song: chunks with ctx_frames overlap (exact, the encoder's
@@ -74,7 +116,7 @@ export class Engine {
   }
 
   /** Context-graph runner over ticks [s0, s1) for one course on one grid. */
-  runner(feats: Float32Array, grid: Grid, course: string, level: number) {
+  runner(feats: Float32Array, grid: Grid, course: string, level: number, ref: Int8Array | null = null, gogo: Uint8Array | null = null) {
     const { d_model: D, pool_radius: R } = this.meta;
     const T = feats.length / D;
     const N = grid.n;
@@ -93,6 +135,10 @@ export class Engine {
     const style = this.styleKey(course, lv);
     const logBpm = Math.log(Math.max(grid.bpm, 1) / 120);
     const nStyle = this.meta.style_names.length;
+    const refIn = new Int32Array(N).fill(this.meta.ref_none);
+    if (ref) for (let i = 0; i < N; i++) refIn[i] = Math.max(0, ref[i]);
+    const gogoIn = new Int32Array(N).fill(this.meta.gogo_unk);
+    if (gogo) for (let i = 0; i < N; i++) gogoIn[i] = gogo[i] ? 1 : 0;
     return async (s0: number, s1: number, labelIn: Int32Array) => {
       const S = s1 - s0;
       const feeds: Record<string, Ort.Tensor> = {
@@ -105,6 +151,8 @@ export class Engine {
         style: new this.ort.Tensor("float32", Float32Array.from(style ?? new Array(nStyle).fill(0)), [1, nStyle]),
         style_known: new this.ort.Tensor("bool", Uint8Array.from([style ? 1 : 0]), [1]),
         label_in: i64(this.ort, labelIn, [1, S]),
+        ref: i64(this.ort, refIn.subarray(s0, s1), [1, S]),
+        gogo: i64(this.ort, gogoIn.subarray(s0, s1), [1, S]),
       };
       const out = await this.ctx.run(feeds);
       const r = { presence: (out.presence.data as Float32Array).slice(), pType: (out.p_type.data as Float32Array).slice() };
@@ -115,12 +163,12 @@ export class Engine {
   }
 
   async generate(feats: Float32Array, mel: Float32Array, grid: Grid, course: string, level: number,
-    opt: { seed?: number; raw?: boolean; onProgress?: Progress } = {}): Promise<{ labels: Int8Array; raw: Int8Array }> {
+    opt: { seed?: number; raw?: boolean; onProgress?: Progress; ref?: Int8Array | null; gogo?: Uint8Array | null } = {}): Promise<{ labels: Int8Array; raw: Int8Array }> {
     const { n_mels: M } = this.meta;
     const N = grid.n;
     const lv = Math.min(Math.max(level, 0), this.meta.max_level);
     const style = this.styleKey(course, lv);
-    const run = this.runner(feats, grid, course, level);
+    const run = this.runner(feats, grid, course, level, opt.ref ?? null, opt.gogo ?? null);
     const forced = new Uint8Array(N);
     for (let i = 0; i < N; i++) forced[i] = grid.valid[i] ? 0 : 1;
     const dec = await decodeSong(N, grid.pos, forced, run, {
