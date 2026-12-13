@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from slotnet.data import MERT_DIR, CACHE_DIR, COURSES, ROOT  # noqa: E402
 from slotnet.dataset import STYLE_DIM, Z_MIN, SongStore, style_table, WindowDataset, collate, items_for, load_index, select  # noqa: E402
 from slotnet.evaluate import PriorBaseline, evaluate  # noqa: E402
-from slotnet.net import NetConfig, SlotNet, mask_labels, slotnet_loss  # noqa: E402
+from slotnet.net import NetConfig, SlotNet, distill_loss, mask_labels, slotnet_loss  # noqa: E402
 
 OUT_ROOT = ROOT / "workspace" / "train" / "outputs" / "slotnet"
 
@@ -84,6 +84,9 @@ def main() -> None:
     ap.add_argument("--no-mel", action="store_true", help="drop the mel CNN branch")
     ap.add_argument("--style", action="store_true", help="condition on chart style stats (dataset.STYLE_NAMES)")
     ap.add_argument("--style-drop", type=float, default=0.2, help="share of training windows with style unknown")
+    ap.add_argument("--teacher", type=Path, default=None, help="checkpoint to distill from (frozen; may use MERT, the student need not)")
+    ap.add_argument("--kd-alpha", type=float, default=0.5, help="weight of the teacher's soft targets vs the GT labels")
+    ap.add_argument("--kd-mert", type=float, default=0.0, help=">0: student predicts the teacher's MERT feature from mel (training-only head)")
     ap.add_argument("--ema", type=float, default=0.0, help="EMA decay of weights used for eval/checkpoints (0 = off)")
     ap.add_argument("--vram-fraction", type=float, default=0.9, help="hard cap: OOM instead of silently spilling into shared RAM")
     args = ap.parse_args()
@@ -106,7 +109,14 @@ def main() -> None:
     courses = tuple(c.strip() for c in args.courses.split(","))
     cache = args.cache or CACHE_DIR
     rows = load_index(cache)
-    store = SongStore(cache, MERT_DIR if args.mert else None)
+    teacher = None
+    if args.teacher:
+        tck = torch.load(args.teacher, map_location=device)
+        teacher = SlotNet(NetConfig.from_dict(tck["net"])).to(device).eval()
+        teacher.load_state_dict(tck["model"])
+        for p in teacher.parameters():
+            p.requires_grad_(False)
+    store = SongStore(cache, MERT_DIR if args.mert or (teacher is not None and teacher.cfg.mert_layers) else None)
     n_mert = len(json.loads((MERT_DIR / "meta.json").read_text())["layers"]) if args.mert else 0
     if args.overfit:
         train_rows = select(rows, "train")
@@ -134,13 +144,14 @@ def main() -> None:
         mert_layers=n_mert,
         use_mel=not args.no_mel,
         style_dim=STYLE_DIM if args.style else 0,
+        mert_distill=args.kd_mert > 0,
     )
     stable = style_table(store, train_items) if args.style else {}
     model = SlotNet(cfg).to(device)
-    log(f"params: {sum(p.numel() for p in model.parameters()) / 1e6:.2f}M")
+    log(f"params: {sum(p.numel() for p in model.parameters()) / 1e6:.2f}M" + (f" (teacher {args.teacher}, step {tck['step']})" if teacher else ""))
     ema = torch.optim.swa_utils.AveragedModel(model, multi_avg_fn=torch.optim.swa_utils.get_ema_multi_avg_fn(args.ema)) if args.ema else None
     eval_model = ema.module if ema else model
-    (out_dir / "config.json").write_text(json.dumps({"args": vars(args), "net": cfg.to_dict()}, indent=2), encoding="utf-8")
+    (out_dir / "config.json").write_text(json.dumps({"args": vars(args), "net": cfg.to_dict()}, indent=2, default=str), encoding="utf-8")
 
     ds = WindowDataset(train_items, store, window=args.window, samples_per_epoch=args.steps * args.batch_size, seed=args.seed, aug=args.aug)
     dl = DataLoader(
@@ -162,7 +173,8 @@ def main() -> None:
     best = -1e9
     hist = []
     t0 = time.time()
-    run = {"loss": 0.0, "presence": 0.0, "type": 0.0, "n": 0}
+    keys = ("loss", "presence", "type") + (("kd_presence", "kd_type") if teacher else ()) + (("kd_mert",) if teacher and args.kd_mert > 0 else ())
+    run = dict.fromkeys(keys, 0.0) | {"n": 0}
     model.train()
     for step, batch in enumerate(dl, 1):
         batch = {k: v.to(device, non_blocking=True) for k, v in batch.items()}
@@ -174,6 +186,14 @@ def main() -> None:
         with torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_amp):
             out = model(batch)
         losses = slotnet_loss(out, batch["labels"], only=only)
+        if teacher is not None:
+            with torch.no_grad(), torch.autocast(device.type, dtype=torch.bfloat16, enabled=use_amp):
+                t_out = teacher({**batch, "want_mert": args.kd_mert > 0})
+            kd = distill_loss(out, t_out, batch["labels"], only=only)
+            losses |= kd
+            losses["loss"] = (1 - args.kd_alpha) * losses["loss"] + args.kd_alpha * (kd["kd_presence"] + kd["kd_type"])
+            if "kd_mert" in kd:
+                losses["loss"] = losses["loss"] + args.kd_mert * kd["kd_mert"]
         if not torch.isfinite(losses["loss"]):
             log(f"step {step}: non-finite loss, skipped")
             opt.zero_grad(set_to_none=True)
@@ -185,14 +205,15 @@ def main() -> None:
         sched.step()
         if ema:
             ema.update_parameters(model)
-        for k in ("loss", "presence", "type"):
+        for k in keys:
             run[k] += float(losses[k])
         run["n"] += 1
 
         if step % 100 == 0:
             n = run["n"]
-            log(f"step {step} loss={run['loss'] / n:.4f} pres={run['presence'] / n:.4f} type={run['type'] / n:.4f} lr={sched.get_last_lr()[0]:.2e} vram={torch.cuda.max_memory_allocated() / 2**30 if device.type == 'cuda' else 0:.1f}G {time.time() - t0:.0f}s")
-            run = {"loss": 0.0, "presence": 0.0, "type": 0.0, "n": 0}
+            kd_s = "".join(f" {k}={run[k] / n:.4f}" for k in keys[3:])
+            log(f"step {step} loss={run['loss'] / n:.4f} pres={run['presence'] / n:.4f} type={run['type'] / n:.4f}{kd_s} lr={sched.get_last_lr()[0]:.2e} vram={torch.cuda.max_memory_allocated() / 2**30 if device.type == 'cuda' else 0:.1f}G {time.time() - t0:.0f}s")
+            run = dict.fromkeys(keys, 0.0) | {"n": 0}
 
         if step % args.eval_every == 0 or step == args.steps:
             res = evaluate(eval_model, store, val_items, device, prior, window=args.window)

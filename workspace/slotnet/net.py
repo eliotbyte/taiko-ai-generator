@@ -33,6 +33,7 @@ class NetConfig:
     mert_k: int = 3  # MERT frames per tick
     use_mel: bool = True  # mel CNN branch
     style_dim: int = 0  # >0: condition on chart style stats (batch["style"], ["style_known"])
+    mert_distill: bool = False  # training-only head: predict the teacher's MERT feature at each tick from mel
 
     def to_dict(self) -> dict:
         d = asdict(self)
@@ -130,6 +131,8 @@ class SlotNet(nn.Module):
         )
         self.context = nn.TransformerEncoder(layer, cfg.n_layers, enable_nested_tensor=False)
         self.norm = nn.LayerNorm(cfg.d_model)
+        if cfg.mert_distill:
+            self.mert_pred = nn.Linear(cfg.d_model, 768)
         self.presence_head = nn.Linear(cfg.d_model, 1)
         self.type_head = nn.Linear(cfg.d_model, N_TYPES)  # class - 1
 
@@ -145,12 +148,16 @@ class SlotNet(nn.Module):
 
     def forward(self, batch: dict[str, torch.Tensor]) -> dict[str, torch.Tensor]:
         x = torch.zeros(*batch["pos"].shape, self.cfg.d_model, device=batch["pos"].device)
+        extra = {}
         if self.cfg.use_mel:
-            x = x + self.gather(self.frames(batch["mel"]), batch["slot_frame"])
+            g = self.gather(self.frames(batch["mel"]), batch["slot_frame"])
+            x = x + g
+            if self.cfg.mert_distill and self.training:
+                extra["mert_pred"] = self.mert_pred(g)
         if self.cfg.mert_layers:
-            m = batch["mert"].float()  # [B, S, K, L, 768]
-            m = (m * torch.softmax(self.mert_w, 0)[:, None]).sum(3)
-            m = self.mert_norm(m)
+            m = self.mert_mix(batch["mert"])
+            if self.training or batch.get("want_mert"):
+                extra["mert_mix"] = m[:, :, self.cfg.mert_k // 2]
             x = x + self.mert_proj(m.flatten(2))
         x = (
             x
@@ -170,10 +177,37 @@ class SlotNet(nn.Module):
             x = x + st.unsqueeze(1)
         x = self.context(x, src_key_padding_mask=~batch["slot_mask"])
         x = self.norm(x)
-        return {"presence": self.presence_head(x).squeeze(-1), "type": self.type_head(x)}
+        return {"presence": self.presence_head(x).squeeze(-1), "type": self.type_head(x), **extra}
+
+    def mert_mix(self, mert: torch.Tensor) -> torch.Tensor:
+        """[B, S, K, L, 768] cached MERT layers → layer mix, LayerNorm → [B, S, K, 768]."""
+        m = (mert.float() * torch.softmax(self.mert_w, 0)[:, None]).sum(3)
+        return self.mert_norm(m)
 
 
 MASK = N_CLASSES
+
+
+def distill_loss(out: dict[str, torch.Tensor], teacher: dict[str, torch.Tensor], labels: torch.Tensor,
+                 only: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
+    """Soft targets from a teacher on the same ticks as slotnet_loss: presence BCE against the
+    teacher's probability, type KL(teacher || student) on GT event ticks, and (if the student has
+    the head) 1 - cosine between the student's mel-based guess and the teacher's MERT feature."""
+    valid = labels >= 0
+    if only is not None:
+        valid = valid & only
+    hit = valid & (labels > 0)
+    pres = F.binary_cross_entropy_with_logits(out["presence"][valid].float(), torch.sigmoid(teacher["presence"][valid].float()))
+    if hit.any():
+        typ = F.kl_div(F.log_softmax(out["type"][hit].float(), -1), F.log_softmax(teacher["type"][hit].float(), -1),
+                       log_target=True, reduction="batchmean")
+    else:
+        typ = out["type"].sum() * 0.0
+    res = {"kd_presence": pres, "kd_type": typ}
+    if "mert_pred" in out and "mert_mix" in teacher:
+        m = labels >= 0
+        res["kd_mert"] = 1 - F.cosine_similarity(out["mert_pred"][m].float(), teacher["mert_mix"][m].float(), dim=-1).mean()
+    return res
 
 
 def mask_labels(labels: torch.Tensor, gen: torch.Generator | None = None) -> tuple[torch.Tensor, torch.Tensor]:

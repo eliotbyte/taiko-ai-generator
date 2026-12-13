@@ -216,3 +216,50 @@ def test_rebalance_moves_the_closest_hits_and_spans():
     pt[7, 6] = 0.4  # second roll: closer to balloon
     out = rebalance(lab, pt, ka_share=0.25, big_share=0.25, balloon_share=0.5)
     assert out.tolist() == [1, 1, 2, 3, 5, 0, 9, 7, 0, 9]
+
+
+def test_add_sustains_fills_a_free_gap():
+    from slotnet.generate import add_sustains
+    lab = np.zeros(48, dtype=np.int8)
+    lab[[0, 2, 30]] = 1  # tick 2 is followed by 28 free ticks (> 2 beats of 12)
+    pt = np.full((48, 9), 0.01, dtype=np.float32)
+    pt[2, 4] = 0.6
+    out = add_sustains(lab, pt, rate=16 / 4)  # 4 beats → 1 head wanted
+    assert out[2] == 5 and out[30 - 6] == 9 and out[0] == 1 and out[30] == 1
+
+
+def test_repeat_motifs_copies_a_similar_earlier_measure():
+    from slotnet.generate import repeat_motifs, repeat_rate
+    meas = np.repeat(np.arange(4), 4)
+    lab = np.array([1, 0, 1, 0, 2, 0, 0, 0, 1, 0, 1, 1, 2, 0, 1, 0], dtype=np.int8)
+    rng = np.random.default_rng(0)
+    a, b = rng.normal(size=(4, 8)), rng.normal(size=(4, 8))
+    feat = np.concatenate([a, b, a + 0.01, b + 0.01])  # measures 2 and 0 sound alike
+    assert repeat_rate(lab, meas) == 0
+    out = repeat_motifs(lab, meas, feat, target=0.5)
+    assert out[8:12].tolist() == [1, 0, 1, 0] and repeat_rate(out, meas) > 0
+
+
+def test_distill_loss_teacher_with_mert_student_without():
+    import torch
+    from slotnet.net import NetConfig, SlotNet, distill_loss
+    b, s, t = 2, 20, 60
+    batch = {
+        "mel": torch.randn(b, t, 80), "slot_frame": torch.randint(0, t, (b, s)),
+        "pos": torch.randint(0, 12, (b, s)), "beat": torch.randint(0, 4, (b, s)),
+        "log_bpm": torch.zeros(b, s), "course": torch.zeros(b, dtype=torch.long),
+        "level": torch.zeros(b, dtype=torch.long), "slot_mask": torch.ones(b, s, dtype=torch.bool),
+        "mert": torch.randn(b, s, 3, 2, 768).half(),
+    }
+    labels = torch.randint(0, 3, (b, s))
+    teacher = SlotNet(NetConfig(d_model=32, n_layers=1, n_heads=2, mert_layers=2)).eval()
+    student = SlotNet(NetConfig(d_model=32, n_layers=1, n_heads=2, mert_distill=True)).train()
+    with torch.no_grad():
+        t_out = teacher({**batch, "want_mert": True})
+    out = student(batch)
+    kd = distill_loss(out, t_out, labels)
+    assert set(kd) == {"kd_presence", "kd_type", "kd_mert"} and all(torch.isfinite(v) for v in kd.values())
+    sum(kd.values()).backward()
+    assert student.mert_pred.weight.grad is not None
+    student.eval()
+    assert "mert_pred" not in student(batch)  # inference graph has no MERT anywhere
