@@ -19,8 +19,9 @@ download is one `.tja` with every difficulty (gogo time, demo start, score value
 loudness-matched.
 
 The page is a sequence of screens (any of them can start over with a new track): the track → the part to play
-(drag the edges of the cut on the waveform, click it to listen) → the chart (difficulty cards, stars, playback with
-the hit sounds, tempo and grid fixes) → title, artist and genre → download.
+and its tempo (drag the edges of the cut on the waveform, click it to listen; BPM, half/double, grid shift) → the chart
+(difficulty cards, stars, playback with the hit sounds; regenerated when the cut or tempo changed) → title, artist and
+genre → download. Font: Baloo 2 (OFL, `@fontsource/baloo-2`).
 
 1. Export the models once:
    `python workspace/slotnet/export_onnx.py --ckpt <cascade best.pt> --meta <meta best.pt> --out player/public/model`

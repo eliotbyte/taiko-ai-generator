@@ -5,6 +5,9 @@ import { parseTja } from "../tjaParser";
 import { cutAudio, type Trim } from "./trim.ts";
 import type { MetaInfo, WorkerIn, WorkerOut } from "./worker.ts";
 import { courseIconHtml, loadCustomIcons } from "./icons.ts";
+import "@fontsource/baloo-2/600.css";
+import "@fontsource/baloo-2/700.css";
+import "@fontsource/baloo-2/800.css";
 
 const COURSES = ["Easy", "Normal", "Hard", "Oni", "Edit"];
 const LABEL: Record<string, string> = { Easy: "Easy", Normal: "Normal", Hard: "Hard", Oni: "Oni", Edit: "Ura" };
@@ -13,13 +16,13 @@ type Screen = "loading" | "upload" | "cut" | "gen" | "meta" | "save";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const ui = {
-  steps: $("steps"), restart: $<HTMLButtonElement>("restart"),
+  title: $("screen-title"), restart: $<HTMLButtonElement>("restart"),
   scr: {
     loading: $("scr-loading"), upload: $("scr-upload"), cut: $("scr-cut"), gen: $("scr-gen"), meta: $("scr-meta"), save: $("scr-save"),
   } as Record<Screen, HTMLElement>,
-  loadingText: $("loading-text"), loadingBar: $("loading-bar"),
+  loadingText: $("loading-text"),
   drop: $("drop"), file: $<HTMLInputElement>("file"), dropMain: $("drop-main"), dropSub: $("drop-sub"),
-  cutInfo: $("cut-info"), cutPlay: $<HTMLButtonElement>("cut-play"), cutTime: $("cut-time"),
+  cutPlay: $<HTMLButtonElement>("cut-play"), cutTime: $("cut-time"),
   cutProgress: $("cut-progress"), cutProgressBar: $("cut-progress-bar"), cutProgressText: $("cut-progress-text"),
   overview: $<HTMLCanvasElement>("overview"), maxlen: $<HTMLSelectElement>("maxlen"),
   trimStartV: $("trim-start-v"), trimEndV: $("trim-end-v"), trimLen: $("trim-len"), trimAuto: $<HTMLButtonElement>("trim-auto"),
@@ -27,14 +30,13 @@ const ui = {
   metaTitle: $<HTMLInputElement>("meta-title"), metaArtist: $<HTMLInputElement>("meta-artist"),
   genre: $<HTMLSelectElement>("genre"), trackInfo: $("track-info"),
   bpm: $<HTMLInputElement>("bpm"), bpmHalf: $<HTMLButtonElement>("bpm-half"), bpmDouble: $<HTMLButtonElement>("bpm-double"), shift: $<HTMLButtonElement>("shift"),
-  gen: $<HTMLButtonElement>("btn-gen"), progress: $("progress"), progressBar: $("progress-bar"), progressText: $("progress-text"),
+  progress: $("progress"), progressBar: $("progress-bar"), progressText: $("progress-text"),
   courses: $("courses"),
   laneTitle: $("lane-title"), stats: $("stats"), canvas: $<HTMLCanvasElement>("canvas"),
   play: $<HTMLButtonElement>("btn-play"), seek: $<HTMLInputElement>("seek"), time: $("time-display"), dur: $("dur-display"),
-  volMusic: $<HTMLInputElement>("vol-music"), volSfx: $<HTMLInputElement>("vol-sfx"),
   backCut: $<HTMLButtonElement>("back-cut"), toMeta: $<HTMLButtonElement>("to-meta"),
   backGen: $<HTMLButtonElement>("back-gen"), toSave: $<HTMLButtonElement>("to-save"),
-  backMeta: $<HTMLButtonElement>("back-meta"), again: $<HTMLButtonElement>("again"), saveInfo: $("save-info"),
+  backMeta: $<HTMLButtonElement>("back-meta"), again: $<HTMLButtonElement>("again"), saveName: $("save-name"),
   dlTja: $<HTMLButtonElement>("dl-tja"), dlWav: $<HTMLButtonElement>("dl-wav"),
 };
 
@@ -53,6 +55,7 @@ const draw = (t: number) => {
   lane.draw(t);
   ui.time.textContent = fmtTime(t);
   if (!seeking) ui.seek.value = String(t);
+  ui.seek.style.setProperty("--p", `${(100 * t) / Math.max(1e-3, Number(ui.seek.max))}%`);
 };
 const player = new DemoPlayer(draw, () => setPlaying(false), sfx);
 player.setSfxSource("pred");
@@ -85,13 +88,15 @@ let wavBlob: Blob | null = null;
 let audioKey = "";
 
 function setPlaying(on: boolean) {
-  ui.play.textContent = on ? "❚❚" : "▶";
   ui.play.classList.toggle("on", on);
 }
 
 // ---------- screens
 let screen: Screen = "loading";
-const ORDER: Screen[] = ["upload", "cut", "gen", "meta", "save"];
+
+const TITLES: Record<Screen, string> = {
+  loading: "Getting ready", upload: "Pick a track", cut: "Pick the part", gen: "Your chart", meta: "About the song", save: "Save",
+};
 
 function go(s: Screen) {
   if (s !== "gen" && player.playing) {
@@ -102,30 +107,15 @@ function go(s: Screen) {
   screen = s;
   for (const [k, el] of Object.entries(ui.scr)) el.hidden = k !== s;
   ui.restart.hidden = s === "loading" || s === "upload";
-  renderSteps();
+  ui.title.textContent = TITLES[s];
   if (s === "cut") requestAnimationFrame(drawOverview);
-  if (s === "gen") requestAnimationFrame(() => { lane.resize(); draw(player.currentTime); });
-  if (s === "save") ui.saveInfo.textContent = `${baseName()}.tja · ${baseName()}.wav`;
-  window.scrollTo({ top: 0 });
-}
-
-/** a step can be opened once what it needs exists */
-function reachable(s: Screen): boolean {
-  if (s === "upload") return screen !== "loading";
-  if (s === "cut") return !!analysis;
-  if (s === "gen") return !!analysis && (!!tja || busy);
-  return !!tja;
-}
-
-function renderSteps() {
-  const cur = ORDER.indexOf(screen);
-  for (const li of ui.steps.querySelectorAll<HTMLLIElement>("li")) {
-    const k = li.dataset.step as Screen, i = ORDER.indexOf(k);
-    li.classList.toggle("on", k === screen);
-    li.classList.toggle("done", i < cur);
-    li.classList.toggle("link", k !== screen && k !== "upload" && reachable(k));
+  if (s === "gen") {
+    // the cut or the tempo changed since the shown charts: generate them again
+    if (analysis && cutKeyOf() !== genKey) void generateSong();
+    requestAnimationFrame(() => { lane.resize(); draw(player.currentTime); });
   }
-  ui.steps.hidden = screen === "loading";
+  if (s === "save") ui.saveName.textContent = baseName();
+  window.scrollTo({ top: 0 });
 }
 
 /** Plain playback of the whole track on the "part" screen. */
@@ -150,10 +140,9 @@ const preview = {
     this.startAt = this.ctx.currentTime;
     src.start(0, this.from);
     src.onended = () => {
-      if (this.src === src) { this.from = this.time(); this.src = null; ui.cutPlay.textContent = "▶"; ui.cutPlay.classList.remove("on"); }
+      if (this.src === src) { this.from = this.time(); this.src = null; ui.cutPlay.classList.remove("on"); }
     };
     this.src = src;
-    ui.cutPlay.textContent = "❚❚";
     ui.cutPlay.classList.add("on");
     const tick = () => {
       if (this.src !== src) return;
@@ -171,7 +160,6 @@ const preview = {
     s.onended = null;
     s.stop();
     this.from = t;
-    ui.cutPlay.textContent = "▶";
     ui.cutPlay.classList.remove("on");
   },
   seek(t: number) {
@@ -201,7 +189,7 @@ function progress(stage: string | null, f = 0) {
 }
 
 const cutKeyOf = () => (trim ? `${trim.start}:${trim.end}:${trim.fade}:${bpm}:${shift}` : "");
-const markStale = () => ui.gen.classList.toggle("stale", !!genKey && cutKeyOf() !== genKey);
+const markStale = () => {};
 
 // ---------- course strip: the shown course opens into a wide card, the others stay narrow
 const wheel = { track: null as HTMLDivElement | null, cards: new Map<string, HTMLDivElement>() };
@@ -213,18 +201,6 @@ const STAR = `<svg class="wstar" viewBox="-2 -2 28 28" aria-hidden="true"><path 
 
 function buildWheel() {
   ui.courses.innerHTML = "";
-  const prev = document.createElement("button");
-  prev.className = "wheel-arrow prev";
-  prev.type = "button";
-  prev.title = "easier";
-  prev.textContent = "‹";
-  prev.addEventListener("click", () => stepView(-1));
-  const next = document.createElement("button");
-  next.className = "wheel-arrow next";
-  next.type = "button";
-  next.title = "harder";
-  next.textContent = "›";
-  next.addEventListener("click", () => stepView(1));
   const track = document.createElement("div");
   track.className = "wheel-track";
   let last = 0;
@@ -243,7 +219,7 @@ function buildWheel() {
     track.append(card);
     wheel.cards.set(c, card);
   }
-  ui.courses.append(prev, track, next);
+  ui.courses.append(track);
   wheel.track = track;
 }
 
@@ -393,14 +369,12 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     analysis = m;
     bpm = Math.round((m.varying ?? m.tempo.bpm) * 100) / 100;
     shift = 0;
-    ui.shift.textContent = "grid +0 beat";
+    ui.shift.textContent = "Grid +0";
     ui.bpm.value = String(bpm);
     setTrim(m.trim);
     preview.seek(m.trim.start);
-    ui.cutInfo.textContent = `track ${fmtTime(m.duration)}`;
     ui.toGen.disabled = false;
     progress(null);
-    renderSteps();
     ui.trackInfo.textContent = (m.sections
       ? `tempo changes: ${m.sections.map((b) => b.toFixed(1)).join(" → ")} BPM; the chart follows it (typing a BPM makes it constant)`
       : m.varying
@@ -428,9 +402,7 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
   } else if (m.type === "done") {
     busy = false;
     progress(null);
-    ui.gen.disabled = false;
     ui.toMeta.disabled = !tja;
-    renderSteps();
     // the hardest queued course first: its regeneration also redoes the easier ones
     const next = ["Edit", "Oni", "Hard", "Normal", "Easy"].find((k) => queued.has(k));
     if (next) {
@@ -442,7 +414,6 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     download(`${baseName()}.tja`, new Blob([m.tja], { type: "text/plain" }));
   } else if (m.type === "error") {
     busy = false;
-    ui.gen.disabled = false;
     progress(null);
     if (screen === "loading") ui.loadingText.textContent = `The model failed to load: ${m.message}`;
     ui.stats.textContent = `Error: ${m.message}`;
@@ -477,7 +448,6 @@ async function loadFile(f: File) {
   ui.metaArtist.value = guess.artist;
   ui.genre.value = "";
   ui.trackInfo.textContent = "";
-  ui.cutInfo.textContent = `track ${fmtTime(audio.duration)}`;
   ui.toGen.disabled = true;
   ui.toMeta.disabled = true;
   trim = null;
@@ -538,7 +508,6 @@ async function mono22k(b: AudioBuffer): Promise<Float32Array> {
 async function analyze() {
   if (!audio) return;
   busy = true;
-  ui.gen.disabled = true;
   ui.toGen.disabled = true;
   progress("analyze", 0);
   const y = await mono22k(audio);
@@ -675,7 +644,6 @@ async function generateSong() {
   genKey = cutKeyOf();
   markStale();
   busy = true;
-  ui.gen.disabled = true;
   progress("mel", 0);
   send({ type: "song", trim, bpm, shift, pinned, ura: uraChoice });
 }
@@ -808,10 +776,7 @@ ui.cutPlay.addEventListener("click", () => {
   else preview.play(trim && (preview.from < trim.start || preview.from >= trim.end) ? trim.start : preview.from);
 });
 
-ui.toGen.addEventListener("click", () => {
-  go("gen");
-  if (cutKeyOf() !== genKey) void generateSong();
-});
+ui.toGen.addEventListener("click", () => go("gen"));
 ui.backCut.addEventListener("click", () => go("cut"));
 ui.toMeta.addEventListener("click", () => go("meta"));
 ui.backGen.addEventListener("click", () => go("gen"));
@@ -819,15 +784,7 @@ ui.toSave.addEventListener("click", () => go("save"));
 ui.backMeta.addEventListener("click", () => go("meta"));
 ui.again.addEventListener("click", restart);
 ui.restart.addEventListener("click", restart);
-ui.steps.addEventListener("click", (e) => {
-  const li = (e.target as HTMLElement).closest("li");
-  const k = li?.dataset.step as Screen | undefined;
-  if (!k || k === screen || k === "upload" || !reachable(k)) return;
-  if (k === "gen" && cutKeyOf() !== genKey && !busy) {
-    go("gen");
-    void generateSong();
-  } else go(k);
-});
+
 const setBpm = (v: number) => {
   if (!Number.isFinite(v) || v < 40 || v > 400) return;
   bpm = Math.round(v * 100) / 100;
@@ -839,10 +796,8 @@ ui.bpmHalf.addEventListener("click", () => setBpm(bpm / 2));
 ui.bpmDouble.addEventListener("click", () => setBpm(bpm * 2));
 ui.shift.addEventListener("click", () => {
   shift = (shift + 0.5) % 4;
-  ui.shift.textContent = `grid +${shift} beat`;
-  void generateSong();
+  ui.shift.textContent = `Grid +${shift}`;
 });
-ui.gen.addEventListener("click", () => void generateSong());
 
 ui.play.addEventListener("click", () => void togglePlay());
 ui.seek.addEventListener("input", () => {
@@ -850,13 +805,8 @@ ui.seek.addEventListener("input", () => {
   player.seek(Number(ui.seek.value));
   seeking = false;
 });
-const applyVol = () => {
-  player.setMusicVolume(Number(ui.volMusic.value));
-  sfx.setVolume(Number(ui.volSfx.value));
-};
-ui.volMusic.addEventListener("input", applyVol);
-ui.volSfx.addEventListener("input", applyVol);
-applyVol();
+player.setMusicVolume(0.6);
+sfx.setVolume(0.9);
 ui.dlTja.addEventListener("click", () => {
   const { title, artist } = meta();
   send({ type: "export", head: { title, subtitle: artist || undefined, genre: ui.genre.value || metaInfo?.genre, wave: `${baseName()}.wav` } });
@@ -887,7 +837,6 @@ const resize = () => {
 };
 window.addEventListener("resize", resize);
 resize();
-renderSteps();
 send({ type: "init", base: new URL("model/", document.baseURI).href, backend: new URLSearchParams(location.search).get("backend") });
 
 // ?src=<url>: load a track by URL (e.g. /api/audio/... from the local dataset server)

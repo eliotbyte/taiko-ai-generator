@@ -8,25 +8,17 @@
     <link rel="stylesheet" href="/src/gen/app.css" />
   </head>
   <body>
-    <div id="app">
-      <header class="top">
-        <div class="brand"><span class="dot don"></span><span class="dot ka"></span>Taiko generator</div>
-        <ol class="steps" id="steps">
-          <li data-step="upload"><span>1</span>Track</li>
-          <li data-step="cut"><span>2</span>Part</li>
-          <li data-step="gen"><span>3</span>Chart</li>
-          <li data-step="meta"><span>4</span>Details</li>
-          <li data-step="save"><span>5</span>Save</li>
-        </ol>
-        <button class="btn ghost" id="restart" type="button" hidden>New track</button>
+    <div id="app" class="game">
+      <header class="bar">
+        <h1 class="screen-title" id="screen-title">Loading</h1>
+        <button class="pill yellow" id="restart" type="button" hidden>New track</button>
       </header>
 
       <!-- model loading -->
       <section class="screen" id="scr-loading">
         <div class="loading">
           <div class="spinner"></div>
-          <div class="loading-text" id="loading-text">Loading the model…</div>
-          <div class="progress slim"><div class="bar" id="loading-bar"></div></div>
+          <div class="otext big" id="loading-text">Loading the model…</div>
         </div>
       </section>
 
@@ -45,107 +37,89 @@
       </label>
       </section>
 
-      <!-- 2. the part to play -->
+      <!-- 2. the part to play, tempo -->
       <section class="screen" id="scr-cut" hidden>
-        <div class="panel">
-          <div class="row">
-            <h2 class="title">Pick the part to play</h2>
-            <span class="spacer"></span>
-            <span class="muted" id="cut-info"></span>
-          </div>
+        <div class="card">
           <canvas id="overview" class="overview"></canvas>
           <div class="row">
-            <button id="cut-play" class="play" type="button" aria-label="Play">▶</button>
-            <span class="time" id="cut-time">0:00</span>
-            <span class="cut-range">from <b id="trim-start-v">0:00</b> to <b id="trim-end-v">0:00</b> · <b id="trim-len">0:00</b></span>
+            <button id="cut-play" class="round-play" type="button" aria-label="Play"><span class="tri"></span></button>
+            <span class="otext" id="cut-time">0:00</span>
+            <span class="chip"><b id="trim-start-v">0:00</b> – <b id="trim-end-v">0:00</b> · <b id="trim-len">0:00</b></span>
             <span class="spacer"></span>
-            <label class="field">Length
-              <select id="maxlen">
-                <option value="95">up to 1:35</option>
-                <option value="120">up to 2:00</option>
-                <option value="135" selected>up to 2:15</option>
-                <option value="180">up to 3:00</option>
-                <option value="100000">full track</option>
-              </select>
-            </label>
-            <button class="btn small" id="trim-auto" type="button">Auto</button>
+            <select class="pill-select" id="maxlen" aria-label="Length">
+              <option value="95">up to 1:35</option>
+              <option value="120">up to 2:00</option>
+              <option value="135" selected>up to 2:15</option>
+              <option value="180">up to 3:00</option>
+              <option value="100000">full track</option>
+            </select>
+            <button class="pill small white" id="trim-auto" type="button">Auto</button>
           </div>
-          <div class="progress" id="cut-progress" hidden><div class="bar" id="cut-progress-bar"></div><span id="cut-progress-text"></span></div>
+          <div class="row tempo">
+            <span class="label">BPM</span>
+            <input class="pill-input" id="bpm" type="number" min="40" max="400" step="0.01" />
+            <button class="pill small white" id="bpm-half" type="button" title="half tempo">÷2</button>
+            <button class="pill small white" id="bpm-double" type="button" title="double tempo">×2</button>
+            <button class="pill small white" id="shift" type="button" title="notes between the beats? move the grid by half a beat">Grid +0</button>
+            <span class="note" id="track-info"></span>
+          </div>
+          <div class="gauge" id="cut-progress" hidden><div class="fill" id="cut-progress-bar"></div><span id="cut-progress-text"></span></div>
         </div>
-        <div class="nav">
+        <nav class="foot">
           <span class="spacer"></span>
-          <button class="btn primary big" id="to-gen" type="button" disabled>Generate →</button>
-        </div>
+          <button class="pill red big" id="to-gen" type="button" disabled>Generate</button>
+        </nav>
       </section>
 
       <!-- 3. chart -->
       <section class="screen" id="scr-gen" hidden>
-        <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div><span id="progress-text"></span></div>
+        <div class="gauge" id="progress" hidden><div class="fill" id="progress-bar"></div><span id="progress-text"></span></div>
         <section class="courses" id="courses" hidden></section>
-        <section class="lane-wrap" id="lane-panel">
-          <div class="lane-head">
-            <span class="lane-name pred" id="lane-title">Chart</span>
-            <span class="lane-stats" id="stats"></span>
-          </div>
+        <section class="lane-frame" id="lane-panel">
           <canvas id="canvas"></canvas>
         </section>
-        <footer class="transport">
-          <button id="btn-play" class="play" type="button" aria-label="Play" disabled>▶</button>
-          <span id="time-display" class="time">0:00</span>
+        <div class="player">
+          <button id="btn-play" class="round-play" type="button" aria-label="Play" disabled><span class="tri"></span></button>
           <input id="seek" class="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position" />
-          <span id="dur-display" class="time">0:00</span>
-          <label class="vol">Music <input id="vol-music" type="range" min="0" max="1" step="0.01" value="0.6" /></label>
-          <label class="vol">Hits <input id="vol-sfx" type="range" min="0" max="1.5" step="0.01" value="0.9" /></label>
-        </footer>
-        <div class="panel tempo">
-          <div class="row">
-            <label class="field">BPM <input id="bpm" type="number" min="40" max="400" step="0.01" /></label>
-            <button class="btn small" id="bpm-half" type="button" title="half tempo">÷2</button>
-            <button class="btn small" id="bpm-double" type="button" title="double tempo">×2</button>
-            <button class="btn small" id="shift" type="button" title="notes between the beats? move the grid by half a beat">grid +0 beat</button>
-            <span class="muted" id="track-info"></span>
-            <span class="spacer"></span>
-            <button class="btn small" id="btn-gen" type="button">Regenerate</button>
-          </div>
+          <span class="otext"><span id="time-display">0:00</span> / <span id="dur-display">0:00</span></span>
         </div>
-        <div class="nav">
-          <button class="btn big" id="back-cut" type="button">← Part</button>
+        <span hidden><span id="lane-title"></span><span id="stats"></span></span>
+        <nav class="foot">
+          <button class="pill white big" id="back-cut" type="button">Back</button>
           <span class="spacer"></span>
-          <button class="btn primary big" id="to-meta" type="button" disabled>Next →</button>
-        </div>
+          <button class="pill red big" id="to-meta" type="button" disabled>Next</button>
+        </nav>
       </section>
 
       <!-- 4. details -->
       <section class="screen" id="scr-meta" hidden>
-        <div class="panel form">
-          <h2 class="title">About the song</h2>
-          <label class="ffield">Title <input id="meta-title" type="text" placeholder="song title" /></label>
-          <label class="ffield">Artist <input id="meta-artist" type="text" placeholder="artist" /></label>
-          <label class="ffield">Genre <select id="genre"></select></label>
+        <div class="card form">
+          <label class="ffield"><span class="label">Title</span><input class="pill-input wide" id="meta-title" type="text" placeholder="song title" /></label>
+          <label class="ffield"><span class="label">Artist</span><input class="pill-input wide" id="meta-artist" type="text" placeholder="artist" /></label>
+          <label class="ffield"><span class="label">Genre</span><select class="pill-select wide" id="genre"></select></label>
         </div>
-        <div class="nav">
-          <button class="btn big" id="back-gen" type="button">← Chart</button>
+        <nav class="foot narrow">
+          <button class="pill white big" id="back-gen" type="button">Back</button>
           <span class="spacer"></span>
-          <button class="btn primary big" id="to-save" type="button">Save →</button>
-        </div>
+          <button class="pill red big" id="to-save" type="button">Save</button>
+        </nav>
       </section>
 
       <!-- 5. save -->
       <section class="screen" id="scr-save" hidden>
-        <div class="panel save">
-          <h2 class="title">Ready to play</h2>
-          <div class="muted" id="save-info"></div>
+        <div class="card save">
+          <div class="otext big" id="save-name"></div>
           <div class="save-buttons">
-            <button class="btn primary big" id="dl-tja" type="button">Download .tja</button>
-            <button class="btn primary big" id="dl-wav" type="button">Download audio</button>
+            <button class="pill red big" id="dl-tja" type="button">Chart .tja</button>
+            <button class="pill blue big" id="dl-wav" type="button">Audio .wav</button>
           </div>
-          <div class="muted">Put both files in one folder of your game's song list.</div>
+          <div class="note dark">Put both files in one folder of your game's song list.</div>
         </div>
-        <div class="nav">
-          <button class="btn big" id="back-meta" type="button">← Details</button>
+        <nav class="foot narrow">
+          <button class="pill white big" id="back-meta" type="button">Back</button>
           <span class="spacer"></span>
-          <button class="btn big" id="again" type="button">Another track</button>
-        </div>
+          <button class="pill yellow big" id="again" type="button">Another track</button>
+        </nav>
       </section>
     </div>
     <script type="module" src="/src/gen/app.ts"></script>
