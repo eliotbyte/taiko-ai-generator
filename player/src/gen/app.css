@@ -1264,3 +1264,15 @@ canvas.overview,
   height: 22px;
   transform: translate(-50%, -50%);
 }
+
+/* button colours from the lane: red = don, blue = ka; text outlined in the button's own shade */
+.pill.red { --bg: #f2502e; --hl: #ffb8a0; --sh: #b02a12; }
+.pill.blue { --bg: #47b8d4; --hl: #bdeef8; --sh: #1f7f99; }
+.pill.yellow { --sh: #c47a00; }
+.round-play { background: #f2502e; --hl: #ffb8a0; --sh: #b02a12; }
+.pill:not(.white) {
+  -webkit-text-stroke-color: var(--sh);
+}
+.gauge span {
+  -webkit-text-stroke-color: #b06d00;
+}
