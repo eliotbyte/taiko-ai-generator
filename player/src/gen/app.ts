@@ -39,7 +39,7 @@ const ui = {
   play: $<HTMLButtonElement>("btn-play"), seek: $<HTMLInputElement>("seek"), time: $("time-display"), dur: $("dur-display"),
   backCut: $<HTMLButtonElement>("back-cut"), toMeta: $<HTMLButtonElement>("to-meta"),
   backGen: $<HTMLButtonElement>("back-gen"), toSave: $<HTMLButtonElement>("to-save"),
-  backMeta: $<HTMLButtonElement>("back-meta"), again: $<HTMLButtonElement>("again"), saveTitle: $("save-title"), saveSub: $("save-sub"), saveCourses: $("save-courses"),
+  backMeta: $<HTMLButtonElement>("back-meta"), again: $<HTMLButtonElement>("again"), saveTitle: $("save-title"), saveSub: $("save-sub"), saveGenre: $("save-genre"), saveCourses: $("save-courses"),
   dlZip: $<HTMLButtonElement>("dl-zip"),
 };
 
@@ -862,7 +862,8 @@ function renderSave() {
   const { title, artist } = meta();
   ui.saveTitle.textContent = title;
   const genre = (ui.genre.selectedOptions[0]?.textContent ?? "").replace(/\s*\(auto\)$/, "");
-  ui.saveSub.textContent = [artist, genre].filter(Boolean).join(" · ");
+  ui.saveSub.textContent = artist;
+  ui.saveGenre.textContent = genre;
   ui.saveCourses.innerHTML = "";
   for (const c of COURSES) {
     const st = state.get(c);

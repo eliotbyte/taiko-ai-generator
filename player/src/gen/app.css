@@ -1667,3 +1667,16 @@ body {
 .save-courses {
   gap: 30px;
 }
+
+/* save: the genre as a small spaced-out caption above the title */
+.save-genre {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #ff8fc0;
+  margin-bottom: 2px;
+}
+.save-genre:empty {
+  display: none;
+}
