@@ -1582,3 +1582,28 @@ body {
   color: #c9bde0;
   font-size: 19px;
 }
+
+/* save: difficulties as small tags, the song stays the main thing */
+.save-courses {
+  gap: 8px;
+  margin: 16px 0 26px;
+}
+.scourse {
+  width: auto;
+  height: auto;
+  flex-direction: row;
+  gap: 8px;
+  padding: 3px 12px 3px 14px;
+  border-radius: 999px;
+  border-width: 3px;
+  box-shadow: inset 0 0 0 2px #ffffff99;
+}
+.scourse .wicon {
+  display: none;
+}
+.scourse .wname {
+  font-size: 15px;
+}
+.scourse .wstars {
+  font-size: 15px;
+}
