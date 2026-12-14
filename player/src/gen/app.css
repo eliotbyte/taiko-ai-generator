@@ -1205,3 +1205,50 @@ canvas.overview,
 .pill.blue { --bg: #45b6e4; }
 .pill.white { --bg: #f6f2fb; }
 .round-play { background: #f84a32; }
+
+/* Ura switch: own check box */
+.wura {
+  position: relative;
+  gap: 8px;
+  font-size: 15px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 12px;
+  box-shadow: none;
+  filter: drop-shadow(0 3px 0 var(--ink));
+}
+.wura input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+}
+.wcheck {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: var(--ol) solid var(--ink);
+  border-radius: 8px;
+  background: #fff;
+  display: grid;
+  place-items: center;
+}
+.wcheck svg {
+  width: 24px;
+  height: 24px;
+  visibility: hidden;
+}
+.wura:has(input:checked) .wcheck {
+  background: #ffc93a;
+}
+.wura:has(input:checked) .wcheck svg {
+  visibility: visible;
+}
+.wura:has(input:focus-visible) .wcheck {
+  outline: 3px solid #ffffffaa;
+  outline-offset: 2px;
+}
+.wura:has(input:disabled) {
+  cursor: default;
+}

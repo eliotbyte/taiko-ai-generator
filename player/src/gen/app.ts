@@ -198,6 +198,7 @@ const wheel = { track: null as HTMLDivElement | null, cards: new Map<string, HTM
 void loadCustomIcons().then(() => wheel.track && renderCourses());
 
 /** rounded star with the same dark outline as the card text */
+const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.5 4.5 8.5-9.5" fill="none" stroke="#1d1626" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 12.5l4.5 4.5 8.5-9.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const STAR = `<svg class="wstar" viewBox="-4 -4 32 32" aria-hidden="true"><path d="M12 1.8l3.05 6.4 6.95.85-5.1 4.8 1.3 6.95L12 17.4l-6.2 3.4 1.3-6.95-5.1-4.8 6.95-.85z" fill="#ffe05a" stroke="#121016" stroke-width="8" vector-effect="non-scaling-stroke" stroke-linejoin="round" paint-order="stroke"/></svg>`;
 
 function buildWheel() {
@@ -255,7 +256,7 @@ function renderCourses() {
     minus.textContent = "−";
     minus.title = "fewer stars";
     minus.disabled = off || lv <= 1 || ad !== 0;
-    minus.addEventListener("click", (e) => { e.stopPropagation(); setLevel(c, lv - 1); });
+    minus.addEventListener("click", (e) => { e.stopPropagation(); bumpLevel(c, lv - 1); });
     const val = document.createElement("span");
     val.className = "wstars";
     val.innerHTML = `${STAR}<span>${lv}</span>`;
@@ -264,7 +265,7 @@ function renderCourses() {
     plus.textContent = "+";
     plus.title = "more stars";
     plus.disabled = off || lv >= 10 || ad !== 0;
-    plus.addEventListener("click", (e) => { e.stopPropagation(); setLevel(c, lv + 1); });
+    plus.addEventListener("click", (e) => { e.stopPropagation(); bumpLevel(c, lv + 1); });
     stars.append(minus, val, plus);
     const s = document.createElement("div");
     s.className = "wstate" + (st?.status === "pending" ? " busy" : "");
@@ -289,7 +290,10 @@ function renderCourses() {
       cb.disabled = ad !== 0;
       cb.addEventListener("click", (e) => e.stopPropagation());
       cb.addEventListener("change", () => setUra(cb.checked));
-      lab.append(cb, off ? (uraChoice === null ? "add Ura (auto: none)" : "add Ura") : uraChoice === null ? "Ura on (auto)" : "Ura on");
+      const box = document.createElement("span");
+      box.className = "wcheck";
+      box.innerHTML = CHECK;
+      lab.append(cb, box, off ? (uraChoice === null ? "add Ura (auto: none)" : "add Ura") : uraChoice === null ? "Ura on (auto)" : "Ura on");
       lab.title = metaInfo ? `the model gives this song an Ura with p = ${metaInfo.ura.toFixed(2)}` : "";
       lab.addEventListener("click", (e) => e.stopPropagation());
       info.append(lab);
@@ -302,6 +306,22 @@ function setView(c: string) {
   localStorage.setItem("gen.view", c);
   renderCourses();
   void show();
+}
+
+/** + and − only change the number; the chart is generated once the clicks have stopped for a while */
+const LEVEL_WAIT = 1500;
+const levelTimers = new Map<string, number>();
+
+function bumpLevel(c: string, lv: number) {
+  pinned[c] = lv;
+  const st = state.get(c);
+  if (st) st.level = lv;
+  renderCourses();
+  clearTimeout(levelTimers.get(c));
+  levelTimers.set(c, window.setTimeout(() => {
+    levelTimers.delete(c);
+    if (state.get(c) && pinned[c] === lv) setLevel(c, lv);
+  }, LEVEL_WAIT));
 }
 
 /** star changes made while something is generating: applied when it is done */
@@ -480,6 +500,8 @@ function resetDrop() {
 
 /** back to the first step; the model stays loaded */
 function restart() {
+  for (const t of levelTimers.values()) clearTimeout(t);
+  levelTimers.clear();
   player.pause();
   setPlaying(false);
   preview.pause();
