@@ -107,6 +107,7 @@ function go(s: Screen) {
   }
   if (s !== "cut") preview.pause();
   screen = s;
+  document.body.dataset.screen = s;
   for (const [k, el] of Object.entries(ui.scr)) el.hidden = k !== s;
   ui.restart.hidden = s === "loading" || s === "upload";
   ui.title.textContent = TITLES[s];
