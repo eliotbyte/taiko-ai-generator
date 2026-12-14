@@ -1384,16 +1384,16 @@ body[data-screen="upload"] .mascot {
 }
 .screen-title {
   display: inline-block;
-  transform-origin: 50% 80%;
-  animation: title-rock 3.2s ease-in-out infinite;
+  transform-origin: 50% 50%;
+  animation: title-rock 4.5s ease-in-out infinite;
 }
 @keyframes title-rock {
   0%,
   100% {
-    transform: rotate(-2.5deg) translateY(0);
+    transform: rotate(-1.6deg) translateY(0);
   }
   50% {
-    transform: rotate(1deg) translateY(-3px);
+    transform: rotate(0.4deg) translateY(-2px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
