@@ -1390,10 +1390,10 @@ body[data-screen="upload"] .mascot {
 @keyframes title-rock {
   0%,
   100% {
-    transform: rotate(-1.6deg) translateY(0);
+    transform: rotate(-1deg);
   }
   50% {
-    transform: rotate(0.4deg) translateY(-2px);
+    transform: rotate(1deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
