@@ -1081,25 +1081,25 @@ ui.tempoDone.addEventListener("click", () => {
 });
 
 ui.play.addEventListener("click", () => void togglePlay());
-// dragging the slider: the music keeps playing, jumping at most every SCRUB_MS so each jump is heard;
-// the exact place is taken on release. The slider is left alone by playback while it is held.
-const SCRUB_MS = 200;
-let lastScrub = 0;
-ui.seek.addEventListener("pointerdown", () => (seeking = true));
+// dragging the slider pauses the music; it plays on from the new place on release, if it was playing
+let resumeAfterScrub = false;
+ui.seek.addEventListener("pointerdown", () => {
+  seeking = true;
+  resumeAfterScrub = player.playing;
+  if (resumeAfterScrub) player.pause();
+});
 const endScrub = () => {
   if (!seeking) return;
   seeking = false;
   player.seek(Number(ui.seek.value));
+  if (resumeAfterScrub) void player.play();
+  resumeAfterScrub = false;
 };
 window.addEventListener("pointerup", endScrub);
 window.addEventListener("pointercancel", endScrub);
 ui.seek.addEventListener("input", () => {
-  const now = performance.now();
-  if (!seeking || !player.playing || now - lastScrub >= SCRUB_MS) {
-    lastScrub = now;
-    player.seek(Number(ui.seek.value));
-  }
-  draw(player.currentTime);
+  player.seek(Number(ui.seek.value));
+  draw(Number(ui.seek.value));
 });
 ui.seek.addEventListener("change", endScrub);
 player.setMusicVolume(0.6);
