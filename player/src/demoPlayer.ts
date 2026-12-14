@@ -226,6 +226,8 @@ export class DemoPlayer {
   async play() {
     if (!this.audio) return;
     await this.sfx.resume();
+    // an ended track restarts from 0 on play(): rewind first, or the hit cursor stays at the end
+    if (this.audio.ended || this.audio.currentTime >= this.duration - 0.05) this.audio.currentTime = 0;
     this.seekStreams(this.audio.currentTime);
     await this.audio.play();
     const ctx = this.sfx.ac();
