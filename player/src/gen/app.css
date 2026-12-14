@@ -1252,3 +1252,15 @@ canvas.overview,
 .wura:has(input:disabled) {
   cursor: default;
 }
+/* the tick is bigger than the box's inside: centre it on the box, not in the grid cell */
+.wcheck {
+  position: relative;
+}
+.wcheck svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+}
