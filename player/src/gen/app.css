@@ -1185,3 +1185,10 @@ canvas.overview,
   background: conic-gradient(#ff5a46 0 25%, #fff7e8 25% 50%, #2a9fd6 50% 75%, #fff7e8 75%);
   animation: spin 1s linear infinite;
 }
+/* the digit's box trimmed to its ink (cap height to baseline), so centring the boxes centres the ink;
+   the star's ink sits 0.7 of 32 units above its box's centre */
+.wstars span {
+  text-box: trim-both cap alphabetic;
+  line-height: 1;
+  transform: translateY(-0.022em);
+}
