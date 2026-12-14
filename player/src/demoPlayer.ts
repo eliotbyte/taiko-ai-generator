@@ -166,6 +166,8 @@ export class DemoPlayer {
   private sfxSource: SfxSource = "pred";
   private offsetSec = 0;
   private musicVolume = 0.55;
+  /** where to go once the seek in flight is done (null: nowhere) */
+  private pendingSeek: number | null = null;
 
   constructor(
     private onTick: (timeSec: number) => void,
@@ -205,6 +207,7 @@ export class DemoPlayer {
 
   async loadAudio(url: string, onDuration?: (d: number) => void) {
     this.pause();
+    this.pendingSeek = null;
     this.audio = new Audio(url);
     if (onDuration) this.audio.addEventListener("durationchange", () => onDuration(this.duration));
     this.audio.preload = "auto";
@@ -212,6 +215,15 @@ export class DemoPlayer {
     await new Promise<void>((resolve, reject) => {
       this.audio!.addEventListener("canplaythrough", () => resolve(), { once: true });
       this.audio!.addEventListener("error", () => reject(new Error("failed to load audio")), { once: true });
+    });
+    // while the slider is dragged, only one seek runs at a time and the last position waits for it: a seek cut short
+    // by the next one keeps the audio silent until the drag stops
+    this.audio.addEventListener("seeked", () => {
+      if (this.pendingSeek === null || !this.audio) return;
+      const t = this.pendingSeek;
+      this.pendingSeek = null;
+      this.audio.currentTime = t;
+      this.seekStreams(t);
     });
     this.audio.addEventListener("ended", () => {
       cancelAnimationFrame(this.raf);
@@ -272,9 +284,16 @@ export class DemoPlayer {
 
   seek(t: number) {
     if (!this.audio) return;
-    this.audio.currentTime = Math.max(0, Math.min(t, this.duration || t));
-    this.seekStreams(this.audio.currentTime);
-    if (!this.playing) this.onTick(this.audio.currentTime);
+    t = Math.max(0, Math.min(t, this.duration || t));
+    if (this.audio.seeking) {
+      this.pendingSeek = t;
+      if (!this.playing) this.onTick(t);
+      return;
+    }
+    this.pendingSeek = null;
+    this.audio.currentTime = t;
+    this.seekStreams(t);
+    if (!this.playing) this.onTick(t);
   }
 }
 

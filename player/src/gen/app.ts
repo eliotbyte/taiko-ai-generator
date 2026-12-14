@@ -56,9 +56,11 @@ const sfx = new SfxEngine();
 let seeking = false;
 const draw = (t: number) => {
   lane.draw(t);
-  ui.time.textContent = fmtTime(t);
+  // while the slider is held, the time and the fill follow the thumb, not the music
+  const shown = seeking ? Number(ui.seek.value) : t;
+  ui.time.textContent = fmtTime(shown);
   if (!seeking) ui.seek.value = String(t);
-  ui.seek.style.setProperty("--f", String(Math.min(1, Math.max(0, t / Math.max(1e-3, Number(ui.seek.max))))));
+  ui.seek.style.setProperty("--f", String(Math.min(1, Math.max(0, shown / Math.max(1e-3, Number(ui.seek.max))))));
 };
 const player = new DemoPlayer(draw, () => setPlaying(false), sfx);
 /** stop and go back to the start: a new chart (or a new track) plays from 0:00 */
@@ -1079,11 +1081,27 @@ ui.tempoDone.addEventListener("click", () => {
 });
 
 ui.play.addEventListener("click", () => void togglePlay());
-ui.seek.addEventListener("input", () => {
-  seeking = true;
-  player.seek(Number(ui.seek.value));
+// dragging the slider: the music keeps playing, jumping at most every SCRUB_MS so each jump is heard;
+// the exact place is taken on release. The slider is left alone by playback while it is held.
+const SCRUB_MS = 200;
+let lastScrub = 0;
+ui.seek.addEventListener("pointerdown", () => (seeking = true));
+const endScrub = () => {
+  if (!seeking) return;
   seeking = false;
+  player.seek(Number(ui.seek.value));
+};
+window.addEventListener("pointerup", endScrub);
+window.addEventListener("pointercancel", endScrub);
+ui.seek.addEventListener("input", () => {
+  const now = performance.now();
+  if (!seeking || !player.playing || now - lastScrub >= SCRUB_MS) {
+    lastScrub = now;
+    player.seek(Number(ui.seek.value));
+  }
+  draw(player.currentTime);
 });
+ui.seek.addEventListener("change", endScrub);
 player.setMusicVolume(0.6);
 sfx.setVolume(0.9);
 ui.dlZip.addEventListener("click", () => {
