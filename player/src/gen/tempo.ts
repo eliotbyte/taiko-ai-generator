@@ -229,6 +229,8 @@ export interface BeatTrack {
   bpm: number;
   /** the tempo drifts: beats differ from a constant grid by more than `constTol` */
   varying: boolean;
+  /** BPM of each section when the track changes tempo */
+  sections?: number[];
 }
 
 export interface TrackOptions {
@@ -241,6 +243,19 @@ export interface TrackOptions {
   margin?: number;
   /** pick the downbeat again on the tracked beats (default: keep the constant grid's) */
   redownbeat?: boolean;
+  /** look for sections in other tempos (default on); they must beat the constant grid by segMargin */
+  segments?: boolean;
+  segMargin?: number;
+  /** Viterbi over windows: window and hop (s), cost of a tempo jump, of a small step, prior sigma */
+  segWin?: number;
+  segHop?: number;
+  segJump?: number;
+  segStep?: number;
+  segSigma?: number;
+  /** a section in another tempo must fit its part of the track this much better than the global tempo */
+  secMargin?: number;
+  /** shortest section (s) */
+  segMin?: number;
   /** half-width in beats of the local linear fit that smooths the tracked beats */
   smooth?: number;
   /** keep the constant grid when the tracked beats stay within this (s) of it for 95% of beats */
@@ -255,7 +270,6 @@ export interface TrackOptions {
  * stays within `constTol` of it. */
 export function trackBeats(mel: Float32Array, nMels: number, fps: number, tempo: Tempo, opt: TrackOptions = {}): BeatTrack {
   const W = opt.smooth ?? 8, tol = opt.constTol ?? 0.02, lat = opt.latency ?? 0;
-  const win = opt.win ?? 16, step = opt.step ?? 4, maxShift = opt.maxShift ?? 0.12, maxRate = opt.maxRate ?? 0.02;
   const o = onsetEnvelope(mel, nMels);
   const T = o.length;
   const dur = T / fps;
@@ -277,31 +291,36 @@ export function trackBeats(mel: Float32Array, nMels: number, fps: number, tempo:
     if (i < 0 || i + 1 >= T) return 0;
     return env[i] * (1 - (f - i)) + env[i + 1] * (f - i);
   };
-  const beats: number[] = [];
-  let anchor = constBeats[0], P = P_s;
-  const nShift = 12, nRate = 8;
-  while (anchor < dur + P) {
-    let best = -Infinity, bd = 0, bp = P;
-    for (let i = -nShift; i <= nShift; i++) {
-      const d = (maxShift * P * i) / nShift;
-      for (let r = -nRate; r <= nRate; r++) {
-        const Pn = P * (1 + (maxRate * r) / nRate);
-        let s = 0;
-        for (let j = 0; j < win; j++) s += at(anchor + d + j * Pn);
-        // prefer small changes: the evidence has to beat the jitter of the envelope
-        s -= 0.02 * win * ((i / nShift) ** 2 + (r / nRate) ** 2);
-        if (s > best) { best = s; bd = d; bp = Pn; }
-      }
-    }
-    for (let j = 0; j < step; j++) beats.push(anchor + bd + j * bp);
-    anchor = anchor + bd + step * bp;
-    P = bp;
+  const support = (bs: ArrayLike<number>) => {
+    let s = 0, m = 0;
+    for (let k = 0; k < bs.length; k++) if (bs[k] > 0 && bs[k] < dur) { s += at(bs[k]); m++; }
+    return s / Math.max(1, m);
+  };
+  // real tempo changes (sections in another tempo, ritardando): piecewise constant grids
+  let ref = constBeats, sections: number[] | undefined;
+  if (opt.segments !== false) {
+    const seg = segmentBeats(o, at, fps, tempo.bpm, lat, opt);
+    if (seg && support(seg.beats) >= (1 + (opt.segMargin ?? 0.08)) * support(constBeats)) { ref = seg.beats; sections = seg.bpms; }
   }
+  const beats = followBeats(ref, at, dur, opt);
   const n = beats.length;
-  if (n < 8) return constRes;
+  const fin = (bs: ArrayLike<number>, down: number): BeatTrack => {
+    const ints: number[] = [];
+    for (let k = 1; k < bs.length; k++) ints.push(bs[k] - bs[k - 1]);
+    ints.sort((x, y) => x - y);
+    return { beats: Float64Array.from(bs), down, bpm: 60 / ints[ints.length >> 1], varying: true, sections };
+  };
+  const refDown = () => downbeatOf(mel, nMels, o, ref.map((t) => (t - lat) * fps));
+  if (n < 8) return sections ? fin(ref, refDown()) : constRes;
   const sm = new Float64Array(n);
+  // the fit does not cross a tempo change of the reference grid
+  const ri = (j: number) => (j + 1 < ref.length ? ref[j + 1] - ref[j] : ref[ref.length - 1] - ref[ref.length - 2]);
+  const same = (j: number, k: number) => Math.abs(Math.log(ri(j) / ri(k))) < 0.03;
   for (let k = 0; k < n; k++) {
-    const a = Math.max(0, k - W), b = Math.min(n - 1, k + W);
+    let a = k, b = k;
+    while (a > Math.max(0, k - W) && same(a - 1, k)) a--;
+    while (b < Math.min(n - 1, k + W) && same(b, k)) b++;
+    if (b - a < 2) { sm[k] = beats[k]; continue; }
     let sx = 0, sy = 0, sxx = 0, sxy = 0, m = 0;
     for (let j = a; j <= b; j++) { sx += j; sy += beats[j]; sxx += j * j; sxy += j * beats[j]; m++; }
     const slope = (m * sxy - sx * sy) / Math.max(1e-9, m * sxx - sx * sx);
@@ -309,23 +328,14 @@ export function trackBeats(mel: Float32Array, nMels: number, fps: number, tempo:
   }
   // beat k of the tracked grid continues beat k of the constant one: same downbeat index
   const devs: number[] = [];
-  for (let k = 0; k < n; k++) if (sm[k] > 0 && sm[k] < dur) devs.push(Math.abs(sm[k] - (constBeats[0] + k * P_s)));
+  for (let k = 0; k < n && k < ref.length; k++) if (sm[k] > 0 && sm[k] < dur) devs.push(Math.abs(sm[k] - ref[k]));
   devs.sort((x, y) => x - y);
   const varying = devs.length > 8 && devs[Math.floor(0.9 * (devs.length - 1))] > tol;
-  if (!varying) return constRes;
+  if (!varying) return sections ? fin(ref, refDown()) : constRes;
   // a window can slip onto the off-beat: keep the tracked beats only when they sit on clearly more
-  // onset energy than the constant grid
-  const support = (bs: ArrayLike<number>) => {
-    let s = 0, m = 0;
-    for (let k = 0; k < bs.length; k++) if (bs[k] > 0 && bs[k] < dur) { s += at(bs[k]); m++; }
-    return s / Math.max(1, m);
-  };
-  if (support(sm) < (1 + (opt.margin ?? 0.05)) * support(constBeats)) return constRes;
-  const ints: number[] = [];
-  for (let k = 1; k < n; k++) ints.push(sm[k] - sm[k - 1]);
-  ints.sort((x, y) => x - y);
-  const down = opt.redownbeat ? downbeatOf(mel, nMels, o, Array.from(sm, (t) => (t - lat) * fps)) : downConst % 4;
-  return { beats: sm, down, bpm: 60 / ints[ints.length >> 1], varying: true };
+  // onset energy than the reference grid
+  if (support(sm) < (1 + (opt.margin ?? 0.05)) * support(ref)) return sections ? fin(ref, refDown()) : constRes;
+  return fin(sm, sections || opt.redownbeat ? downbeatOf(mel, nMels, o, Array.from(sm, (t) => (t - lat) * fps)) : downConst % 4);
 }
 
 /** downbeat() for beats at arbitrary frames: which of the 4 beat phases starts the bar. */
@@ -368,4 +378,190 @@ function downbeatOf(mel: Float32Array, nMels: number, o: Float32Array, bf: numbe
     if (s > bestS) { bestS = s; best = d; }
   }
   return best;
+}
+
+/** Piecewise constant tempo: per window, the sharpness of the envelope folded at each candidate period
+ * (log-spaced BPM states); Viterbi over windows with a cost for a tempo jump, a small one for a step of
+ * <= 1% (ritardando as a staircase) and a log-normal prior around the global tempo. Each section of the
+ * path gets its own refined period and phase; at a boundary the switch beat maximizes the onset energy
+ * on both grids. Null when the path has a single section. */
+function segmentBeats(o: Float32Array, at: (sec: number) => number, fps: number, bpm0: number, lat: number,
+  opt: TrackOptions): { beats: number[]; bpms: number[] } | null {
+  const T = o.length;
+  const winF = Math.round((opt.segWin ?? 8) * fps), hopF = Math.round((opt.segHop ?? 1) * fps);
+  if (T < winF * 2) return null;
+  const jump = opt.segJump ?? 6, stepC = opt.segStep ?? 0.5, sig = opt.segSigma ?? 0.25;
+  const minLen = (opt.segMin ?? 10) * fps;
+  // states: BPM from 0.6x to 1.6x of the global tempo, 0.5% apart
+  const ratio = 1.005;
+  const lo = Math.log(0.6), hi = Math.log(1.6);
+  const S = Math.floor((hi - lo) / Math.log(ratio)) + 1;
+  const sBpm = Float64Array.from({ length: S }, (_, i) => bpm0 * Math.exp(lo + i * Math.log(ratio)));
+  const nW = Math.floor((T - winF) / hopF) + 1;
+  const em = new Float64Array(nW * S);
+  const h = new Float64Array(BINS);
+  for (let w = 0; w < nW; w++) {
+    const a = w * hopF;
+    let tot = 0;
+    for (let t = a; t < a + winF; t++) tot += o[t];
+    for (let i = 0; i < S; i++) {
+      const P = (60 * fps) / sBpm[i];
+      h.fill(0);
+      for (let t = a; t < a + winF; t++) if (o[t]) h[Math.floor(((t / P) % 1) * BINS) % BINS] += o[t];
+      let best = 0;
+      for (let b = 0; b < BINS; b++) {
+        const v = 0.25 * h[(b + BINS - 1) % BINS] + 0.5 * h[b] + 0.25 * h[(b + 1) % BINS];
+        if (v > best) best = v;
+      }
+      const lp = Math.log(sBpm[i] / bpm0) / sig;
+      em[w * S + i] = Math.log(best / (tot / BINS + 1e-9) + 1e-9) * 4 - 0.5 * lp * lp;
+    }
+  }
+  // Viterbi
+  let cur = em.slice(0, S);
+  const back = new Int32Array(nW * S);
+  for (let w = 1; w < nW; w++) {
+    let bi = 0;
+    for (let i = 1; i < S; i++) if (cur[i] > cur[bi]) bi = i;
+    const nxt = new Float64Array(S);
+    for (let i = 0; i < S; i++) {
+      let b = cur[bi] - jump, arg = bi;
+      for (let d = -2; d <= 2; d++) {
+        const j = i + d;
+        if (j < 0 || j >= S) continue;
+        const v = cur[j] - (d ? stepC : 0);
+        if (v > b) { b = v; arg = j; }
+      }
+      nxt[i] = b + em[w * S + i];
+      back[w * S + i] = arg;
+    }
+    cur = nxt;
+  }
+  let st = 0;
+  for (let i = 1; i < S; i++) if (cur[i] > cur[st]) st = i;
+  const path = new Int32Array(nW);
+  for (let w = nW - 1; w >= 0; w--) { path[w] = st; if (w) st = back[w * S + st]; }
+  // sections: runs whose tempo stays within 2%; short ones merge into a neighbour
+  type Sec = { a: number; b: number; bpm: number };
+  let secs: Sec[] = [];
+  for (let w = 0; w < nW; w++) {
+    const c = w * hopF + winF / 2, b = sBpm[path[w]];
+    const last = secs[secs.length - 1];
+    if (last && Math.abs(Math.log(b / last.bpm)) < 0.02) { last.b = c + hopF; }
+    else secs.push({ a: c, b: c + hopF, bpm: b });
+  }
+  let changed = true;
+  while (changed && secs.length > 1) {
+    changed = false;
+    let k = -1, len = Infinity;
+    for (let i = 0; i < secs.length; i++) if (secs[i].b - secs[i].a < minLen && secs[i].b - secs[i].a < len) { k = i; len = secs[i].b - secs[i].a; }
+    if (k < 0) break;
+    const j = k === 0 ? 1 : k === secs.length - 1 ? k - 1
+      : Math.abs(Math.log(secs[k - 1].bpm / secs[k].bpm)) < Math.abs(Math.log(secs[k + 1].bpm / secs[k].bpm)) ? k - 1 : k + 1;
+    const m = secs[Math.min(j, k)], n = secs[Math.max(j, k)];
+    const keep = n.b - n.a > m.b - m.a ? n.bpm : m.bpm;
+    secs.splice(Math.min(j, k), 2, { a: m.a, b: n.b, bpm: keep });
+    changed = true;
+  }
+  // neighbours within 2% after merging
+  secs = secs.reduce<Sec[]>((acc, s) => {
+    const l = acc[acc.length - 1];
+    if (l && Math.abs(Math.log(s.bpm / l.bpm)) < 0.02) l.b = s.b; else acc.push({ ...s });
+    return acc;
+  }, []);
+  const regrid = (s: Sec) => {
+    const a = Math.max(0, Math.round(s.a));
+    const sub = o.subarray(a, Math.min(T, Math.round(s.b)));
+    const c = refine(sub, (60 * fps) / s.bpm, 0.012, 12);
+    const f = refine(sub, c.P, 0.0015, 10);
+    return { P: f.P, ph: a + f.phase * f.P };
+  };
+  // mean onset energy of a grid's beats inside [a, b) frames
+  const local = (g: { P: number; ph: number }, a: number, b: number) => {
+    let sum = 0, m = 0;
+    for (let f = g.ph + Math.ceil((a - g.ph) / g.P) * g.P; f < b; f += g.P) { sum += at(f / fps + lat); m++; }
+    return sum / Math.max(1, m);
+  };
+  // a section in another tempo has to fit its part of the track clearly better than the global tempo
+  const glob = regrid({ a: 0, b: T, bpm: bpm0 });
+  const margin = opt.secMargin ?? 0.2;
+  let any = false;
+  for (const s of secs) {
+    if (Math.abs(Math.log(s.bpm / bpm0)) < 0.02) continue;
+    const a = Math.max(0, s.a), b = Math.min(T, s.b);
+    if (local(regrid(s), a, b) < (1 + margin) * local(glob, a, b)) { s.bpm = bpm0; any = true; }
+  }
+  if (any) secs = secs.reduce<Sec[]>((acc, s) => {
+    const l = acc[acc.length - 1];
+    if (l && Math.abs(Math.log(s.bpm / l.bpm)) < 0.02) l.b = s.b; else acc.push({ ...s });
+    return acc;
+  }, []);
+  if (secs.length < 2) return null;
+  secs[0].a = 0; secs[secs.length - 1].b = T;
+  for (let i = 1; i < secs.length; i++) secs[i].a = secs[i - 1].b;
+  // per section: refined period and phase (frames)
+  const grids = secs.map(regrid);
+  // beats of grid i at times (s)
+  const gb = (i: number, t: number) => (grids[i].ph + Math.round(((t - lat) * fps - grids[i].ph) / grids[i].P) * grids[i].P) / fps + lat;
+  const beats: number[] = [];
+  const P0s = grids[0].P / fps;
+  let t = gb(0, 0);
+  while (t > 0) t -= P0s; // the grid covers the start
+  for (let i = 0; i < secs.length; i++) {
+    const P = grids[i].P / fps;
+    if (i > 0) t = gb(i, t + 0.5 * P); // first beat of the new grid at least half a beat later
+    if (i > 0 && t <= beats[beats.length - 1] + 0.5 * P) t += P;
+    const end = i + 1 < secs.length ? secs[i].b / fps : T / fps + P;
+    if (i + 1 < secs.length) {
+      // switch beat: best energy on grid i before it and grid i+1 after it, ±6 s around the boundary
+      const Pn = grids[i + 1].P / fps;
+      const w0 = end - 6, w1 = end + 6;
+      let bestX = end, bestS = -Infinity;
+      for (let x = t; x < w1; x += P) {
+        if (x < w0) continue;
+        let s = 0;
+        for (let y = Math.max(t, w0); y <= x + 1e-9; y += P) s += at(y);
+        let y = gb(i + 1, x + 0.5 * Pn);
+        if (y <= x + 0.5 * Pn - 1e-9) y += Pn;
+        for (; y < w1; y += Pn) s += at(y);
+        if (s > bestS) { bestS = s; bestX = x; }
+      }
+      for (; t <= bestX + 1e-9; t += P) beats.push(t);
+      t = bestX;
+    } else {
+      for (; t < end; t += P) beats.push(t);
+    }
+  }
+  return { beats, bpms: grids.map((g) => (60 * fps) / g.P) };
+}
+
+/** Follow `ref` beats window by window: each window of `win` reference beats is shifted (<= maxShift
+ * beat) and stretched (<= maxRate) to fit the onset envelope, `step` beats are committed, and the
+ * stretch carries over. With a constant `ref` this follows slow drift of a constant tempo. */
+function followBeats(ref: number[], at: (sec: number) => number, dur: number, opt: TrackOptions): number[] {
+  const win = opt.win ?? 16, step = opt.step ?? 4, maxShift = opt.maxShift ?? 0.12, maxRate = opt.maxRate ?? 0.02;
+  const nShift = 12, nRate = 8;
+  const out: number[] = [];
+  let k = 0, anchor = ref[0], rate = 1;
+  while (k + 1 < ref.length && anchor < dur + (ref[k + 1] - ref[k])) {
+    const P = (ref[k + 1] - ref[k]) * rate;
+    const m = Math.min(win, ref.length - k);
+    let best = -Infinity, bd = 0, br = rate;
+    for (let i = -nShift; i <= nShift; i++) {
+      const d = (maxShift * P * i) / nShift;
+      for (let r = -nRate; r <= nRate; r++) {
+        const rr = rate * (1 + (maxRate * r) / nRate);
+        let s = 0;
+        for (let j = 0; j < m; j++) s += at(anchor + d + (ref[k + j] - ref[k]) * rr);
+        s -= 0.02 * m * ((i / nShift) ** 2 + (r / nRate) ** 2);
+        if (s > best) { best = s; bd = d; br = rr; }
+      }
+    }
+    const c = Math.min(step, ref.length - 1 - k);
+    for (let j = 0; j < c; j++) out.push(anchor + bd + (ref[k + j] - ref[k]) * br);
+    anchor = anchor + bd + (ref[k + c] - ref[k]) * br;
+    rate = br;
+    k += c;
+  }
+  return out;
 }

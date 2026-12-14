@@ -373,3 +373,18 @@ DEMOSTART, SCOREMODE 2 values, #GOGOSTART/#GOGOEND, loudness-matched WAV.
   right; the grid was half a beat off (the "grid +½" button).
 - Star levels: non-decreasing Easy ≤ Normal ≤ Hard ≤ Oni instead of strictly increasing (equal neighbours in 7–21% of
   the dataset's songs).
+
+### Tempo changes (web generator)
+- Test set: 150 songs whose GT beats change tempo for real (median-smoothed beat period varies >= 6%), plus 150
+  more for a held-out check. Metric "octave-fair": when the chart's beats are at double our tempo, our grid's
+  half-beats count too.
+- `segmentBeats` (`tempo.ts`): per 8 s window (1 s hop), fold sharpness at BPM states 0.6x-1.6x of the global tempo
+  (0.5% apart); Viterbi with a jump cost, a small cost for a <= 1% step (ritardando as a staircase) and a prior
+  around the global tempo. Sections shorter than 10 s merge into a neighbour; a section in another tempo must fit its
+  part of the track >= 20% better than the global tempo, the whole result >= 8% better than the constant grid. Each
+  section gets its own refined period and phase; the switch beat maximizes onset energy on both grids. The drift
+  follower then runs on top of the section grid (its smoothing does not cross a tempo change).
+- Beats within +-30 ms (octave-fair): tempo-change songs 65.2% -> 75.1%, held-out set 69.5% -> 78.8%, drifting songs
+  66.6% -> 71.0%, constant songs 88.8% -> 88.8%. "Tonkatsu DJ Agetarou" 36 -> 100 (sections 106/102/108/101/120 as
+  in the chart), "From the New World" 42 -> 97, "Sonic 4 medley" 30 -> 90.
+- Left: bars that straddle a tempo change get an in-between BPM; downbeats after a change are often off.

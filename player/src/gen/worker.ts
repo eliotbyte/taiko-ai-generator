@@ -35,7 +35,7 @@ export interface MetaInfo {
 
 export type WorkerOut =
   | { type: "ready"; backend: string; meta: Pick<ModelMeta, "courses" | "levels" | "ckpt_step" | "genres"> }
-  | { type: "analyzed"; tempo: Tempo; /** median BPM when the tempo drifts and beats are tracked */ varying: number | null; duration: number; trim: Trim; bars: number[]; overview: Float32Array }
+  | { type: "analyzed"; tempo: Tempo; /** median BPM when the tempo drifts and beats are tracked */ varying: number | null; /** BPM per section when the tempo changes */ sections: number[] | null; duration: number; trim: Trim; bars: number[]; overview: Float32Array }
   | { type: "progress"; stage: string; f: number }
   | { type: "meta"; info: MetaInfo }
   | { type: "chart"; course: string; level: number; notes: number; ms: number; tja: string; pending: string[] }
@@ -123,7 +123,7 @@ function analyze(y: Float32Array, maxLen: number) {
     for (let t = i * step; t < Math.min(T, (i + 1) * step); t++, n++) for (let f = 0; f < m.n_mels; f++) s += mel[t * m.n_mels + f];
     overview[i] = s / Math.max(1, n * m.n_mels);
   }
-  post({ type: "analyzed", tempo, varying: track.varying ? track.bpm : null, duration, trim, bars: barLines(inp), overview });
+  post({ type: "analyzed", tempo, varying: track.varying ? track.bpm : null, sections: track.sections ?? null, duration, trim, bars: barLines(inp), overview });
 }
 
 /** The cut, its mel and frame features, computed once per trim. */

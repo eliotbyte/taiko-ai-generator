@@ -212,7 +212,9 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     ui.shift.textContent = "grid +0 beat";
     ui.bpm.value = String(bpm);
     setTrim(m.trim);
-    ui.trackInfo.textContent = `${fmtTime(m.duration)} · ` + (m.varying
+    ui.trackInfo.textContent = `${fmtTime(m.duration)} · ` + (m.sections
+      ? `tempo changes: ${m.sections.map((b) => b.toFixed(1)).join(" → ")} BPM; the chart follows it (typing a BPM makes it constant)`
+      : m.varying
       ? `tempo drifts around ${m.varying.toFixed(2)} BPM: the chart follows the beats (typing a BPM makes it constant)`
       : `detected ${m.tempo.bpm.toFixed(2)} BPM`);
     busy = false;
