@@ -11,7 +11,7 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(118vh 112vh at 50% 0%, #141628 0%, #161729 72%, #191a30c0 87%, #1d1a3300 100%);
+  background: radial-gradient(150vh 105vh at 50% 12%, #141628 0%, #161729 72%, #191a30c0 87%, #1d1a3300 100%);
 }
 
 .field {
