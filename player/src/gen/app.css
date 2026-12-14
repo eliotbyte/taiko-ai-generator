@@ -1687,3 +1687,8 @@ body {
   --fe: calc(14px + (100% - 28px) * var(--f));
   background: linear-gradient(to right, #ffd23f 0 var(--fe), #4a3f63 var(--fe) 100%);
 }
+
+/* save: plain stars, no outline */
+.scourse .wstar path {
+  stroke: none;
+}
