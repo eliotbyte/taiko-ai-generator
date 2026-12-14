@@ -41,3 +41,5 @@ difficulty regenerates it and the easier ones below it. A difficulty takes ~3 s 
 
 Difficulty icons: put your own images in `player/public/course-icons/` as `easy`, `normal`, `hard`, `oni`, `ura`
 (`.png`, `.webp` or `.svg`) to replace the drawn ones. The folder is git-ignored.
+Hit sounds: `player/public/sfx/don.wav` and `ka.wav` replace the synthesised hits when they are there (that folder,
+like `course-icons/` and `brand/` with the site icon and mascot, is git-ignored).

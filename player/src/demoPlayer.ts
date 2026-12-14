@@ -11,6 +11,8 @@ export class SfxEngine {
   private out: GainNode | null = null;
   private noise: AudioBuffer | null = null;
   private volume = 1;
+  /** recorded hits from public/sfx/ (don.wav, ka.wav) when they are there; otherwise the synthesised ones */
+  private samples: { don?: AudioBuffer; ka?: AudioBuffer } = {};
 
   ac(): AudioContext {
     if (!this.ctx) {
@@ -29,6 +31,13 @@ export class SfxEngine {
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       this.noise = buf;
       this.ctx = ctx;
+      for (const k of ["don", "ka"] as const) {
+        fetch(`./sfx/${k}.wav`)
+          .then((r) => (r.ok && /audio|wav|octet/.test(r.headers.get("content-type") ?? "") ? r.arrayBuffer() : Promise.reject()))
+          .then((b) => ctx.decodeAudioData(b))
+          .then((buf) => (this.samples[k] = buf))
+          .catch(() => {});
+      }
     }
     return this.ctx;
   }
@@ -51,6 +60,17 @@ export class SfxEngine {
     const panner = ctx.createStereoPanner();
     panner.pan.value = Math.max(-1, Math.min(1, pan));
     panner.connect(this.out!);
+
+    const sample = this.samples[kind];
+    if (sample) {
+      const src = ctx.createBufferSource();
+      src.buffer = sample;
+      const g = ctx.createGain();
+      g.gain.value = big ? 1.35 : 1;
+      src.connect(g).connect(panner);
+      src.start(t);
+      return;
+    }
 
     const env = (g: GainNode, peak: number, decay: number) => {
       g.gain.setValueAtTime(0.0001, t);
