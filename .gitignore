@@ -32,3 +32,5 @@ project/AGENT_RULES.md
 
 # exported browser model (weights)
 player/public/model/
+# your own difficulty icons (kept out of the repository)
+player/public/course-icons/

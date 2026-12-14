@@ -32,3 +32,6 @@ difficulty regenerates it and the easier ones below it. A difficulty takes ~3 s 
 
 `npm run build` writes a static site to `dist/` (relative paths). Multi-threaded WASM needs cross-origin isolation
 (COOP/COEP headers, set for `dev` and `preview`); without it WASM runs on one thread.
+
+Difficulty icons: put your own images in `player/public/course-icons/` as `easy`, `normal`, `hard`, `oni`, `ura`
+(`.png`, `.webp` or `.svg`) to replace the drawn ones. The folder is git-ignored.

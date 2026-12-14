@@ -4,7 +4,7 @@ import { sfxNotes, stats } from "../sfx";
 import { parseTja } from "../tjaParser";
 import { cutAudio, type Trim } from "./trim.ts";
 import type { MetaInfo, WorkerIn, WorkerOut } from "./worker.ts";
-import { courseIcon } from "./icons.ts";
+import { courseIconHtml, loadCustomIcons } from "./icons.ts";
 
 const COURSES = ["Easy", "Normal", "Hard", "Oni", "Edit"];
 const LABEL: Record<string, string> = { Easy: "Easy", Normal: "Normal", Hard: "Hard", Oni: "Oni", Edit: "Ura" };
@@ -97,6 +97,8 @@ const markStale = () => ui.gen.classList.toggle("stale", !!genKey && cutKeyOf() 
 // ---------- course strip: the shown course opens into a wide card, the others stay narrow
 const wheel = { track: null as HTMLDivElement | null, cards: new Map<string, HTMLDivElement>() };
 
+void loadCustomIcons().then(() => wheel.track && renderCourses());
+
 function buildWheel() {
   ui.courses.innerHTML = "";
   const prev = document.createElement("button");
@@ -151,7 +153,7 @@ function renderCourses() {
     card.innerHTML = "";
     const icon = document.createElement("div");
     icon.className = "wicon";
-    icon.innerHTML = courseIcon(c);
+    icon.innerHTML = courseIconHtml(c);
     const name = document.createElement("div");
     name.className = "wname";
     name.textContent = LABEL[c];

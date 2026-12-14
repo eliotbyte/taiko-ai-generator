@@ -57,3 +57,26 @@ export function courseIcon(course: string): string {
     <g stroke="${INK}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">${s}</g>
   </svg>`;
 }
+
+/** Your own icon files, if present (not in the repository): public/course-icons/<course>.png|webp|svg,
+ * course = easy, normal, hard, oni, ura. */
+const custom = new Map<string, string>();
+const FILE: Record<string, string> = { Easy: "easy", Normal: "normal", Hard: "hard", Oni: "oni", Edit: "ura" };
+
+export async function loadCustomIcons(): Promise<void> {
+  await Promise.all(Object.entries(FILE).map(async ([course, name]) => {
+    for (const ext of ["png", "webp", "svg"]) {
+      const url = `./course-icons/${name}.${ext}`;
+      try {
+        const r = await fetch(url, { method: "HEAD" });
+        if (r.ok && (r.headers.get("content-type") ?? "").startsWith("image/")) { custom.set(course, url); return; }
+      } catch { /* not there */ }
+    }
+  }));
+}
+
+/** markup for a course icon: your file when there is one, else the drawn icon */
+export function courseIconHtml(course: string): string {
+  const url = custom.get(course);
+  return url ? `<img src="${url}" alt="" draggable="false">` : courseIcon(course);
+}

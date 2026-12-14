@@ -336,12 +336,15 @@ canvas.overview {
   border-radius: 50%;
   background: radial-gradient(closest-side, #fffc 0%, #fff6 45%, transparent 100%);
 }
-.wicon svg {
+.wicon svg,
+.wicon img {
   position: relative;
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
-.wcard.off .wicon svg {
+.wcard.off .wicon svg,
+.wcard.off .wicon img {
   filter: grayscale(1) brightness(1.1);
 }
 .wname {
