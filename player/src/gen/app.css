@@ -1692,3 +1692,16 @@ body {
 .scourse .wstar path {
   stroke: none;
 }
+
+/* first screen: the mascot and the drop zone move right together, so the pair (not the drop zone alone) is centred.
+   The pair runs from the mascot's left edge to the drop zone's right edge (half of 860 px past the middle);
+   moving both by half the gap on the right puts its middle in the middle of the page */
+:root {
+  --pair-shift: max(0px, (50vw - max(8px, 2vw) - 430px) / 2);
+}
+.mascot {
+  left: calc(max(8px, 2vw) + var(--pair-shift));
+}
+#scr-upload .drop {
+  left: var(--pair-shift);
+}
