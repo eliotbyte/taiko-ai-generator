@@ -1354,3 +1354,15 @@ body[data-screen="upload"] .mascot {
   min-height: 0;
   box-sizing: border-box;
 }
+
+/* the header scene and the mascot grow with the window (about twice the base size on a 1920 px screen) */
+:root {
+  --hh: clamp(380px, 36vw, 760px);
+}
+.hero {
+  height: var(--hh);
+}
+.mascot {
+  --mw: clamp(200px, 26vw, 520px);
+  top: max(110px, calc(var(--hh) * 0.98 - 0.98 * var(--mw)));
+}
