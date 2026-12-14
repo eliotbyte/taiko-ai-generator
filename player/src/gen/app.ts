@@ -5,6 +5,7 @@ import { parseTja } from "../tjaParser";
 import { cutAudio, type Trim } from "./trim.ts";
 import type { MetaInfo, WorkerIn, WorkerOut } from "./worker.ts";
 import { courseIconHtml, loadCustomIcons } from "./icons.ts";
+import { zip } from "./zip.ts";
 import "@fontsource/baloo-2/600.css";
 import "@fontsource/baloo-2/700.css";
 import "@fontsource/baloo-2/800.css";
@@ -37,7 +38,7 @@ const ui = {
   backCut: $<HTMLButtonElement>("back-cut"), toMeta: $<HTMLButtonElement>("to-meta"),
   backGen: $<HTMLButtonElement>("back-gen"), toSave: $<HTMLButtonElement>("to-save"),
   backMeta: $<HTMLButtonElement>("back-meta"), again: $<HTMLButtonElement>("again"), saveName: $("save-name"),
-  dlTja: $<HTMLButtonElement>("dl-tja"), dlWav: $<HTMLButtonElement>("dl-wav"),
+  dlZip: $<HTMLButtonElement>("dl-zip"),
 };
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
@@ -114,7 +115,7 @@ function go(s: Screen) {
     if (analysis && cutKeyOf() !== genKey) void generateSong();
     requestAnimationFrame(() => { lane.resize(); draw(player.currentTime); });
   }
-  if (s === "save") ui.saveName.textContent = baseName();
+  if (s === "save") ui.saveName.textContent = `${baseName()}.zip`;
   window.scrollTo({ top: 0 });
 }
 
@@ -197,7 +198,7 @@ const wheel = { track: null as HTMLDivElement | null, cards: new Map<string, HTM
 void loadCustomIcons().then(() => wheel.track && renderCourses());
 
 /** rounded star with the same dark outline as the card text */
-const STAR = `<svg class="wstar" viewBox="-4 -4 32 32" aria-hidden="true"><path d="M12 1.8l3.05 6.4 6.95.85-5.1 4.8 1.3 6.95L12 17.4l-6.2 3.4 1.3-6.95-5.1-4.8 6.95-.85z" fill="#ffe05a" stroke="#121016" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+const STAR = `<svg class="wstar" viewBox="-4 -4 32 32" aria-hidden="true"><path d="M12 1.8l3.05 6.4 6.95.85-5.1 4.8 1.3 6.95L12 17.4l-6.2 3.4 1.3-6.95-5.1-4.8 6.95-.85z" fill="#ffe05a" stroke="#121016" stroke-width="8" vector-effect="non-scaling-stroke" stroke-linejoin="round" paint-order="stroke"/></svg>`;
 
 function buildWheel() {
   ui.courses.innerHTML = "";
@@ -411,7 +412,9 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
       setLevel(next, pinned[next]);
     }
   } else if (m.type === "export") {
-    download(`${baseName()}.tja`, new Blob([m.tja], { type: "text/plain" }));
+    // one archive: a folder named after the song with the chart and its audio
+    const b = baseName();
+    if (wavBlob) void zip([{ name: `${b}/${b}.tja`, data: m.tja }, { name: `${b}/${b}.wav`, data: wavBlob }]).then((z) => download(`${b}.zip`, z));
   } else if (m.type === "error") {
     busy = false;
     progress(null);
@@ -807,11 +810,10 @@ ui.seek.addEventListener("input", () => {
 });
 player.setMusicVolume(0.6);
 sfx.setVolume(0.9);
-ui.dlTja.addEventListener("click", () => {
+ui.dlZip.addEventListener("click", () => {
   const { title, artist } = meta();
   send({ type: "export", head: { title, subtitle: artist || undefined, genre: ui.genre.value || metaInfo?.genre, wave: `${baseName()}.wav` } });
 });
-ui.dlWav.addEventListener("click", () => wavBlob && download(`${baseName()}.wav`, wavBlob));
 
 window.addEventListener("keydown", (ev) => {
   if (ev.target instanceof HTMLSelectElement || (ev.target instanceof HTMLInputElement && ev.target.type !== "range")) return;

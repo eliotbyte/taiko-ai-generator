@@ -15,13 +15,13 @@ Keys: Space — play/pause, ← → — seek 5 s, 1–4 — difficulty.
 Drop any track: everything runs in the browser (a Web Worker with onnxruntime-web, WebGPU or WASM). Out of the box it
 cuts the track, picks the genre, the star level of every difficulty and whether there is an Ura, and generates all
 difficulties; the title, artist, genre, star levels, Ura, the cut and the tempo can then be changed by hand. The
-download is one `.tja` with every difficulty (gogo time, demo start, score values) and the cut audio as WAV,
-loudness-matched.
+download is one `.zip` with a song folder: a `.tja` with every difficulty (gogo time, demo start, score values) and
+the cut audio as WAV, loudness-matched (`zip.ts`, stored entries).
 
 The page is a sequence of screens (any of them can start over with a new track): the track → the part to play
 and its tempo (drag the edges of the cut on the waveform, click it to listen; BPM, half/double, grid shift) → the chart
 (difficulty cards, stars, playback with the hit sounds; regenerated when the cut or tempo changed) → title, artist and
-genre → download. Font: Baloo 2 (OFL, `@fontsource/baloo-2`).
+genre → download of the archive. Font: Baloo 2 (OFL, `@fontsource/baloo-2`).
 
 1. Export the models once:
    `python workspace/slotnet/export_onnx.py --ckpt <cascade best.pt> --meta <meta best.pt> --out player/public/model`
