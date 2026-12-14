@@ -1659,3 +1659,11 @@ body {
   box-shadow: 0 10px 30px -12px #0009, inset 0 1px 0 #ffffff12;
 }
 
+
+/* save: difficulties apart by space alone */
+.scourse + .scourse::before {
+  content: none;
+}
+.save-courses {
+  gap: 30px;
+}
