@@ -1286,3 +1286,39 @@ canvas.overview,
 .gauge span {
   -webkit-text-stroke-color: #8f4a00;
 }
+
+/* header backdrop: a #14132c block with the left half of the scene on the left and the right half on the right;
+   each half is cut at the middle on narrow screens, and the block fades into the page at the bottom */
+.hero {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 380px;
+  background: #14132c;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(to bottom, #000 75%, transparent);
+  mask: linear-gradient(to bottom, #000 75%, transparent);
+}
+.hero-l,
+.hero-r {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background-repeat: no-repeat;
+  background-size: auto 100%;
+}
+.hero-l {
+  left: 0;
+  background-image: url("/header/left.webp");
+  background-position: left top;
+}
+.hero-r {
+  right: 0;
+  background-image: url("/header/right.webp");
+  background-position: right top;
+}
+#app {
+  position: relative;
+}
