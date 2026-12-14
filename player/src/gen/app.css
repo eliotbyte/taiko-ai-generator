@@ -1168,3 +1168,20 @@ canvas.overview,
   width: 1.3em;
   height: 1.3em;
 }
+
+/* only the inside of the spinner turns; the outline and the shadow stay put */
+.spinner {
+  position: relative;
+  overflow: hidden;
+  animation: none;
+  background: #fff7e8;
+  border-color: var(--ink);
+}
+.spinner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(#ff5a46 0 25%, #fff7e8 25% 50%, #2a9fd6 50% 75%, #fff7e8 75%);
+  animation: spin 1s linear infinite;
+}
