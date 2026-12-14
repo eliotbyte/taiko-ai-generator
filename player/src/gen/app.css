@@ -1197,3 +1197,11 @@ canvas.overview,
   margin-left: -3.8px;
   margin-right: 2.1px;
 }
+
+/* flat button colours: light and shade come only from the inner ring */
+.pill { --bg: #f84a32; background: var(--bg); }
+.pill.red { --bg: #f84a32; }
+.pill.yellow { --bg: #ffc93a; }
+.pill.blue { --bg: #45b6e4; }
+.pill.white { --bg: #f6f2fb; }
+.round-play { background: #f84a32; }
