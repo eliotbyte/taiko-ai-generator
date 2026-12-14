@@ -30,7 +30,8 @@ const ui = {
   trimLen: $("trim-len"), trimAuto: $<HTMLButtonElement>("trim-auto"),
   toGen: $<HTMLButtonElement>("to-gen"),
   metaTitle: $<HTMLInputElement>("meta-title"), metaArtist: $<HTMLInputElement>("meta-artist"),
-  genre: $<HTMLSelectElement>("genre"), trackInfo: $("track-info"),
+  genre: $<HTMLSelectElement>("genre"),
+  tempoVal: $("tempo-val"), tempoEdit: $<HTMLButtonElement>("tempo-edit"), tempoEditor: $("tempo-editor"), tempoDone: $<HTMLButtonElement>("tempo-done"),
   bpm: $<HTMLInputElement>("bpm"), bpmHalf: $<HTMLButtonElement>("bpm-half"), bpmDouble: $<HTMLButtonElement>("bpm-double"), shift: $<HTMLButtonElement>("shift"),
   progress: $("progress"), progressBar: $("progress-bar"), progressText: $("progress-text"),
   courses: $("courses"),
@@ -415,12 +416,9 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     preview.seek(m.trim.start);
     ui.toGen.disabled = false;
     progress(null);
-    ui.trackInfo.textContent = m.sections
-      ? `the tempo changes: ${m.sections.map((b) => Math.round(b)).join(" → ")}`
-      : m.varying
-      ? "the tempo drifts a little, the notes follow it"
-      : "";
-    ui.trackInfo.title = m.sections || m.varying ? "typing a tempo makes it constant" : "";
+    sections = m.sections;
+    detected = bpm;
+    renderTempo();
     busy = false;
   } else if (m.type === "meta") {
     metaInfo = m.info;
@@ -488,7 +486,8 @@ async function loadFile(f: File) {
   ui.metaTitle.value = guess.title;
   ui.metaArtist.value = guess.artist;
   ui.genre.value = "";
-  ui.trackInfo.textContent = "";
+  ui.tempoEditor.hidden = true;
+  ui.tempoEdit.hidden = false;
   ui.toGen.disabled = true;
   ui.toMeta.disabled = true;
   trim = null;
@@ -596,6 +595,18 @@ function onTrimInput(s0: number, e0: number) {
   s = Math.max(0, Math.min(s, e - bar));
   // a cut that stops before the end of the track rings out over a bar
   setTrim({ start: s, end: e, fade: analysis.duration - e > 1 ? Math.min(bar, 2.5) : 0 });
+}
+
+/** BPM per section when the tempo changes, and the tempo the analysis found */
+let sections: number[] | null = null;
+let detected = 0;
+
+/** the tempo line: one number, or the range of a song whose tempo changes (while the found tempo is kept) */
+function renderTempo() {
+  let t = `${Math.round(bpm * 10) / 10} BPM`;
+  if (sections && bpm === detected) t = `${Math.round(Math.min(...sections))}–${Math.round(Math.max(...sections))} BPM`;
+  if (shift) t += ` · notes shifted ${shiftLabel().replace(/^Shifted /, "")}`;
+  ui.tempoVal.textContent = t;
 }
 
 function shiftLabel(): string {
@@ -982,6 +993,7 @@ const setBpm = (v: number) => {
   if (!Number.isFinite(v) || v < 40 || v > 400) return;
   bpm = Math.round(v * 100) / 100;
   ui.bpm.value = String(bpm);
+  renderTempo();
   markStale();
 };
 ui.bpm.addEventListener("change", () => setBpm(Number(ui.bpm.value)));
@@ -990,6 +1002,18 @@ ui.bpmDouble.addEventListener("click", () => setBpm(bpm * 2));
 ui.shift.addEventListener("click", () => {
   shift = (shift + 0.5) % 4;
   ui.shift.textContent = shiftLabel();
+  renderTempo();
+});
+ui.tempoEdit.addEventListener("click", () => {
+  ui.tempoEditor.hidden = false;
+  ui.tempoEdit.hidden = true;
+  ui.bpm.focus();
+  ui.bpm.select();
+});
+ui.tempoDone.addEventListener("click", () => {
+  setBpm(Number(ui.bpm.value));
+  ui.tempoEditor.hidden = true;
+  ui.tempoEdit.hidden = false;
 });
 
 ui.play.addEventListener("click", () => void togglePlay());

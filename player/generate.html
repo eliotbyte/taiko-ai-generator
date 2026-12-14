@@ -63,11 +63,16 @@
           </div>
           <div class="row tempo">
             <span class="label">Tempo</span>
-            <input class="pill-input" id="bpm" type="number" min="40" max="400" step="0.01" /><span class="chip">BPM</span>
+            <span class="tempo-val" id="tempo-val">–</span>
+            <button class="pill small white" id="tempo-edit" type="button">Edit</button>
+          </div>
+          <div class="row tempo-editor" id="tempo-editor" hidden>
+            <input class="pill-input" id="bpm" type="number" min="40" max="400" step="0.01" aria-label="BPM" /><span class="chip">BPM</span>
             <button class="pill small white" id="bpm-half" type="button" title="the tempo is twice too fast">Half</button>
             <button class="pill small white" id="bpm-double" type="button" title="the tempo is twice too slow">Double</button>
             <button class="pill small white" id="shift" type="button" title="notes fall between the beats? move them by half a beat">Shift notes</button>
-            <span class="note" id="track-info"></span>
+            <span class="spacer"></span>
+            <button class="pill small yellow" id="tempo-done" type="button">Done</button>
           </div>
           <div class="gauge" id="cut-progress" hidden><div class="fill" id="cut-progress-bar"></div><span id="cut-progress-text"></span></div>
         </div>

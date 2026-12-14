@@ -1407,3 +1407,20 @@ body[data-screen="upload"] .mascot {
 body {
   stroke-linejoin: round;
 }
+
+/* tempo: one line, the editor opens on demand */
+.tempo-val {
+  font-weight: 800;
+  font-size: 18px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.row.tempo-editor {
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #f3e7d4;
+  gap: 10px;
+}
+.row.tempo-editor[hidden] {
+  display: none;
+}

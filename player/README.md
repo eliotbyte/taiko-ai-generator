@@ -21,7 +21,7 @@ Ogg Vorbis, loudness-matched (`zip.ts`, stored entries; `ogg.ts`, the reference 
 
 The page is a sequence of screens (any of them can start over with a new track): the track → the part to play
 and its tempo (drag the edges of the cut on the waveform, they snap to beats; the wheel zooms, shift+wheel pans; the fade-out is
-drawn; click to listen; BPM, half/double, grid shift) → the chart
+drawn; click to listen; the tempo line opens an editor: BPM, half/double, note shift) → the chart
 (difficulty cards, stars, playback with the hit sounds; regenerated when the cut or tempo changed) → title, artist and
 genre → download of the archive. Font: Baloo 2 (OFL, `@fontsource/baloo-2`).
 
