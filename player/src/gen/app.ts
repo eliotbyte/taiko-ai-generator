@@ -197,7 +197,7 @@ const wheel = { track: null as HTMLDivElement | null, cards: new Map<string, HTM
 void loadCustomIcons().then(() => wheel.track && renderCourses());
 
 /** rounded star with the same dark outline as the card text */
-const STAR = `<svg class="wstar" viewBox="-2 -2 28 28" aria-hidden="true"><path d="M12 1.8l3.05 6.4 6.95.85-5.1 4.8 1.3 6.95L12 17.4l-6.2 3.4 1.3-6.95-5.1-4.8 6.95-.85z" fill="#ffe05a" stroke="#121016" stroke-width="4.2" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+const STAR = `<svg class="wstar" viewBox="-4 -4 32 32" aria-hidden="true"><path d="M12 1.8l3.05 6.4 6.95.85-5.1 4.8 1.3 6.95L12 17.4l-6.2 3.4 1.3-6.95-5.1-4.8 6.95-.85z" fill="#ffe05a" stroke="#121016" stroke-width="7" stroke-linejoin="round" paint-order="stroke"/></svg>`;
 
 function buildWheel() {
   ui.courses.innerHTML = "";

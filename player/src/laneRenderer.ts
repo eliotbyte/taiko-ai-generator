@@ -5,6 +5,9 @@ const DON = "#f2502e";
 const KA = "#47b8d4";
 const ROLL = "#f7c531";
 const BALLOON = "#f28a2e";
+/** outline width in CSS px, the same as the page's */
+const OL = 4;
+const INK = "#1d1626";
 
 function noteColor(kind: NoteKind): string | null {
   switch (kind) {
@@ -101,8 +104,8 @@ export class LaneRenderer {
   private drawNote(x: number, y: number, r: number, color: string) {
     const c = this.ctx;
     c.beginPath();
-    c.arc(x, y, r + 3, 0, Math.PI * 2);
-    c.fillStyle = "#1b1b1f";
+    c.arc(x, y, r + OL, 0, Math.PI * 2);
+    c.fillStyle = INK;
     c.fill();
     c.beginPath();
     c.arc(x, y, r, 0, Math.PI * 2);
@@ -199,14 +202,17 @@ export class LaneRenderer {
       const xa = s.startMedia <= t0 ? hitX : this.x(s.startMedia, t0, hitX);
       const xb = Math.min(w + rr, this.x(s.endMedia, t0, hitX));
       const color = s.kind === "roll" ? ROLL : BALLOON;
-      c.fillStyle = "#1b1b1f";
-      c.beginPath();
-      c.roundRect(xa, y - rr - 3, Math.max(0, xb - xa) + rr, 2 * rr + 6, rr + 3);
-      c.fill();
-      c.fillStyle = color;
-      c.beginPath();
-      c.roundRect(xa, y - rr * 0.8, Math.max(0, xb - xa) + rr * 0.8, rr * 1.6, rr * 0.8);
-      c.fill();
+      // a stadium from the head to the tail with the note's own layers: outline, white rim, colour
+      const len = Math.max(0, xb - xa);
+      const layer = (rad: number, fill: string) => {
+        c.fillStyle = fill;
+        c.beginPath();
+        c.roundRect(xa - rad, y - rad, len + 2 * rad, 2 * rad, rad);
+        c.fill();
+      };
+      layer(rr + OL, INK);
+      layer(rr, "#fbf6ec");
+      layer(rr * 0.8, color);
       this.drawNote(xa, y, rr, color);
     }
 
