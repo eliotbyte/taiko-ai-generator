@@ -1276,3 +1276,13 @@ canvas.overview,
 .gauge span {
   -webkit-text-stroke-color: #b06d00;
 }
+/* text outline: the button's shade, a bit darker and more saturated */
+.pill.red { --ts: #8e1700; }
+.pill.blue { --ts: #005e80; }
+.pill.yellow { --ts: #9a5200; }
+.pill:not(.white) {
+  -webkit-text-stroke-color: var(--ts, var(--sh));
+}
+.gauge span {
+  -webkit-text-stroke-color: #8f4a00;
+}
