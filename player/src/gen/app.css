@@ -1705,3 +1705,33 @@ body {
 #scr-upload .drop {
   left: var(--pair-shift);
 }
+
+/* first screen, any width: the drop zone gives the mascot room beside it instead of being covered by it.
+   --mw mascot width, --ov how far it reaches over the drop zone, --dw drop zone width, --pl left edge of the pair */
+:root {
+  --mw: clamp(200px, 26vw, 520px);
+  --ov: calc(var(--mw) * 0.04);
+  --dw: min(860px, 100vw - 32px - var(--mw) + var(--ov));
+  --pl: max(8px, (100vw - var(--mw) + var(--ov) - var(--dw)) / 2);
+}
+.mascot {
+  left: var(--pl);
+}
+#scr-upload .drop {
+  width: var(--dw);
+  max-width: none;
+  flex: none;
+  /* never taller than it is wide */
+  height: min(clamp(380px, 52vh, 520px), max(300px, var(--dw) * 0.8));
+  left: calc(var(--pl) + var(--mw) - var(--ov) - (100vw - var(--dw)) / 2);
+}
+@media (max-width: 640px) {
+  body[data-screen="upload"] .mascot {
+    display: none;
+  }
+  #scr-upload .drop {
+    width: 100%;
+    left: 0;
+    height: 340px;
+  }
+}
