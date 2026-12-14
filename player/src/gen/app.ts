@@ -61,6 +61,13 @@ const draw = (t: number) => {
   ui.seek.style.setProperty("--f", String(Math.min(1, Math.max(0, t / Math.max(1e-3, Number(ui.seek.max))))));
 };
 const player = new DemoPlayer(draw, () => setPlaying(false), sfx);
+/** stop and go back to the start: a new chart (or a new track) plays from 0:00 */
+function rewind() {
+  player.pause();
+  setPlaying(false);
+  player.seek(0);
+  draw(0);
+}
 player.setSfxSource("pred");
 
 let ready = false;
@@ -348,6 +355,7 @@ function setLevel(c: string, lv: number) {
   busy = true;
   renderCourses();
   progress("decode", 0);
+  rewind();
   send({ type: "regen", course: c, level: lv, levels: Object.fromEntries([...state].map(([k, v]) => [k, v.level])) });
 }
 
@@ -375,6 +383,7 @@ function setUra(on: boolean) {
   busy = on;
   renderCourses();
   if (on) progress("decode", 0);
+  rewind();
   send({ type: "ura", on, level: pinned.Edit ?? metaInfo?.levels.Edit ?? null });
 }
 
@@ -521,8 +530,7 @@ function restart() {
   clearTimeout(uraTimer);
   uraWant = null;
   levelTimers.clear();
-  player.pause();
-  setPlaying(false);
+  rewind();
   preview.pause();
   busy = false;
   audio = null;
@@ -814,6 +822,7 @@ async function generateSong() {
   markStale();
   busy = true;
   progress("mel", 0);
+  rewind();
   send({ type: "song", trim, bpm, shift, pinned, ura: uraChoice });
 }
 
