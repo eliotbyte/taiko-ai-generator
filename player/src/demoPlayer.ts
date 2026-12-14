@@ -4,6 +4,8 @@ import { chartToMedia } from "./timing";
 export type SfxSource = "off" | "gt" | "pred" | "both";
 
 const LOOKAHEAD = 0.12; // s: hits are scheduled on the audio clock this far ahead
+/** level of the recorded hits (they come much hotter than the synthesised ones) */
+const SAMPLE_GAIN = 0.5;
 
 /** Synthesised drum hits: a deep membrane "don" and a bright rim "ka". */
 export class SfxEngine {
@@ -66,7 +68,7 @@ export class SfxEngine {
       const src = ctx.createBufferSource();
       src.buffer = sample;
       const g = ctx.createGain();
-      g.gain.value = big ? 1.35 : 1;
+      g.gain.value = SAMPLE_GAIN * (big ? 1.35 : 1);
       src.connect(g).connect(panner);
       src.start(t);
       return;
