@@ -39,7 +39,7 @@ const ui = {
   play: $<HTMLButtonElement>("btn-play"), seek: $<HTMLInputElement>("seek"), time: $("time-display"), dur: $("dur-display"),
   backCut: $<HTMLButtonElement>("back-cut"), toMeta: $<HTMLButtonElement>("to-meta"),
   backGen: $<HTMLButtonElement>("back-gen"), toSave: $<HTMLButtonElement>("to-save"),
-  backMeta: $<HTMLButtonElement>("back-meta"), again: $<HTMLButtonElement>("again"), saveName: $("save-name"),
+  backMeta: $<HTMLButtonElement>("back-meta"), again: $<HTMLButtonElement>("again"), saveTitle: $("save-title"), saveSub: $("save-sub"), saveCourses: $("save-courses"),
   dlZip: $<HTMLButtonElement>("dl-zip"),
 };
 
@@ -118,7 +118,7 @@ function go(s: Screen) {
     if (analysis && cutKeyOf() !== genKey) void generateSong();
     requestAnimationFrame(() => { lane.resize(); draw(player.currentTime); });
   }
-  if (s === "save") ui.saveName.textContent = `${baseName()}.zip`;
+  if (s === "save") renderSave();
   window.scrollTo({ top: 0 });
 }
 
@@ -855,6 +855,24 @@ function baseName(): string {
   const { title, artist } = meta();
   const s = (artist ? `${artist} - ${title}` : title).replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").trim();
   return s || "chart";
+}
+
+/** the last screen: the song as it will show up in the game */
+function renderSave() {
+  const { title, artist } = meta();
+  ui.saveTitle.textContent = title;
+  const genre = (ui.genre.selectedOptions[0]?.textContent ?? "").replace(/\s*\(auto\)$/, "");
+  ui.saveSub.textContent = [artist, genre].filter(Boolean).join(" · ");
+  ui.saveCourses.innerHTML = "";
+  for (const c of COURSES) {
+    const st = state.get(c);
+    if (!st || st.status === "off") continue;
+    const el = document.createElement("div");
+    el.className = "scourse";
+    el.dataset.course = c;
+    el.innerHTML = `<div class="wicon">${courseIconHtml(c)}</div><div class="wname">${LABEL[c]}</div><div class="wstars">${STAR}<span>${st.level}</span></div>`;
+    ui.saveCourses.append(el);
+  }
 }
 
 /** one archive with the chart and its audio as Ogg Vorbis, side by side */

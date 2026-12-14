@@ -1490,3 +1490,72 @@ body {
 .wura {
   text-shadow: none;
 }
+
+/* save: the song as a card, its difficulties, one button */
+.card.save {
+  max-width: 720px;
+  gap: 6px;
+  padding: 30px 28px 32px;
+}
+.save-title {
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.save-sub {
+  font-size: 18px;
+  font-weight: 700;
+  color: #7a6b88;
+  min-height: 1em;
+}
+.save-courses {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px 0 22px;
+  flex-wrap: wrap;
+}
+.scourse {
+  width: 96px;
+  height: 132px;
+  box-sizing: border-box;
+  border: var(--ol) solid #121016;
+  border-radius: 18px;
+  background: linear-gradient(to top, var(--c0), var(--c1));
+  box-shadow: inset 0 0 0 3px #ffffffcc;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.scourse[data-course="Easy"] { --c0: #d92a0a; --c1: #ffb59c; }
+.scourse[data-course="Normal"] { --c0: #6f9a12; --c1: #e1f2a2; }
+.scourse[data-course="Hard"] { --c0: #24719b; --c1: #b9e2dc; }
+.scourse[data-course="Oni"] { --c0: #c0197c; --c1: #f3b8dc; }
+.scourse[data-course="Edit"] { --c0: #5532d8; --c1: #c9c4f6; }
+.scourse .wicon {
+  width: 52px;
+  height: 52px;
+}
+.scourse .wicon::before {
+  display: none;
+}
+.scourse .wname {
+  font-size: 15px;
+  color: #fff;
+}
+.scourse .wstars {
+  font-size: 18px;
+  color: #ffe05a;
+}
+.card.save .pill.big {
+  font-size: 28px;
+  padding: 10px 56px 12px;
+}
+#scr-save .foot.narrow {
+  max-width: 720px;
+}
