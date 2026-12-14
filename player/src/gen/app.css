@@ -1736,8 +1736,7 @@ body {
   }
 }
 
-/* loading screen: a balloon note in the lane. Its body fills from the head as the model downloads, and the balloon at
-   the end blows up with it */
+/* loading screen: the body of a balloon note, filling as the model downloads */
 .bload {
   --p: 0;
   --ink: #1d1626;
@@ -1775,68 +1774,16 @@ body {
   box-shadow: inset 0 4px 0 #ffffff55, inset 0 -4px 0 #c8641555;
   transition: width 0.2s linear;
 }
-/* the note's head: outline, white rim, orange */
-.bload-head {
-  position: absolute;
-  left: 0;
-  bottom: 4px;
-  width: 64px;
-  height: 64px;
-  box-sizing: border-box;
-  border: var(--ol) solid var(--ink);
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--orange) 0 60%, #fbf6ec 61%);
-  box-shadow: inset 0 -5px 0 #00000022;
-  filter: drop-shadow(0 5px 0 var(--ink));
-}
-/* the balloon: from a small one to a full one, tied to the end of the body */
-.bload-balloon {
-  position: absolute;
-  right: 0;
-  bottom: 26px;
-  width: 64px;
-  height: 90px;
-  overflow: visible;
-  transform-origin: 50% 100%;
-  transform: scale(calc(0.45 + 0.6 * var(--p)));
-  transition: transform 0.2s linear;
-}
-.bload-skin,
-.bload-knot {
-  fill: #f84a32;
-  stroke: var(--ink);
-  stroke-width: 4;
-  stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
-}
-.bload-string {
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 3;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-.bload-shine {
-  fill: #ffffff;
-  opacity: 0.55;
-}
 @media (prefers-reduced-motion: reduce) {
-  .bload-fill,
-  .bload-balloon {
+  .bload-fill {
     transition: none;
   }
 }
-/* bigger balloon, its string tied to the end of the body */
+/* just the body, the whole width */
 .bload {
-  height: 150px;
+  height: 72px;
 }
-.bload-balloon {
-  right: 22px;
-  bottom: 40px;
-  width: 84px;
-  height: 118px;
-  transform: scale(calc(0.55 + 0.6 * var(--p)));
-}
-.bload {
-  height: 180px;
+.bload-track {
+  left: 0;
+  right: 0;
 }
