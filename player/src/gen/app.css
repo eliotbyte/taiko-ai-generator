@@ -316,7 +316,7 @@ canvas.overview {
   gap: 8px;
 }
 .wcard.on .winfo {
-  align-items: flex-start;
+  align-items: center;
 }
 .wicon {
   position: relative;
@@ -363,16 +363,23 @@ canvas.overview {
 .wstars {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 3px;
   min-width: 64px;
   justify-content: center;
+  line-height: 1;
   font-size: 22px;
   font-weight: 800;
   color: #ffe05a;
   -webkit-text-stroke: 5px #121016;
   paint-order: stroke fill;
 }
+.wstars span {
+  display: block;
+  line-height: 1;
+  transform: translateY(-1px);
+}
 .wstar {
+  display: block;
   width: 1.15em;
   height: 1.15em;
   overflow: visible;
