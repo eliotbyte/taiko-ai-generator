@@ -1607,3 +1607,36 @@ body {
 .scourse .wstars {
   font-size: 15px;
 }
+
+/* save: difficulties as plain text in their colours, not buttons */
+.save-courses {
+  gap: 0;
+  align-items: center;
+}
+.scourse {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  gap: 6px;
+}
+.scourse + .scourse::before {
+  content: "·";
+  margin: 0 12px;
+  color: #6f6488;
+  font-weight: 800;
+  font-size: 18px;
+}
+.scourse .wname {
+  font-size: 17px;
+  text-shadow: none;
+}
+.scourse .wstars {
+  font-size: 16px;
+  text-shadow: none;
+}
+.scourse[data-course="Easy"] .wname { color: #ff8a66; }
+.scourse[data-course="Normal"] .wname { color: #b5dc5a; }
+.scourse[data-course="Hard"] .wname { color: #6fc6e6; }
+.scourse[data-course="Oni"] .wname { color: #ff6fc0; }
+.scourse[data-course="Edit"] .wname { color: #a98cff; }
