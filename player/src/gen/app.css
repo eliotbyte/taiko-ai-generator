@@ -1735,3 +1735,108 @@ body {
     height: 340px;
   }
 }
+
+/* loading screen: a balloon note in the lane. Its body fills from the head as the model downloads, and the balloon at
+   the end blows up with it */
+.bload {
+  --p: 0;
+  --ink: #1d1626;
+  --orange: #f28a2e;
+  position: relative;
+  width: min(560px, 86vw);
+  height: 120px;
+  margin-bottom: 4px;
+}
+.bload-track {
+  position: absolute;
+  left: 28px;
+  right: 44px;
+  bottom: 14px;
+  height: 44px;
+  box-sizing: border-box;
+  border: var(--ol) solid var(--ink);
+  border-radius: 999px;
+  background: #fbf6ec;
+  padding: 4px;
+  filter: drop-shadow(0 5px 0 var(--ink));
+}
+.bload-well {
+  height: 100%;
+  border-radius: 999px;
+  background: #3a3150;
+  overflow: hidden;
+}
+.bload-fill {
+  height: 100%;
+  width: calc(var(--p) * 100%);
+  min-width: 20px;
+  border-radius: 999px;
+  background: var(--orange);
+  box-shadow: inset 0 4px 0 #ffffff55, inset 0 -4px 0 #c8641555;
+  transition: width 0.2s linear;
+}
+/* the note's head: outline, white rim, orange */
+.bload-head {
+  position: absolute;
+  left: 0;
+  bottom: 4px;
+  width: 64px;
+  height: 64px;
+  box-sizing: border-box;
+  border: var(--ol) solid var(--ink);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--orange) 0 60%, #fbf6ec 61%);
+  box-shadow: inset 0 -5px 0 #00000022;
+  filter: drop-shadow(0 5px 0 var(--ink));
+}
+/* the balloon: from a small one to a full one, tied to the end of the body */
+.bload-balloon {
+  position: absolute;
+  right: 0;
+  bottom: 26px;
+  width: 64px;
+  height: 90px;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  transform: scale(calc(0.45 + 0.6 * var(--p)));
+  transition: transform 0.2s linear;
+}
+.bload-skin,
+.bload-knot {
+  fill: #f84a32;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.bload-string {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.bload-shine {
+  fill: #ffffff;
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bload-fill,
+  .bload-balloon {
+    transition: none;
+  }
+}
+/* bigger balloon, its string tied to the end of the body */
+.bload {
+  height: 150px;
+}
+.bload-balloon {
+  right: 22px;
+  bottom: 40px;
+  width: 84px;
+  height: 118px;
+  transform: scale(calc(0.55 + 0.6 * var(--p)));
+}
+.bload {
+  height: 180px;
+}

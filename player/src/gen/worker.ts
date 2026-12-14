@@ -61,13 +61,63 @@ const HIGHER: Record<string, string> = { Easy: "Normal", Normal: "Hard", Hard: "
 const LOWER: Record<string, string> = { Oni: "Hard", Hard: "Normal", Normal: "Easy" };
 
 const files = new Map<string, Uint8Array>();
-async function bytes(url: string): Promise<Uint8Array> {
+/** A file of the model, read as it streams in; onBytes gets the bytes so far and the expected size
+ * (Content-Length, or the bytes so far when the body arrives compressed and is larger). */
+async function bytes(url: string, onBytes?: (got: number, total: number) => void): Promise<Uint8Array> {
   if (!files.has(url)) {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
-    files.set(url, new Uint8Array(await r.arrayBuffer()));
+    const total = Number(r.headers.get("content-length")) || 0;
+    onBytes?.(0, total);
+    if (!r.body || !onBytes) {
+      files.set(url, new Uint8Array(await r.arrayBuffer()));
+    } else {
+      const reader = r.body.getReader();
+      const parts: Uint8Array[] = [];
+      let n = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parts.push(value);
+        n += value.length;
+        onBytes(n, Math.max(total, n));
+      }
+      const out = new Uint8Array(n);
+      let o = 0;
+      for (const part of parts) {
+        out.set(part, o);
+        o += part.length;
+      }
+      files.set(url, out);
+    }
   }
   return files.get(url)!;
+}
+
+/** Downloads the files of the first backend to try all at once, posting the share done ("model" stage),
+ * then "start" while the sessions are created. */
+async function download(urls: string[]) {
+  const got = new Map<string, number>(), total = new Map<string, number>();
+  let last = 0;
+  const report = (force = false) => {
+    const now = performance.now();
+    if (!force && now - last < 50) return;
+    last = now;
+    let a = 0, b = 0;
+    for (const u of urls) {
+      a += got.get(u) ?? 0;
+      b += total.get(u) ?? 0;
+    }
+    // the share only means something once every file has said how big it is
+    post({ type: "progress", stage: "model", f: total.size === urls.length && b > 0 ? Math.min(1, a / b) : 0 });
+  };
+  await Promise.all(urls.map((u) => bytes(u, (n, t) => {
+    got.set(u, n);
+    total.set(u, t);
+    report();
+  })));
+  report(true);
+  post({ type: "progress", stage: "start", f: 1 });
 }
 
 async function init(base: string, prefer?: string | null) {
@@ -80,6 +130,7 @@ async function init(base: string, prefer?: string | null) {
   const tries: [string, string, string[]][] = gpu
     ? [["webgpu", "context.onnx", ["webgpu", "wasm"]], ["wasm", "context.int8.onnx", ["wasm"]]]
     : [["wasm", "context.int8.onnx", ["wasm"]]];
+  await download(["encoder.onnx", tries[0][1], "meta.onnx"].map((f) => base + f));
   let lastErr: unknown = null;
   for (const [name, ctxFile, eps] of tries) {
     try {

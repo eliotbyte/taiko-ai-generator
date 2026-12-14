@@ -34,7 +34,16 @@
       <!-- model loading -->
       <section class="screen" id="scr-loading">
         <div class="loading">
-          <div class="spinner"></div>
+          <div class="bload" id="bload" style="--p: 0" role="progressbar" aria-label="Loading the model" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="bload-track"><div class="bload-well"><div class="bload-fill"></div></div></div>
+            <div class="bload-head"></div>
+            <svg class="bload-balloon" viewBox="-30 -36 60 84" aria-hidden="true">
+              <path class="bload-string" d="M0 26 C 5 33 -5 39 0 46" />
+              <path class="bload-skin" d="M0 -32 C 20 -32 27 -16 27 -4 C 27 12 12 24 0 24 C -12 24 -27 12 -27 -4 C -27 -16 -20 -32 0 -32 Z" />
+              <path class="bload-knot" d="M-5 30 L 0 23 L 5 30 Z" />
+              <ellipse class="bload-shine" cx="-10" cy="-14" rx="6" ry="9" transform="rotate(25 -10 -14)" />
+            </svg>
+          </div>
           <div class="otext big" id="loading-text">Loading the model…</div>
         </div>
       </section>

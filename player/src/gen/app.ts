@@ -22,7 +22,7 @@ const ui = {
   scr: {
     loading: $("scr-loading"), upload: $("scr-upload"), cut: $("scr-cut"), gen: $("scr-gen"), meta: $("scr-meta"), save: $("scr-save"),
   } as Record<Screen, HTMLElement>,
-  loadingText: $("loading-text"),
+  loadingText: $("loading-text"), bload: $("bload"),
   drop: $("drop"), file: $<HTMLInputElement>("file"), dropMain: $("drop-main"), dropSub: $("drop-sub"),
   cutPlay: $<HTMLButtonElement>("cut-play"),
   cutProgress: $("cut-progress"), cutProgressBar: $("cut-progress-bar"), cutProgressText: $("cut-progress-text"),
@@ -414,6 +414,12 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     console.info(`[gen] model ready · ${m.backend}`);
     if (screen === "loading") go(audio ? "cut" : "upload");
     if (audio && !analysis) void analyze();
+  } else if (m.type === "progress" && (m.stage === "model" || m.stage === "start")) {
+    // the loading screen: the balloon fills as the model downloads
+    const pct = Math.round(m.f * 100);
+    ui.bload.style.setProperty("--p", String(m.f));
+    ui.bload.setAttribute("aria-valuenow", String(pct));
+    ui.loadingText.textContent = m.stage === "start" ? "Starting the model…" : `Loading the model… ${pct}%`;
   } else if (m.type === "progress") {
     progress(m.stage, m.f);
   } else if (m.type === "analyzed") {
