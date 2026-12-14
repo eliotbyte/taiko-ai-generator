@@ -1680,3 +1680,10 @@ body {
 .save-genre:empty {
   display: none;
 }
+
+/* the fill ends under the middle of the thumb, which travels half its width in from each end */
+.seek {
+  --f: 0;
+  --fe: calc(14px + (100% - 28px) * var(--f));
+  background: linear-gradient(to right, #ffd23f 0 var(--fe), #4a3f63 var(--fe) 100%);
+}

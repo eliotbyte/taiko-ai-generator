@@ -58,7 +58,7 @@ const draw = (t: number) => {
   lane.draw(t);
   ui.time.textContent = fmtTime(t);
   if (!seeking) ui.seek.value = String(t);
-  ui.seek.style.setProperty("--p", `${(100 * t) / Math.max(1e-3, Number(ui.seek.max))}%`);
+  ui.seek.style.setProperty("--f", String(Math.min(1, Math.max(0, t / Math.max(1e-3, Number(ui.seek.max))))));
 };
 const player = new DemoPlayer(draw, () => setPlaying(false), sfx);
 player.setSfxSource("pred");
