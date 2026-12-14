@@ -1366,3 +1366,39 @@ body[data-screen="upload"] .mascot {
   --mw: clamp(200px, 26vw, 520px);
   top: max(110px, calc(var(--hh) * 0.98 - 0.98 * var(--mw)));
 }
+
+/* screen title in the middle, rocking gently; the restart button keeps to the right */
+.bar {
+  position: relative;
+  justify-content: center;
+}
+.bar .pill {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+}
+.bar .pill:active:not(:disabled) {
+  transform: translateY(calc(-50% + 3px));
+}
+.screen-title {
+  display: inline-block;
+  transform-origin: 50% 80%;
+  animation: title-rock 3.2s ease-in-out infinite;
+}
+@keyframes title-rock {
+  0%,
+  100% {
+    transform: rotate(-2.5deg) translateY(0);
+  }
+  50% {
+    transform: rotate(1deg) translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen-title {
+    animation: none;
+    transform: rotate(-1.5deg);
+  }
+}
