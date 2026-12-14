@@ -1192,3 +1192,8 @@ canvas.overview,
   line-height: 1;
   transform: translateY(-0.022em);
 }
+/* equal visible gaps (7 px, outlines included) from the minus to the star and from the digit to the plus */
+.wcard.on .wstars {
+  margin-left: -3.8px;
+  margin-right: 2.1px;
+}
