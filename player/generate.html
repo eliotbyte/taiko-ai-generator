@@ -50,8 +50,7 @@
           <canvas id="overview" class="overview"></canvas>
           <div class="row">
             <button id="cut-play" class="round-play" type="button" aria-label="Play"><span class="tri"></span></button>
-            <span class="otext" id="cut-time">0:00</span>
-            <span class="chip"><b id="trim-start-v">0:00</b> – <b id="trim-end-v">0:00</b> · <b id="trim-len">0:00</b></span>
+            <span class="chip">Length <b id="trim-len">0:00</b></span>
             <span class="spacer"></span>
             <select class="pill-select" id="maxlen" aria-label="Length">
               <option value="95">up to 1:35</option>
@@ -63,11 +62,11 @@
             <button class="pill small white" id="trim-auto" type="button">Auto</button>
           </div>
           <div class="row tempo">
-            <span class="label">BPM</span>
-            <input class="pill-input" id="bpm" type="number" min="40" max="400" step="0.01" />
-            <button class="pill small white" id="bpm-half" type="button" title="half tempo">÷2</button>
-            <button class="pill small white" id="bpm-double" type="button" title="double tempo">×2</button>
-            <button class="pill small white" id="shift" type="button" title="notes between the beats? move the grid by half a beat">Grid +0</button>
+            <span class="label">Tempo</span>
+            <input class="pill-input" id="bpm" type="number" min="40" max="400" step="0.01" /><span class="chip">BPM</span>
+            <button class="pill small white" id="bpm-half" type="button" title="the tempo is twice too fast">Half</button>
+            <button class="pill small white" id="bpm-double" type="button" title="the tempo is twice too slow">Double</button>
+            <button class="pill small white" id="shift" type="button" title="notes fall between the beats? move them by half a beat">Shift notes</button>
             <span class="note" id="track-info"></span>
           </div>
           <div class="gauge" id="cut-progress" hidden><div class="fill" id="cut-progress-bar"></div><span id="cut-progress-text"></span></div>

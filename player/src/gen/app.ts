@@ -24,10 +24,10 @@ const ui = {
   } as Record<Screen, HTMLElement>,
   loadingText: $("loading-text"),
   drop: $("drop"), file: $<HTMLInputElement>("file"), dropMain: $("drop-main"), dropSub: $("drop-sub"),
-  cutPlay: $<HTMLButtonElement>("cut-play"), cutTime: $("cut-time"),
+  cutPlay: $<HTMLButtonElement>("cut-play"),
   cutProgress: $("cut-progress"), cutProgressBar: $("cut-progress-bar"), cutProgressText: $("cut-progress-text"),
   overview: $<HTMLCanvasElement>("overview"), maxlen: $<HTMLSelectElement>("maxlen"),
-  trimStartV: $("trim-start-v"), trimEndV: $("trim-end-v"), trimLen: $("trim-len"), trimAuto: $<HTMLButtonElement>("trim-auto"),
+  trimLen: $("trim-len"), trimAuto: $<HTMLButtonElement>("trim-auto"),
   toGen: $<HTMLButtonElement>("to-gen"),
   metaTitle: $<HTMLInputElement>("meta-title"), metaArtist: $<HTMLInputElement>("meta-artist"),
   genre: $<HTMLSelectElement>("genre"), trackInfo: $("track-info"),
@@ -149,7 +149,6 @@ const preview = {
     ui.cutPlay.classList.add("on");
     const tick = () => {
       if (this.src !== src) return;
-      ui.cutTime.textContent = fmtTime(this.time());
       drawOverview();
       requestAnimationFrame(tick);
     };
@@ -168,7 +167,6 @@ const preview = {
   seek(t: number) {
     if (this.src) this.play(t);
     else this.from = t;
-    ui.cutTime.textContent = fmtTime(this.from);
     drawOverview();
   },
 };
@@ -410,17 +408,18 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     analysis = m;
     bpm = Math.round((m.varying ?? m.tempo.bpm) * 100) / 100;
     shift = 0;
-    ui.shift.textContent = "Grid +0";
+    ui.shift.textContent = shiftLabel();
     ui.bpm.value = String(bpm);
     setTrim(m.trim);
     preview.seek(m.trim.start);
     ui.toGen.disabled = false;
     progress(null);
-    ui.trackInfo.textContent = (m.sections
-      ? `tempo changes: ${m.sections.map((b) => b.toFixed(1)).join(" → ")} BPM; the chart follows it (typing a BPM makes it constant)`
+    ui.trackInfo.textContent = m.sections
+      ? `the tempo changes: ${m.sections.map((b) => Math.round(b)).join(" → ")}`
       : m.varying
-      ? `tempo drifts around ${m.varying.toFixed(2)} BPM: the chart follows the beats (typing a BPM makes it constant)`
-      : `detected ${m.tempo.bpm.toFixed(2)} BPM`);
+      ? "the tempo drifts a little, the notes follow it"
+      : "";
+    ui.trackInfo.title = m.sections || m.varying ? "typing a tempo makes it constant" : "";
     busy = false;
   } else if (m.type === "meta") {
     metaInfo = m.info;
@@ -571,8 +570,6 @@ function setTrim(t: Trim) {
   trim = { ...t };
   const d = analysis?.duration ?? 1;
   void d;
-  ui.trimStartV.textContent = fmtTime(trim.start);
-  ui.trimEndV.textContent = fmtTime(trim.end);
   ui.trimLen.textContent = fmtTime(trim.end - trim.start);
   drawOverview();
   markStale();
@@ -588,6 +585,12 @@ function onTrimInput(s0: number, e0: number) {
   s = Math.max(0, Math.min(s, e - bar));
   // a cut that stops before the end of the track rings out over a bar
   setTrim({ start: s, end: e, fade: analysis.duration - e > 1 ? Math.min(bar, 2.5) : 0 });
+}
+
+function shiftLabel(): string {
+  if (!shift) return "Shift notes";
+  const whole = Math.floor(shift), half = shift % 1 ? "½" : "";
+  return `Shifted ${whole ? whole : ""}${half} beat${shift > 1 ? "s" : ""}`;
 }
 
 function drawOverview() {
@@ -640,6 +643,29 @@ function drawOverview() {
     g.fillStyle = "#fff";
     g.fillRect(x(pt) - 1, 0, 2, r.height);
   }
+  // times as tags: the cut's edges at the top, the playhead at the bottom
+  const tag = (t: number, y: number, bg: string, fg: string) => {
+    g.font = "800 13px 'Baloo 2', sans-serif";
+    const label = fmtTime(t);
+    const tw = g.measureText(label).width + 12;
+    const tx = Math.max(2, Math.min(r.width - tw - 2, x(t) - tw / 2));
+    g.fillStyle = "#1d1626";
+    g.beginPath();
+    g.roundRect(tx - 2, y - 2, tw + 4, 22, 8);
+    g.fill();
+    g.fillStyle = bg;
+    g.beginPath();
+    g.roundRect(tx, y, tw, 18, 6);
+    g.fill();
+    g.fillStyle = fg;
+    g.textBaseline = "middle";
+    g.fillText(label, tx + 6, y + 10);
+  };
+  if (trim) {
+    tag(trim.start, 6, "#f7c531", "#1d1626");
+    tag(trim.end, 6, "#f7c531", "#1d1626");
+  }
+  if (preview.playing || pt > 0.01) tag(pt, r.height - 26, "#fff", "#1d1626");
 }
 
 // ---------- generation and playback
@@ -863,7 +889,7 @@ ui.bpmHalf.addEventListener("click", () => setBpm(bpm / 2));
 ui.bpmDouble.addEventListener("click", () => setBpm(bpm * 2));
 ui.shift.addEventListener("click", () => {
   shift = (shift + 0.5) % 4;
-  ui.shift.textContent = `Grid +${shift}`;
+  ui.shift.textContent = shiftLabel();
 });
 
 ui.play.addEventListener("click", () => void togglePlay());
