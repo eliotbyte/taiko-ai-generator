@@ -34,3 +34,4 @@ project/AGENT_RULES.md
 player/public/model/
 # your own difficulty icons (kept out of the repository)
 player/public/course-icons/
+player/public/brand/
