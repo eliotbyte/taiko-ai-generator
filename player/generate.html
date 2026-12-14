@@ -15,10 +15,16 @@
         <a class="link" href="./index.html">compare with originals →</a>
       </header>
 
-      <label class="drop" id="drop">
+      <label class="drop" id="drop" title="everything runs in this browser, nothing is uploaded">
         <input id="file" type="file" accept="audio/*,.ogg,.mp3,.wav,.flac,.m4a" hidden />
-        <div class="drop-main" id="drop-main">Drop a track here or click to choose</div>
-        <div class="drop-sub" id="drop-sub">mp3 · ogg · wav · flac · m4a — everything runs in this browser, nothing is uploaded</div>
+        <svg class="drop-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M15 35h-2.5a9 9 0 0 1-1.2-17.9A12 12 0 0 1 34.6 14 9.5 9.5 0 0 1 36 35h-3" />
+          <path d="M24 39V23" />
+          <path d="M18 28.5 24 22.5l6 6" />
+        </svg>
+        <div class="drop-main" id="drop-main">Drop your track here</div>
+        <div class="drop-sub" id="drop-sub">or <span class="link-like">click to browse</span></div>
+        <div class="drop-formats" aria-hidden="true"><span>MP3</span><span>WAV</span><span>FLAC</span><span>OGG</span><span>M4A</span></div>
       </label>
 
       <section class="panel" id="track-panel" hidden>

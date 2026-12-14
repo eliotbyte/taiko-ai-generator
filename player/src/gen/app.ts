@@ -267,6 +267,7 @@ async function loadFile(f: File) {
   setPlaying(false);
   fileName = f.name.replace(/\.[^.]+$/, "");
   ui.dropMain.textContent = f.name;
+  ui.drop.classList.add("loaded");
   ui.dropSub.textContent = "decoding…";
   const buf = await f.arrayBuffer();
   const ctx = new AudioContext();
