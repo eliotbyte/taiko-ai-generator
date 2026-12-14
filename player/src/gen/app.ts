@@ -4,6 +4,7 @@ import { sfxNotes, stats } from "../sfx";
 import { parseTja } from "../tjaParser";
 import { cutAudio, type Trim } from "./trim.ts";
 import type { MetaInfo, WorkerIn, WorkerOut } from "./worker.ts";
+import { courseIcon } from "./icons.ts";
 
 const COURSES = ["Easy", "Normal", "Hard", "Oni", "Edit"];
 const LABEL: Record<string, string> = { Easy: "Easy", Normal: "Normal", Hard: "Hard", Oni: "Oni", Edit: "Ura" };
@@ -93,47 +94,108 @@ function progress(stage: string | null, f = 0) {
 const cutKeyOf = () => (trim ? `${trim.start}:${trim.end}:${trim.fade}:${bpm}:${shift}` : "");
 const markStale = () => ui.gen.classList.toggle("stale", !!genKey && cutKeyOf() !== genKey);
 
-// ---------- courses strip
+// ---------- course strip: the shown course opens into a wide card, the others stay narrow
+const wheel = { track: null as HTMLDivElement | null, cards: new Map<string, HTMLDivElement>() };
+
+function buildWheel() {
+  ui.courses.innerHTML = "";
+  const prev = document.createElement("button");
+  prev.className = "wheel-arrow prev";
+  prev.type = "button";
+  prev.title = "easier";
+  prev.textContent = "‹";
+  prev.addEventListener("click", () => stepView(-1));
+  const next = document.createElement("button");
+  next.className = "wheel-arrow next";
+  next.type = "button";
+  next.title = "harder";
+  next.textContent = "›";
+  next.addEventListener("click", () => stepView(1));
+  const track = document.createElement("div");
+  track.className = "wheel-track";
+  let last = 0;
+  track.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+    if (!d || performance.now() - last < 180) return;
+    last = performance.now();
+    stepView(d > 0 ? 1 : -1);
+  }, { passive: false });
+  for (const c of COURSES) {
+    const card = document.createElement("div");
+    card.className = "wcard";
+    card.dataset.course = c;
+    card.addEventListener("click", () => c !== view && setView(c));
+    track.append(card);
+    wheel.cards.set(c, card);
+  }
+  ui.courses.append(prev, track, next);
+  wheel.track = track;
+}
+
+function stepView(d: number) {
+  const i = COURSES.indexOf(view) + d;
+  if (i >= 0 && i < COURSES.length) setView(COURSES[i]);
+}
+
 function renderCourses() {
   ui.courses.hidden = !metaInfo;
-  ui.courses.innerHTML = "";
-  for (const c of COURSES) {
+  if (!wheel.track) buildWheel();
+  const vi = COURSES.indexOf(view);
+  for (const [i, c] of COURSES.entries()) {
     const st = state.get(c);
-    const card = document.createElement("div");
-    card.className = "course" + (c === view ? " on" : "") + (!st || st.status === "off" ? " off" : "");
-    card.dataset.course = c;
+    const off = !st || st.status === "off";
+    const card = wheel.cards.get(c)!;
+    const ad = Math.abs(i - vi);
+    card.className = "wcard" + (ad === 0 ? " on" : "") + (off ? " off" : "");
+    card.innerHTML = "";
+    const icon = document.createElement("div");
+    icon.className = "wicon";
+    icon.innerHTML = courseIcon(c);
     const name = document.createElement("div");
-    name.className = "name";
+    name.className = "wname";
     name.textContent = LABEL[c];
+    const lv = st?.level ?? metaInfo?.levels[c] ?? 5;
+    const auto = metaInfo?.levels[c] === lv && !(c in pinned);
+    const stars = document.createElement("div");
+    stars.className = "wlevel";
+    const minus = document.createElement("button");
+    minus.type = "button";
+    minus.textContent = "−";
+    minus.title = "fewer stars";
+    minus.disabled = off || lv <= 1 || ad !== 0;
+    minus.addEventListener("click", (e) => { e.stopPropagation(); setLevel(c, lv - 1); });
+    const val = document.createElement("span");
+    val.className = "wstars";
+    val.textContent = `★${lv}`;
+    const plus = document.createElement("button");
+    plus.type = "button";
+    plus.textContent = "+";
+    plus.title = "more stars";
+    plus.disabled = off || lv >= 10 || ad !== 0;
+    plus.addEventListener("click", (e) => { e.stopPropagation(); setLevel(c, lv + 1); });
+    stars.append(minus, val, plus);
+    const s = document.createElement("div");
+    s.className = "wstate" + (st?.status === "pending" ? " busy" : "");
+    s.textContent = off ? "off" : st.status === "pending" ? "generating…" : `${st.notes} notes` + (auto ? " · auto ★" : "");
+    const info = document.createElement("div");
+    info.className = "winfo";
+    info.append(name, stars, s);
+    card.append(icon, info);
     if (c === "Edit") {
       const lab = document.createElement("label");
+      lab.className = "wura";
       const cb = document.createElement("input");
       cb.type = "checkbox";
-      cb.checked = !!st && st.status !== "off";
+      cb.checked = !off;
+      cb.disabled = ad !== 0;
       cb.addEventListener("click", (e) => e.stopPropagation());
       cb.addEventListener("change", () => setUra(cb.checked));
-      lab.append(cb, uraChoice === null ? "auto" : "on");
+      lab.append(cb, off ? (uraChoice === null ? "add Ura (auto: none)" : "add Ura") : uraChoice === null ? "Ura on (auto)" : "Ura on");
       lab.title = metaInfo ? `the model gives this song an Ura with p = ${metaInfo.ura.toFixed(2)}` : "";
-      name.append(lab);
+      lab.addEventListener("click", (e) => e.stopPropagation());
+      info.append(lab);
     }
-    const sel = document.createElement("select");
-    const cur = st?.level ?? metaInfo?.levels[c] ?? 5;
-    for (let l = 1; l <= 10; l++) {
-      const o = document.createElement("option");
-      o.value = String(l);
-      o.textContent = `★${l}` + (metaInfo?.levels[c] === l && !(c in pinned) ? " (auto)" : "");
-      if (l === cur) o.selected = true;
-      sel.append(o);
-    }
-    sel.disabled = !st || st.status === "off";
-    sel.addEventListener("click", (e) => e.stopPropagation());
-    sel.addEventListener("change", () => setLevel(c, Number(sel.value)));
-    const s = document.createElement("div");
-    s.className = "state" + (st?.status === "pending" ? " busy" : "");
-    s.textContent = !st || st.status === "off" ? "off" : st.status === "pending" ? "generating…" : `${st.notes} notes`;
-    card.append(name, sel, s);
-    card.addEventListener("click", () => setView(c));
-    ui.courses.append(card);
   }
 }
 
