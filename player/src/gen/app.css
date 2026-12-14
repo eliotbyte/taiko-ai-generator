@@ -1559,3 +1559,26 @@ body {
 #scr-save .foot.narrow {
   max-width: 720px;
 }
+
+/* save screen without the cream panel: the song on the page itself */
+.card.save {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  padding: 10px 0 0;
+}
+.save-title {
+  font-size: 42px;
+  color: #fff;
+  --oc: var(--ink);
+  text-shadow:
+    4px 0 0 var(--oc), -4px 0 0 var(--oc), 0 4px 0 var(--oc), 0 -4px 0 var(--oc),
+    2.83px 2.83px 0 var(--oc), -2.83px 2.83px 0 var(--oc), 2.83px -2.83px 0 var(--oc), -2.83px -2.83px 0 var(--oc),
+    3.7px 1.53px 0 var(--oc), -3.7px 1.53px 0 var(--oc), 3.7px -1.53px 0 var(--oc), -3.7px -1.53px 0 var(--oc),
+    1.53px 3.7px 0 var(--oc), -1.53px 3.7px 0 var(--oc), 1.53px -3.7px 0 var(--oc), -1.53px -3.7px 0 var(--oc),
+    0 7px 0 var(--oc);
+}
+.save-sub {
+  color: #c9bde0;
+  font-size: 19px;
+}
