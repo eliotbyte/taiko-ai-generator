@@ -1402,3 +1402,8 @@ body[data-screen="upload"] .mascot {
     transform: rotate(-1.5deg);
   }
 }
+
+/* outlined text: round joins, or sharp glyph corners (the 2's) grow a miter spike */
+body {
+  stroke-linejoin: round;
+}
