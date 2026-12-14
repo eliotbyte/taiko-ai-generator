@@ -1424,3 +1424,69 @@ body {
 .row.tempo-editor[hidden] {
   display: none;
 }
+
+
+/* text outline as a ring of shadows instead of -webkit-text-stroke: the same 4 px outside, but the copies also fill
+   narrow letter holes (a stroke left a slit of the background in the middle of an "o") */
+.otext,
+.label,
+.pill,
+.pill.small,
+.screen-title,
+.wname,
+.wcard:not(.on) .wname,
+.wstars,
+.wstate,
+.gauge span {
+  -webkit-text-stroke-width: 0;
+  text-shadow:
+    4.00px 0.00px 0 var(--oc),
+    3.86px 1.04px 0 var(--oc),
+    3.46px 2.00px 0 var(--oc),
+    2.83px 2.83px 0 var(--oc),
+    2.00px 3.46px 0 var(--oc),
+    1.04px 3.86px 0 var(--oc),
+    0.00px 4.00px 0 var(--oc),
+    -1.04px 3.86px 0 var(--oc),
+    -2.00px 3.46px 0 var(--oc),
+    -2.83px 2.83px 0 var(--oc),
+    -3.46px 2.00px 0 var(--oc),
+    -3.86px 1.04px 0 var(--oc),
+    -4.00px 0.00px 0 var(--oc),
+    -3.86px -1.04px 0 var(--oc),
+    -3.46px -2.00px 0 var(--oc),
+    -2.83px -2.83px 0 var(--oc),
+    -2.00px -3.46px 0 var(--oc),
+    -1.04px -3.86px 0 var(--oc),
+    -0.00px -4.00px 0 var(--oc),
+    1.04px -3.86px 0 var(--oc),
+    2.00px -3.46px 0 var(--oc),
+    2.83px -2.83px 0 var(--oc),
+    3.46px -2.00px 0 var(--oc),
+    3.86px -1.04px 0 var(--oc),
+    2.50px 0.00px 0 var(--oc),
+    2.17px 1.25px 0 var(--oc),
+    1.25px 2.17px 0 var(--oc),
+    0.00px 2.50px 0 var(--oc),
+    -1.25px 2.17px 0 var(--oc),
+    -2.17px 1.25px 0 var(--oc),
+    -2.50px 0.00px 0 var(--oc),
+    -2.17px -1.25px 0 var(--oc),
+    -1.25px -2.17px 0 var(--oc),
+    -0.00px -2.50px 0 var(--oc),
+    1.25px -2.17px 0 var(--oc),
+    2.17px -1.25px 0 var(--oc);
+}
+.otext, .label, .wname, .wcard:not(.on) .wname, .wstars, .wstate { --oc: #121016; }
+.screen-title { --oc: var(--ink); filter: drop-shadow(0 5px 0 var(--ink)); }
+.pill { --oc: var(--ts, var(--sh)); }
+.gauge span { --oc: #8f4a00; }
+.card .otext,
+.card .label,
+.pill.white {
+  text-shadow: none;
+}
+.wauto,
+.wura {
+  text-shadow: none;
+}
