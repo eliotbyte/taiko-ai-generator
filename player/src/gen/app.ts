@@ -9,29 +9,39 @@ import { courseIconHtml, loadCustomIcons } from "./icons.ts";
 const COURSES = ["Easy", "Normal", "Hard", "Oni", "Edit"];
 const LABEL: Record<string, string> = { Easy: "Easy", Normal: "Normal", Hard: "Hard", Oni: "Oni", Edit: "Ura" };
 const SR = 22050;
+type Screen = "loading" | "upload" | "cut" | "gen" | "meta" | "save";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 const ui = {
-  backend: $("backend"),
+  steps: $("steps"), restart: $<HTMLButtonElement>("restart"),
+  scr: {
+    loading: $("scr-loading"), upload: $("scr-upload"), cut: $("scr-cut"), gen: $("scr-gen"), meta: $("scr-meta"), save: $("scr-save"),
+  } as Record<Screen, HTMLElement>,
+  loadingText: $("loading-text"), loadingBar: $("loading-bar"),
   drop: $("drop"), file: $<HTMLInputElement>("file"), dropMain: $("drop-main"), dropSub: $("drop-sub"),
-  trackPanel: $("track-panel"), metaTitle: $<HTMLInputElement>("meta-title"), metaArtist: $<HTMLInputElement>("meta-artist"),
+  cutInfo: $("cut-info"), cutPlay: $<HTMLButtonElement>("cut-play"), cutTime: $("cut-time"),
+  cutProgress: $("cut-progress"), cutProgressBar: $("cut-progress-bar"), cutProgressText: $("cut-progress-text"),
+  overview: $<HTMLCanvasElement>("overview"), maxlen: $<HTMLSelectElement>("maxlen"),
+  trimStartV: $("trim-start-v"), trimEndV: $("trim-end-v"), trimLen: $("trim-len"), trimAuto: $<HTMLButtonElement>("trim-auto"),
+  toGen: $<HTMLButtonElement>("to-gen"),
+  metaTitle: $<HTMLInputElement>("meta-title"), metaArtist: $<HTMLInputElement>("meta-artist"),
   genre: $<HTMLSelectElement>("genre"), trackInfo: $("track-info"),
   bpm: $<HTMLInputElement>("bpm"), bpmHalf: $<HTMLButtonElement>("bpm-half"), bpmDouble: $<HTMLButtonElement>("bpm-double"), shift: $<HTMLButtonElement>("shift"),
-  overview: $<HTMLCanvasElement>("overview"), maxlen: $<HTMLSelectElement>("maxlen"),
-  trimStart: $<HTMLInputElement>("trim-start"), trimEnd: $<HTMLInputElement>("trim-end"),
-  trimStartV: $("trim-start-v"), trimEndV: $("trim-end-v"), trimAuto: $<HTMLButtonElement>("trim-auto"),
   gen: $<HTMLButtonElement>("btn-gen"), progress: $("progress"), progressBar: $("progress-bar"), progressText: $("progress-text"),
   courses: $("courses"),
   laneTitle: $("lane-title"), stats: $("stats"), canvas: $<HTMLCanvasElement>("canvas"),
   play: $<HTMLButtonElement>("btn-play"), seek: $<HTMLInputElement>("seek"), time: $("time-display"), dur: $("dur-display"),
   volMusic: $<HTMLInputElement>("vol-music"), volSfx: $<HTMLInputElement>("vol-sfx"),
+  backCut: $<HTMLButtonElement>("back-cut"), toMeta: $<HTMLButtonElement>("to-meta"),
+  backGen: $<HTMLButtonElement>("back-gen"), toSave: $<HTMLButtonElement>("to-save"),
+  backMeta: $<HTMLButtonElement>("back-meta"), again: $<HTMLButtonElement>("again"), saveInfo: $("save-info"),
   dlTja: $<HTMLButtonElement>("dl-tja"), dlWav: $<HTMLButtonElement>("dl-wav"),
 };
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
 const send = (m: WorkerIn, tr?: Transferable[]) => worker.postMessage(m, tr ?? []);
 worker.onerror = (e) => {
-  ui.backend.textContent = "model failed to load";
+  ui.loadingText.textContent = "The model failed to load. Reload the page to try again.";
   ui.stats.textContent = `Worker error: ${e.message || "see console"}`;
   console.error("[gen] worker error", e);
 };
@@ -79,7 +89,106 @@ function setPlaying(on: boolean) {
   ui.play.classList.toggle("on", on);
 }
 
+// ---------- screens
+let screen: Screen = "loading";
+const ORDER: Screen[] = ["upload", "cut", "gen", "meta", "save"];
+
+function go(s: Screen) {
+  if (s !== "gen" && player.playing) {
+    player.pause();
+    setPlaying(false);
+  }
+  if (s !== "cut") preview.pause();
+  screen = s;
+  for (const [k, el] of Object.entries(ui.scr)) el.hidden = k !== s;
+  ui.restart.hidden = s === "loading" || s === "upload";
+  renderSteps();
+  if (s === "cut") requestAnimationFrame(drawOverview);
+  if (s === "gen") requestAnimationFrame(() => { lane.resize(); draw(player.currentTime); });
+  if (s === "save") ui.saveInfo.textContent = `${baseName()}.tja · ${baseName()}.wav`;
+  window.scrollTo({ top: 0 });
+}
+
+/** a step can be opened once what it needs exists */
+function reachable(s: Screen): boolean {
+  if (s === "upload") return screen !== "loading";
+  if (s === "cut") return !!analysis;
+  if (s === "gen") return !!analysis && (!!tja || busy);
+  return !!tja;
+}
+
+function renderSteps() {
+  const cur = ORDER.indexOf(screen);
+  for (const li of ui.steps.querySelectorAll<HTMLLIElement>("li")) {
+    const k = li.dataset.step as Screen, i = ORDER.indexOf(k);
+    li.classList.toggle("on", k === screen);
+    li.classList.toggle("done", i < cur);
+    li.classList.toggle("link", k !== screen && k !== "upload" && reachable(k));
+  }
+  ui.steps.hidden = screen === "loading";
+}
+
+/** Plain playback of the whole track on the "part" screen. */
+const preview = {
+  ctx: null as AudioContext | null,
+  src: null as AudioBufferSourceNode | null,
+  startAt: 0,
+  from: 0,
+  get playing() { return !!this.src; },
+  time(): number {
+    return this.src && this.ctx ? this.from + this.ctx.currentTime - this.startAt : this.from;
+  },
+  play(from: number) {
+    if (!audio) return;
+    this.pause();
+    this.ctx ??= new AudioContext();
+    void this.ctx.resume();
+    const src = this.ctx.createBufferSource();
+    src.buffer = audio;
+    src.connect(this.ctx.destination);
+    this.from = Math.max(0, Math.min(from, audio.duration));
+    this.startAt = this.ctx.currentTime;
+    src.start(0, this.from);
+    src.onended = () => {
+      if (this.src === src) { this.from = this.time(); this.src = null; ui.cutPlay.textContent = "▶"; ui.cutPlay.classList.remove("on"); }
+    };
+    this.src = src;
+    ui.cutPlay.textContent = "❚❚";
+    ui.cutPlay.classList.add("on");
+    const tick = () => {
+      if (this.src !== src) return;
+      ui.cutTime.textContent = fmtTime(this.time());
+      drawOverview();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  },
+  pause() {
+    if (!this.src) return;
+    const t = this.time();
+    const s = this.src;
+    this.src = null;
+    s.onended = null;
+    s.stop();
+    this.from = t;
+    ui.cutPlay.textContent = "▶";
+    ui.cutPlay.classList.remove("on");
+  },
+  seek(t: number) {
+    if (this.src) this.play(t);
+    else this.from = t;
+    ui.cutTime.textContent = fmtTime(this.from);
+    drawOverview();
+  },
+};
+
 function progress(stage: string | null, f = 0) {
+  if (stage === "analyze" || (stage === null && !ui.cutProgress.hidden)) {
+    ui.cutProgress.hidden = stage === null;
+    ui.cutProgressBar.style.width = `${Math.round(f * 100)}%`;
+    ui.cutProgressText.textContent = stage ? `Listening to the track … ${Math.round(f * 100)}%` : "";
+    if (stage) return;
+  }
   ui.progress.hidden = stage === null;
   ui.progressBar.style.width = `${Math.round(f * 100)}%`;
   const names: Record<string, string> = {
@@ -275,7 +384,8 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     ready = true;
     genres = m.meta.genres;
     fillGenres(null);
-    ui.backend.textContent = `model ready · ${m.backend}`;
+    console.info(`[gen] model ready · ${m.backend}`);
+    if (screen === "loading") go(audio ? "cut" : "upload");
     if (audio && !analysis) void analyze();
   } else if (m.type === "progress") {
     progress(m.stage, m.f);
@@ -286,13 +396,17 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     ui.shift.textContent = "grid +0 beat";
     ui.bpm.value = String(bpm);
     setTrim(m.trim);
-    ui.trackInfo.textContent = `${fmtTime(m.duration)} · ` + (m.sections
+    preview.seek(m.trim.start);
+    ui.cutInfo.textContent = `track ${fmtTime(m.duration)}`;
+    ui.toGen.disabled = false;
+    progress(null);
+    renderSteps();
+    ui.trackInfo.textContent = (m.sections
       ? `tempo changes: ${m.sections.map((b) => b.toFixed(1)).join(" → ")} BPM; the chart follows it (typing a BPM makes it constant)`
       : m.varying
       ? `tempo drifts around ${m.varying.toFixed(2)} BPM: the chart follows the beats (typing a BPM makes it constant)`
       : `detected ${m.tempo.bpm.toFixed(2)} BPM`);
     busy = false;
-    void generateSong();
   } else if (m.type === "meta") {
     metaInfo = m.info;
     fillGenres(m.info.genre);
@@ -315,7 +429,8 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     busy = false;
     progress(null);
     ui.gen.disabled = false;
-    ui.dlTja.disabled = !tja;
+    ui.toMeta.disabled = !tja;
+    renderSteps();
     // the hardest queued course first: its regeneration also redoes the easier ones
     const next = ["Edit", "Oni", "Hard", "Normal", "Easy"].find((k) => queued.has(k));
     if (next) {
@@ -329,7 +444,7 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     busy = false;
     ui.gen.disabled = false;
     progress(null);
-    ui.backend.textContent = "error";
+    if (screen === "loading") ui.loadingText.textContent = `The model failed to load: ${m.message}`;
     ui.stats.textContent = `Error: ${m.message}`;
     console.error(m.message);
   }
@@ -339,12 +454,15 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
 async function loadFile(f: File) {
   player.pause();
   setPlaying(false);
+  preview.pause();
+  preview.from = 0;
   fileName = f.name.replace(/\.[^.]+$/, "");
   ui.dropMain.textContent = f.name;
   ui.drop.classList.add("loaded");
   ui.dropSub.textContent = "decoding…";
   const buf = await f.arrayBuffer();
-  const ctx = new AudioContext();
+  // decode at 44.1 kHz whatever the output device runs at (192 kHz devices would make 4x larger WAVs)
+  const ctx = new AudioContext({ sampleRate: 44100 });
   try {
     audio = await ctx.decodeAudioData(buf);
   } catch {
@@ -353,13 +471,16 @@ async function loadFile(f: File) {
   } finally {
     void ctx.close();
   }
-  ui.dropSub.textContent = "drop another track to replace it";
+  resetDrop();
   const guess = guessMeta(fileName);
   ui.metaTitle.value = guess.title;
   ui.metaArtist.value = guess.artist;
   ui.genre.value = "";
-  ui.trackInfo.textContent = fmtTime(audio.duration);
-  ui.trackPanel.hidden = false;
+  ui.trackInfo.textContent = "";
+  ui.cutInfo.textContent = `track ${fmtTime(audio.duration)}`;
+  ui.toGen.disabled = true;
+  ui.toMeta.disabled = true;
+  trim = null;
   analysis = null;
   metaInfo = null;
   pinned = {};
@@ -370,7 +491,38 @@ async function loadFile(f: File) {
   genKey = "";
   audioKey = "";
   renderCourses();
-  if (ready) void analyze();
+  drawOverview();
+  if (ready) {
+    go("cut");
+    void analyze();
+  }
+}
+
+function resetDrop() {
+  ui.drop.classList.remove("loaded");
+  ui.dropMain.textContent = "Drop your track here";
+  ui.dropSub.innerHTML = 'or <span class="link-like">click to browse</span>';
+  ui.file.value = "";
+}
+
+/** back to the first step; the model stays loaded */
+function restart() {
+  player.pause();
+  setPlaying(false);
+  preview.pause();
+  busy = false;
+  audio = null;
+  analysis = null;
+  trim = null;
+  tja = "";
+  state.clear();
+  metaInfo = null;
+  genKey = "";
+  progress(null);
+  ui.progress.hidden = true;
+  ui.cutProgress.hidden = true;
+  resetDrop();
+  go("upload");
 }
 
 async function mono22k(b: AudioBuffer): Promise<Float32Array> {
@@ -387,6 +539,7 @@ async function analyze() {
   if (!audio) return;
   busy = true;
   ui.gen.disabled = true;
+  ui.toGen.disabled = true;
   progress("analyze", 0);
   const y = await mono22k(audio);
   send({ type: "analyze", y, maxLen: Number(ui.maxlen.value) }, [y.buffer]);
@@ -403,22 +556,18 @@ function snapToBar(t: number): number {
 function setTrim(t: Trim) {
   trim = { ...t };
   const d = analysis?.duration ?? 1;
-  for (const el of [ui.trimStart, ui.trimEnd]) {
-    el.max = String(d);
-    el.step = "0.01";
-  }
-  ui.trimStart.value = String(trim.start);
-  ui.trimEnd.value = String(trim.end);
+  void d;
   ui.trimStartV.textContent = fmtTime(trim.start);
-  ui.trimEndV.textContent = `${fmtTime(trim.end)} (${fmtTime(trim.end - trim.start)})`;
+  ui.trimEndV.textContent = fmtTime(trim.end);
+  ui.trimLen.textContent = fmtTime(trim.end - trim.start);
   drawOverview();
   markStale();
 }
 
-function onTrimInput() {
+function onTrimInput(s0: number, e0: number) {
   if (!analysis || !trim) return;
-  let s = snapToBar(Number(ui.trimStart.value));
-  let e = snapToBar(Number(ui.trimEnd.value));
+  let s = snapToBar(s0);
+  let e = snapToBar(e0);
   const bar = 240 / bpm;
   if (e - s < 4 * bar) e = s + 4 * bar;
   e = Math.min(e, analysis.duration);
@@ -451,7 +600,6 @@ function drawOverview() {
     g.fillStyle = "#f7c5310d";
     g.fillRect(x(trim.end), 0, x(trim.end + trim.fade) - x(trim.end), r.height);
   }
-  g.fillStyle = "#5b4f6b";
   const w = r.width / ov.length;
   for (let i = 0; i < ov.length; i++) {
     const t = (i + 0.5) / ov.length * d;
@@ -461,14 +609,22 @@ function drawOverview() {
     g.fillRect(i * w, r.height - 4 - hgt, Math.max(1, w - 0.5), hgt);
   }
   if (trim) {
-    g.fillStyle = "#f7c531";
-    g.fillRect(x(trim.start) - 1, 0, 2, r.height);
-    g.fillRect(x(trim.end) - 1, 0, 2, r.height);
+    for (const e of [trim.start, trim.end]) {
+      g.fillStyle = "#f7c531";
+      g.fillRect(x(e) - 1.5, 0, 3, r.height);
+      // grip
+      g.beginPath();
+      g.roundRect(x(e) - 6, r.height / 2 - 16, 12, 32, 5);
+      g.fill();
+      g.fillStyle = "#6b5414";
+      g.fillRect(x(e) - 2.5, r.height / 2 - 7, 1.5, 14);
+      g.fillRect(x(e) + 1, r.height / 2 - 7, 1.5, 14);
+    }
   }
-  const t = player.currentTime;
-  if (trim && tja && t > 0) {
+  const pt = preview.time();
+  if (pt > 0) {
     g.fillStyle = "#fff";
-    g.fillRect(x(trim.start + t) - 0.5, 0, 1, r.height);
+    g.fillRect(x(pt) - 1, 0, 2, r.height);
   }
 }
 
@@ -548,7 +704,6 @@ async function show() {
   ui.laneTitle.textContent = `${LABEL[view]}` + (st && st.status !== "off" ? ` ★${st.level}` : "");
   ui.stats.textContent = c ? stats(c.events) : st?.status === "pending" ? "generating…" : "this difficulty is off";
   ui.play.disabled = false;
-  ui.dlWav.disabled = false;
   player.seek(t);
   if (wasPlaying) await player.play();
   else draw(player.currentTime);
@@ -605,8 +760,6 @@ ui.drop.addEventListener("drop", (e) => {
 window.addEventListener("dragover", (e) => e.preventDefault());
 window.addEventListener("drop", (e) => e.preventDefault());
 
-ui.trimStart.addEventListener("input", onTrimInput);
-ui.trimEnd.addEventListener("input", onTrimInput);
 ui.trimAuto.addEventListener("click", () => analysis && setTrim(analysis.trim));
 ui.maxlen.addEventListener("change", () => {
   if (audio && !busy) {
@@ -614,19 +767,66 @@ ui.maxlen.addEventListener("change", () => {
     void analyze();
   }
 });
-ui.overview.addEventListener("click", (e) => {
+// waveform: drag an edge of the cut, or click to listen from there
+let dragging: "start" | "end" | null = null;
+const timeAt = (e: PointerEvent) => {
+  const r = ui.overview.getBoundingClientRect();
+  return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (analysis?.duration ?? 0);
+};
+ui.overview.addEventListener("pointerdown", (e) => {
   if (!analysis || !trim) return;
   const r = ui.overview.getBoundingClientRect();
-  const t = ((e.clientX - r.left) / r.width) * analysis.duration;
-  // click inside the cut seeks; outside moves the nearer edge
-  if (tja && t >= trim.start && t <= trim.end) player.seek(t - trim.start);
-  else if (Math.abs(t - trim.start) < Math.abs(t - trim.end)) {
-    ui.trimStart.value = String(t);
-    onTrimInput();
+  const px = (t: number) => (t / analysis!.duration) * r.width + r.left;
+  const ds = Math.abs(e.clientX - px(trim.start)), de = Math.abs(e.clientX - px(trim.end));
+  if (Math.min(ds, de) <= 12) {
+    dragging = ds <= de ? "start" : "end";
+    ui.overview.setPointerCapture(e.pointerId);
   } else {
-    ui.trimEnd.value = String(t);
-    onTrimInput();
+    preview.seek(timeAt(e));
+    if (!preview.playing) preview.play(timeAt(e));
   }
+});
+ui.overview.addEventListener("pointermove", (e) => {
+  if (!trim || !analysis) return;
+  if (dragging) {
+    const t = timeAt(e);
+    if (dragging === "start") onTrimInput(Math.min(t, trim.end), trim.end);
+    else onTrimInput(trim.start, Math.max(t, trim.start));
+    return;
+  }
+  const r = ui.overview.getBoundingClientRect();
+  const px = (t: number) => (t / analysis!.duration) * r.width + r.left;
+  const near = Math.min(Math.abs(e.clientX - px(trim.start)), Math.abs(e.clientX - px(trim.end))) <= 12;
+  ui.overview.style.cursor = near ? "ew-resize" : "pointer";
+});
+ui.overview.addEventListener("pointerup", () => {
+  if (dragging === "start" && trim) preview.seek(trim.start);
+  dragging = null;
+});
+ui.cutPlay.addEventListener("click", () => {
+  if (preview.playing) preview.pause();
+  else preview.play(trim && (preview.from < trim.start || preview.from >= trim.end) ? trim.start : preview.from);
+});
+
+ui.toGen.addEventListener("click", () => {
+  go("gen");
+  if (cutKeyOf() !== genKey) void generateSong();
+});
+ui.backCut.addEventListener("click", () => go("cut"));
+ui.toMeta.addEventListener("click", () => go("meta"));
+ui.backGen.addEventListener("click", () => go("gen"));
+ui.toSave.addEventListener("click", () => go("save"));
+ui.backMeta.addEventListener("click", () => go("meta"));
+ui.again.addEventListener("click", restart);
+ui.restart.addEventListener("click", restart);
+ui.steps.addEventListener("click", (e) => {
+  const li = (e.target as HTMLElement).closest("li");
+  const k = li?.dataset.step as Screen | undefined;
+  if (!k || k === screen || k === "upload" || !reachable(k)) return;
+  if (k === "gen" && cutKeyOf() !== genKey && !busy) {
+    go("gen");
+    void generateSong();
+  } else go(k);
 });
 const setBpm = (v: number) => {
   if (!Number.isFinite(v) || v < 40 || v > 400) return;
@@ -665,14 +865,19 @@ ui.dlWav.addEventListener("click", () => wavBlob && download(`${baseName()}.wav`
 
 window.addEventListener("keydown", (ev) => {
   if (ev.target instanceof HTMLSelectElement || (ev.target instanceof HTMLInputElement && ev.target.type !== "range")) return;
-  if (ev.code === "Space") {
+  if (screen === "cut" && ev.code === "Space") {
     ev.preventDefault();
-    void togglePlay();
-  } else if (ev.code === "ArrowLeft" || ev.code === "ArrowRight") {
-    ev.preventDefault();
-    player.seek(player.currentTime + (ev.code === "ArrowLeft" ? -5 : 5));
-  } else if (/^Digit[1-5]$/.test(ev.code)) {
-    setView(COURSES[Number(ev.code.slice(5)) - 1]);
+    ui.cutPlay.click();
+  } else if (screen === "gen") {
+    if (ev.code === "Space") {
+      ev.preventDefault();
+      void togglePlay();
+    } else if (ev.code === "ArrowLeft" || ev.code === "ArrowRight") {
+      ev.preventDefault();
+      player.seek(player.currentTime + (ev.code === "ArrowLeft" ? -5 : 5));
+    } else if (/^Digit[1-5]$/.test(ev.code)) {
+      setView(COURSES[Number(ev.code.slice(5)) - 1]);
+    }
   }
 });
 const resize = () => {
@@ -681,8 +886,8 @@ const resize = () => {
   draw(player.currentTime);
 };
 window.addEventListener("resize", resize);
-setInterval(() => player.playing && drawOverview(), 250);
 resize();
+renderSteps();
 send({ type: "init", base: new URL("model/", document.baseURI).href, backend: new URLSearchParams(location.search).get("backend") });
 
 // ?src=<url>: load a track by URL (e.g. /api/audio/... from the local dataset server)

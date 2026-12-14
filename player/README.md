@@ -18,6 +18,10 @@ difficulties; the title, artist, genre, star levels, Ura, the cut and the tempo 
 download is one `.tja` with every difficulty (gogo time, demo start, score values) and the cut audio as WAV,
 loudness-matched.
 
+The page is a sequence of screens (any of them can start over with a new track): the track → the part to play
+(drag the edges of the cut on the waveform, click it to listen) → the chart (difficulty cards, stars, playback with
+the hit sounds, tempo and grid fixes) → title, artist and genre → download.
+
 1. Export the models once:
    `python workspace/slotnet/export_onnx.py --ckpt <cascade best.pt> --meta <meta best.pt> --out player/public/model`
    (encoder, context and meta ONNX graphs, mel filterbank, style/post-processing tables; checks ONNX against PyTorch).
