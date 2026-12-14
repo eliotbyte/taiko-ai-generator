@@ -1052,3 +1052,42 @@ canvas.overview {
 .round-play:active:not(:disabled) {
   box-shadow: inset 3px 3px 0 #ffc4a8, inset -4px -4px 0 #b81f14, 0 2px 0 var(--ink);
 }
+
+/* light and shade = an inner ring whose gradient is clear in the middle */
+.pill,
+.pill.big,
+.pill:active:not(:disabled),
+.pill.big:active:not(:disabled) {
+  --bev: 0 0 transparent;
+}
+.pill,
+.round-play {
+  position: relative;
+}
+.pill::after,
+.round-play::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 4px;
+  background: linear-gradient(135deg, var(--hl) 0%, transparent 42% 58%, var(--sh) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.pill.big::after {
+  padding: 5px;
+}
+.round-play {
+  --hl: #ffc4a8;
+  --sh: #b81f14;
+}
+.round-play,
+.round-play:active:not(:disabled) {
+  box-shadow: 0 5px 0 var(--ink);
+}
+.round-play:active:not(:disabled) {
+  box-shadow: 0 2px 0 var(--ink);
+}
