@@ -99,6 +99,9 @@ const wheel = { track: null as HTMLDivElement | null, cards: new Map<string, HTM
 
 void loadCustomIcons().then(() => wheel.track && renderCourses());
 
+/** rounded star with the same dark outline as the card text */
+const STAR = `<svg class="wstar" viewBox="-2 -2 28 28" aria-hidden="true"><path d="M12 1.8l3.05 6.4 6.95.85-5.1 4.8 1.3 6.95L12 17.4l-6.2 3.4 1.3-6.95-5.1-4.8 6.95-.85z" fill="#ffe05a" stroke="#121016" stroke-width="4.2" stroke-linejoin="round" paint-order="stroke"/></svg>`;
+
 function buildWheel() {
   ui.courses.innerHTML = "";
   const prev = document.createElement("button");
@@ -169,7 +172,7 @@ function renderCourses() {
     minus.addEventListener("click", (e) => { e.stopPropagation(); setLevel(c, lv - 1); });
     const val = document.createElement("span");
     val.className = "wstars";
-    val.textContent = `★${lv}`;
+    val.innerHTML = `${STAR}<span>${lv}</span>`;
     const plus = document.createElement("button");
     plus.type = "button";
     plus.textContent = "+";
@@ -179,7 +182,14 @@ function renderCourses() {
     stars.append(minus, val, plus);
     const s = document.createElement("div");
     s.className = "wstate" + (st?.status === "pending" ? " busy" : "");
-    s.textContent = off ? "off" : st.status === "pending" ? "generating…" : `${st.notes} notes` + (auto ? " · auto ★" : "");
+    s.textContent = off ? "off" : st.status === "pending" ? "generating…" : `${st.notes} notes`;
+    if (auto && !off && st.status !== "pending") {
+      const tag = document.createElement("span");
+      tag.className = "wauto";
+      tag.textContent = "auto";
+      tag.title = "stars picked by the model";
+      s.append(tag);
+    }
     const info = document.createElement("div");
     info.className = "winfo";
     info.append(name, stars, s);
