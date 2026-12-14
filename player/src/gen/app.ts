@@ -406,6 +406,7 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
     progress(m.stage, m.f);
   } else if (m.type === "analyzed") {
     analysis = m;
+    wv = { a: 0, b: m.duration };
     bpm = Math.round((m.varying ?? m.tempo.bpm) * 100) / 100;
     shift = 0;
     ui.shift.textContent = shiftLabel();
@@ -559,10 +560,20 @@ async function analyze() {
 }
 
 // ---------- trim
-function snapToBar(t: number): number {
-  if (!analysis) return t;
-  let best = analysis.bars[0] ?? 0;
-  for (const b of analysis.bars) if (Math.abs(b - t) < Math.abs(best - t)) best = b;
+/** beat times: every bar line split into four */
+function beatTimes(): number[] {
+  if (!analysis) return [];
+  const bars = analysis.bars, out: number[] = [];
+  for (let i = 0; i < bars.length; i++) {
+    const next = bars[i + 1] ?? bars[i] + 240 / bpm;
+    for (let k = 0; k < 4; k++) out.push(bars[i] + ((next - bars[i]) * k) / 4);
+  }
+  return out;
+}
+
+function snapToBeat(t: number): number {
+  let best = t, dist = Infinity;
+  for (const b of beatTimes()) if (Math.abs(b - t) < dist) [best, dist] = [b, Math.abs(b - t)];
   return best;
 }
 
@@ -577,8 +588,8 @@ function setTrim(t: Trim) {
 
 function onTrimInput(s0: number, e0: number) {
   if (!analysis || !trim) return;
-  let s = snapToBar(s0);
-  let e = snapToBar(e0);
+  let s = snapToBeat(s0);
+  let e = snapToBeat(e0);
   const bar = 240 / bpm;
   if (e - s < 4 * bar) e = s + 4 * bar;
   e = Math.min(e, analysis.duration);
@@ -593,6 +604,30 @@ function shiftLabel(): string {
   return `Shifted ${whole ? whole : ""}${half} beat${shift > 1 ? "s" : ""}`;
 }
 
+/** the waveform's visible span (wheel zooms, shift+wheel or a sideways scroll pans) */
+let wv = { a: 0, b: 1 };
+/** RMS level of the track, 100 per second, for the waveform at any zoom */
+let env: { of: AudioBuffer; v: Float32Array; max: number } | null = null;
+const ENV_RATE = 100;
+
+function levels(): { v: Float32Array; max: number } | null {
+  if (!audio) return null;
+  if (env?.of === audio) return env;
+  const sr = audio.sampleRate, hop = Math.round(sr / ENV_RATE);
+  const chans = Array.from({ length: Math.min(2, audio.numberOfChannels) }, (_, c) => audio!.getChannelData(c));
+  const v = new Float32Array(Math.ceil(chans[0].length / hop));
+  for (let i = 0; i < v.length; i++) {
+    let sq = 0;
+    const a = i * hop, b = Math.min(chans[0].length, a + hop);
+    for (const ch of chans) for (let j = a; j < b; j++) sq += ch[j] * ch[j];
+    v[i] = Math.sqrt(sq / Math.max(1, (b - a) * chans.length));
+  }
+  let max = 1e-6;
+  for (const x of v) max = Math.max(max, x);
+  env = { of: audio, v, max };
+  return env;
+}
+
 function drawOverview() {
   const c = ui.overview;
   const r = c.getBoundingClientRect();
@@ -602,53 +637,85 @@ function drawOverview() {
   const g = c.getContext("2d")!;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, r.width, r.height);
-  if (!analysis) return;
-  const ov = analysis.overview;
-  let lo = Infinity, hi = -Infinity;
-  for (const v of ov) {
-    lo = Math.min(lo, v);
-    hi = Math.max(hi, v);
-  }
+  const L = levels();
+  if (!analysis || !L) return;
+  const lv = L.v;
   const d = analysis.duration;
-  const x = (t: number) => (t / d) * r.width;
-  if (trim) {
-    g.fillStyle = "#f7c5311c";
-    g.fillRect(x(trim.start), 0, x(trim.end) - x(trim.start), r.height);
-    g.fillStyle = "#f7c5310d";
-    g.fillRect(x(trim.end), 0, x(trim.end + trim.fade) - x(trim.end), r.height);
+  const { a: va, b: vb } = wv;
+  const x = (t: number) => ((t - va) / (vb - va)) * r.width;
+  const H = r.height, base = H - 6, top = 30;
+  // level in dB, the loudest moment of the track at the top, 30 dB below it at the bottom
+  const db = (v: number) => Math.max(0.02, Math.min(1, (20 * Math.log10((v + 1e-9) / L.max) + 30) / 30));
+  // fade gain at time t (the export's curve: (1 - x)^2 over the fade)
+  const gain = (t: number) => {
+    if (!trim || t <= trim.end || !trim.fade) return 1;
+    const f = (t - trim.end) / trim.fade;
+    return f >= 1 ? 0 : (1 - f) * (1 - f);
+  };
+  // beat ticks when zoomed in far enough to tell them apart
+  const pxPerBeat = (60 / bpm / (vb - va)) * r.width;
+  if (pxPerBeat > 7) {
+    const bars = new Set(analysis.bars.map((b) => b.toFixed(3)));
+    for (const b of beatTimes()) {
+      if (b < va || b > vb) continue;
+      g.fillStyle = bars.has(b.toFixed(3)) ? "#00000030" : "#00000014";
+      g.fillRect(x(b) - 0.5, top - 4, 1, base - top + 4);
+    }
   }
-  const w = r.width / ov.length;
-  for (let i = 0; i < ov.length; i++) {
-    const t = (i + 0.5) / ov.length * d;
-    const inside = trim && t >= trim.start && t <= trim.end;
-    const hgt = ((ov[i] - lo) / Math.max(1e-6, hi - lo)) * (r.height - 8);
-    g.fillStyle = inside ? "#c9a64a" : "#4a4255";
-    g.fillRect(i * w, r.height - 4 - hgt, Math.max(1, w - 0.5), hgt);
+  for (let px = 0; px < r.width; px += 2) {
+    const t0 = va + (px / r.width) * (vb - va), t1 = va + ((px + 2) / r.width) * (vb - va);
+    let m = 0;
+    for (let i = Math.floor(t0 * ENV_RATE); i <= Math.min(lv.length - 1, Math.floor(t1 * ENV_RATE)); i++) m = Math.max(m, lv[i]);
+    const t = (t0 + t1) / 2;
+    const inside = !!trim && t >= trim.start && t <= trim.end + trim.fade;
+    const inFade = !!trim && t > trim.end && t <= trim.end + trim.fade;
+    const h = db(m) * (base - top) * (inside ? gain(t) : 1);
+    g.fillStyle = inFade ? "#e0b54f" : inside ? "#c9a64a" : "#4a4255";
+    g.fillRect(px, base - h, 1.5, h);
+    // what the fade takes away, as a ghost
+    if (inFade) {
+      g.fillStyle = "#4a425544";
+      const full = db(m) * (base - top);
+      g.fillRect(px, base - full, 1.5, full - h);
+    }
   }
   if (trim) {
+    // fade: its curve, from full at the end of the part to silence
+    if (trim.fade > 0) {
+      g.strokeStyle = "#b9822a";
+      g.lineWidth = 2;
+      g.setLineDash([5, 4]);
+      g.beginPath();
+      for (let k = 0; k <= 24; k++) {
+        const t = trim.end + (trim.fade * k) / 24;
+        const y = base - gain(t) * (base - top);
+        if (k) g.lineTo(x(t), y);
+        else g.moveTo(x(t), y);
+      }
+      g.stroke();
+      g.setLineDash([]);
+    }
     for (const e of [trim.start, trim.end]) {
       g.fillStyle = "#f7c531";
-      g.fillRect(x(e) - 1.5, 0, 3, r.height);
-      // grip
+      g.fillRect(x(e) - 1.5, 0, 3, H);
       g.beginPath();
-      g.roundRect(x(e) - 6, r.height / 2 - 16, 12, 32, 5);
+      g.roundRect(x(e) - 6, H / 2 - 16, 12, 32, 5);
       g.fill();
       g.fillStyle = "#6b5414";
-      g.fillRect(x(e) - 2.5, r.height / 2 - 7, 1.5, 14);
-      g.fillRect(x(e) + 1, r.height / 2 - 7, 1.5, 14);
+      g.fillRect(x(e) - 2.5, H / 2 - 7, 1.5, 14);
+      g.fillRect(x(e) + 1, H / 2 - 7, 1.5, 14);
     }
   }
   const pt = preview.time();
   if (pt > 0) {
     g.fillStyle = "#fff";
-    g.fillRect(x(pt) - 1, 0, 2, r.height);
+    g.fillRect(x(pt) - 1, 0, 2, H);
   }
-  // times as tags: the cut's edges at the top, the playhead at the bottom
-  const tag = (t: number, y: number, bg: string, fg: string) => {
+  const tag = (label: string, cx: number, y: number, bg: string, fg: string) => {
+    if (cx < -2 || cx > r.width + 2) return; // out of the zoomed view
     g.font = "800 13px 'Baloo 2', sans-serif";
-    const label = fmtTime(t);
     const tw = g.measureText(label).width + 12;
-    const tx = Math.max(2, Math.min(r.width - tw - 2, x(t) - tw / 2));
+    const tx = Math.max(2, Math.min(r.width - tw - 2, cx - tw / 2));
     g.fillStyle = "#1d1626";
     g.beginPath();
     g.roundRect(tx - 2, y - 2, tw + 4, 22, 8);
@@ -662,10 +729,18 @@ function drawOverview() {
     g.fillText(label, tx + 6, y + 10);
   };
   if (trim) {
-    tag(trim.start, 6, "#f7c531", "#1d1626");
-    tag(trim.end, 6, "#f7c531", "#1d1626");
+    tag(fmtTime(trim.start), x(trim.start), 6, "#f7c531", "#1d1626");
+    tag(fmtTime(trim.end), x(trim.end), 6, "#f7c531", "#1d1626");
+    if (trim.fade > 0 && x(trim.end + trim.fade) - x(trim.end) > 20) tag("fade", x(trim.end) + 30, 30, "#fff3d6", "#8a5a00");
   }
-  if (preview.playing || pt > 0.01) tag(pt, r.height - 26, "#fff", "#1d1626");
+  if (preview.playing || pt > 0.01) tag(fmtTime(pt), x(pt), H - 26, "#fff", "#1d1626");
+  // where the view is in the whole track, when zoomed
+  if (vb - va < d - 0.01) {
+    g.fillStyle = "#1d162633";
+    g.fillRect(0, H - 4, r.width, 4);
+    g.fillStyle = "#1d1626";
+    g.fillRect((va / d) * r.width, H - 4, Math.max(6, ((vb - va) / d) * r.width), 4);
+  }
 }
 
 // ---------- generation and playback
@@ -830,40 +905,65 @@ ui.maxlen.addEventListener("change", () => {
 });
 // waveform: drag an edge of the cut, or click to listen from there
 let dragging: "start" | "end" | null = null;
-const timeAt = (e: PointerEvent) => {
+const timeAtX = (clientX: number) => {
   const r = ui.overview.getBoundingClientRect();
-  return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (analysis?.duration ?? 0);
+  return wv.a + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * (wv.b - wv.a);
+};
+const pxOf = (t: number) => {
+  const r = ui.overview.getBoundingClientRect();
+  return ((t - wv.a) / (wv.b - wv.a)) * r.width + r.left;
 };
 ui.overview.addEventListener("pointerdown", (e) => {
   if (!analysis || !trim) return;
-  const r = ui.overview.getBoundingClientRect();
-  const px = (t: number) => (t / analysis!.duration) * r.width + r.left;
-  const ds = Math.abs(e.clientX - px(trim.start)), de = Math.abs(e.clientX - px(trim.end));
+  const ds = Math.abs(e.clientX - pxOf(trim.start)), de = Math.abs(e.clientX - pxOf(trim.end));
   if (Math.min(ds, de) <= 12) {
     dragging = ds <= de ? "start" : "end";
     ui.overview.setPointerCapture(e.pointerId);
   } else {
-    preview.seek(timeAt(e));
-    if (!preview.playing) preview.play(timeAt(e));
+    preview.seek(timeAtX(e.clientX));
+    if (!preview.playing) preview.play(timeAtX(e.clientX));
   }
 });
 ui.overview.addEventListener("pointermove", (e) => {
   if (!trim || !analysis) return;
   if (dragging) {
-    const t = timeAt(e);
+    const t = timeAtX(e.clientX);
     if (dragging === "start") onTrimInput(Math.min(t, trim.end), trim.end);
     else onTrimInput(trim.start, Math.max(t, trim.start));
     return;
   }
-  const r = ui.overview.getBoundingClientRect();
-  const px = (t: number) => (t / analysis!.duration) * r.width + r.left;
-  const near = Math.min(Math.abs(e.clientX - px(trim.start)), Math.abs(e.clientX - px(trim.end))) <= 12;
+  const near = Math.min(Math.abs(e.clientX - pxOf(trim.start)), Math.abs(e.clientX - pxOf(trim.end))) <= 12;
   ui.overview.style.cursor = near ? "ew-resize" : "pointer";
 });
 ui.overview.addEventListener("pointerup", () => {
   if (dragging === "start" && trim) preview.seek(trim.start);
   dragging = null;
 });
+ui.overview.addEventListener(
+  "wheel",
+  (e) => {
+    if (!analysis) return;
+    e.preventDefault();
+    const d = analysis.duration, span = wv.b - wv.a;
+    const sideways = e.shiftKey ? e.deltaY : e.deltaX;
+    if (Math.abs(sideways) > Math.abs(e.shiftKey ? 0 : e.deltaY)) {
+      // pan
+      const dt = (sideways / ui.overview.getBoundingClientRect().width) * span;
+      const a = Math.max(0, Math.min(d - span, wv.a + dt));
+      wv = { a, b: a + span };
+    } else {
+      // zoom about the pointer
+      const t = timeAtX(e.clientX);
+      const ns = Math.max(4, Math.min(d, span * Math.exp(e.deltaY * 0.0015)));
+      const f = (t - wv.a) / span;
+      let a = t - f * ns;
+      a = Math.max(0, Math.min(d - ns, a));
+      wv = { a, b: a + ns };
+    }
+    drawOverview();
+  },
+  { passive: false },
+);
 ui.cutPlay.addEventListener("click", () => {
   if (preview.playing) preview.pause();
   else preview.play(trim && (preview.from < trim.start || preview.from >= trim.end) ? trim.start : preview.from);
