@@ -1023,3 +1023,32 @@ canvas.overview {
   border: 4px solid var(--ink);
   border-radius: 14px;
 }
+
+/* light from the top left, shade to the bottom right, both tinted with the button's own colour */
+.pill {
+  --hl: #ffd2bd;
+  --sh: #b81f14;
+  --bev: inset 3px 3px 0 var(--hl), inset -4px -4px 0 var(--sh);
+  box-shadow: var(--bev), 0 4px 0 var(--ink);
+}
+.pill:active:not(:disabled) {
+  box-shadow: var(--bev), 0 1px 0 var(--ink);
+}
+.pill.big {
+  --bev: inset 4px 4px 0 var(--hl), inset -5px -5px 0 var(--sh);
+  box-shadow: var(--bev), 0 6px 0 var(--ink);
+}
+.pill.big:active:not(:disabled) {
+  box-shadow: var(--bev), 0 2px 0 var(--ink);
+}
+.pill.red { --hl: #ffc4a8; --sh: #b81f14; }
+.pill.yellow { --hl: #fff6c4; --sh: #d98a00; }
+.pill.blue { --hl: #c8f1ff; --sh: #1a6fa8; }
+.pill.white { --hl: #ffffff; --sh: #c7b9dd; }
+.round-play {
+  background: radial-gradient(circle at 40% 35%, #ff8a63, #f2382a 70%);
+  box-shadow: inset 3px 3px 0 #ffc4a8, inset -4px -4px 0 #b81f14, 0 5px 0 var(--ink);
+}
+.round-play:active:not(:disabled) {
+  box-shadow: inset 3px 3px 0 #ffc4a8, inset -4px -4px 0 #b81f14, 0 2px 0 var(--ink);
+}
