@@ -617,6 +617,9 @@ function shiftLabel(): string {
 
 /** the waveform's visible span (wheel zooms, shift+wheel or a sideways scroll pans) */
 let wv = { a: 0, b: 1 };
+/** height of the scroll strip at the bottom of a zoomed waveform */
+const SCROLL_H = 8;
+
 /** RMS level of the track, 100 per second, for the waveform at any zoom */
 let env: { of: AudioBuffer; v: Float32Array; max: number } | null = null;
 const ENV_RATE = 100;
@@ -748,9 +751,11 @@ function drawOverview() {
   // where the view is in the whole track, when zoomed
   if (vb - va < d - 0.01) {
     g.fillStyle = "#1d162633";
-    g.fillRect(0, H - 4, r.width, 4);
+    g.fillRect(0, H - SCROLL_H, r.width, SCROLL_H);
     g.fillStyle = "#1d1626";
-    g.fillRect((va / d) * r.width, H - 4, Math.max(6, ((vb - va) / d) * r.width), 4);
+    g.beginPath();
+    g.roundRect((va / d) * r.width, H - SCROLL_H, Math.max(12, ((vb - va) / d) * r.width), SCROLL_H, SCROLL_H / 2);
+    g.fill();
   }
 }
 
@@ -933,8 +938,22 @@ ui.maxlen.addEventListener("change", () => {
     void analyze();
   }
 });
-// waveform: drag an edge of the cut, or click to listen from there
-let dragging: "start" | "end" | null = null;
+// waveform: drag an edge of the cut, or click to listen from there; the strip at the bottom scrolls a zoomed view
+let dragging: "start" | "end" | "scroll" | null = null;
+let scrollFrom = { x: 0, a: 0 };
+const zoomed = () => !!analysis && wv.b - wv.a < analysis.duration - 0.01;
+const onScrollStrip = (e: PointerEvent) => {
+  const r = ui.overview.getBoundingClientRect();
+  return zoomed() && e.clientY >= r.bottom - SCROLL_H - 8;
+};
+/** move the view so it starts at a, kept inside the track */
+const scrollTo = (a: number) => {
+  if (!analysis) return;
+  const span = wv.b - wv.a;
+  a = Math.max(0, Math.min(analysis.duration - span, a));
+  wv = { a, b: a + span };
+  drawOverview();
+};
 const timeAtX = (clientX: number) => {
   const r = ui.overview.getBoundingClientRect();
   return wv.a + Math.max(0, Math.min(1, (clientX - r.left) / r.width)) * (wv.b - wv.a);
@@ -945,6 +964,16 @@ const pxOf = (t: number) => {
 };
 ui.overview.addEventListener("pointerdown", (e) => {
   if (!analysis || !trim) return;
+  if (onScrollStrip(e)) {
+    const r = ui.overview.getBoundingClientRect(), d = analysis.duration;
+    const t = ((e.clientX - r.left) / r.width) * d;
+    // a click off the thumb brings that place to the middle of the view, then the drag carries on from there
+    if (t < wv.a || t > wv.b) scrollTo(t - (wv.b - wv.a) / 2);
+    dragging = "scroll";
+    scrollFrom = { x: e.clientX, a: wv.a };
+    ui.overview.setPointerCapture(e.pointerId);
+    return;
+  }
   const ds = Math.abs(e.clientX - pxOf(trim.start)), de = Math.abs(e.clientX - pxOf(trim.end));
   if (Math.min(ds, de) <= 12) {
     dragging = ds <= de ? "start" : "end";
@@ -956,6 +985,11 @@ ui.overview.addEventListener("pointerdown", (e) => {
 });
 ui.overview.addEventListener("pointermove", (e) => {
   if (!trim || !analysis) return;
+  if (dragging === "scroll") {
+    const r = ui.overview.getBoundingClientRect();
+    scrollTo(scrollFrom.a + ((e.clientX - scrollFrom.x) / r.width) * analysis.duration);
+    return;
+  }
   if (dragging) {
     const t = timeAtX(e.clientX);
     if (dragging === "start") onTrimInput(Math.min(t, trim.end), trim.end);
@@ -963,7 +997,7 @@ ui.overview.addEventListener("pointermove", (e) => {
     return;
   }
   const near = Math.min(Math.abs(e.clientX - pxOf(trim.start)), Math.abs(e.clientX - pxOf(trim.end))) <= 12;
-  ui.overview.style.cursor = near ? "ew-resize" : "pointer";
+  ui.overview.style.cursor = onScrollStrip(e) ? "grab" : near ? "ew-resize" : "pointer";
 });
 ui.overview.addEventListener("pointerup", () => {
   if (dragging === "start" && trim) preview.seek(trim.start);
