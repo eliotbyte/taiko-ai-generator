@@ -364,7 +364,6 @@ canvas.overview {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  min-width: 64px;
   justify-content: center;
   line-height: 1;
   font-size: 22px;
