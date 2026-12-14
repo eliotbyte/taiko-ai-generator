@@ -80,8 +80,8 @@
   background-size: 150px 75px;
   background-position: center bottom;
   opacity: 0.95;
-  -webkit-mask-image: radial-gradient(80% 95% at 50% 10%, transparent 62%, #0009 82%, #000 100%);
-  mask-image: radial-gradient(80% 95% at 50% 10%, transparent 62%, #0009 82%, #000 100%);
+  -webkit-mask-image: radial-gradient(58% 108% at 50% 0%, transparent 84%, #0009 93%, #000 100%);
+  mask-image: radial-gradient(58% 108% at 50% 0%, transparent 84%, #0009 93%, #000 100%);
 }
 /* dashed border fading into pink on the right */
 .drop::after {
