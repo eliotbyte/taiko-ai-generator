@@ -1,6 +1,18 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script>
+      // GitHub Pages sends no cross-origin isolation headers: a service worker adds them, so the model can use several
+      // threads. The first visit reloads once under it; a second try is not made if isolation still fails.
+      if (!self.crossOriginIsolated && "serviceWorker" in navigator && isSecureContext && !sessionStorage.getItem("coi-tried")) {
+        navigator.serviceWorker.register("./coi-sw.js").then(() => {
+          if (!navigator.serviceWorker.controller) {
+            sessionStorage.setItem("coi-tried", "1");
+            location.reload();
+          }
+        });
+      }
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Taiko — chart generator</title>

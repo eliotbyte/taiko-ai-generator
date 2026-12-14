@@ -30,5 +30,5 @@ reports/
 project/steps/
 project/AGENT_RULES.md
 
-# exported browser model (weights)
-player/public/model/
+# exported browser model: published for the generator page, except the int8 encoder it does not load
+player/public/model/encoder.int8.onnx

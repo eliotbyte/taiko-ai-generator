@@ -1,0 +1,45 @@
+# Builds the player (generate.html and the chart viewer) and publishes it on GitHub Pages.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["player/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: player/package-lock.json
+      - run: npm ci
+        working-directory: player
+      - run: npm run build
+        working-directory: player
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: player/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}generate.html
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
