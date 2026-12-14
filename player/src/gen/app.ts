@@ -6,6 +6,7 @@ import { cutAudio, type Trim } from "./trim.ts";
 import type { MetaInfo, WorkerIn, WorkerOut } from "./worker.ts";
 import { courseIconHtml, loadCustomIcons } from "./icons.ts";
 import { zip } from "./zip.ts";
+import { encodeOgg } from "./ogg.ts";
 import "@fontsource/baloo-2/600.css";
 import "@fontsource/baloo-2/700.css";
 import "@fontsource/baloo-2/800.css";
@@ -450,9 +451,7 @@ worker.onmessage = (ev: MessageEvent<WorkerOut>) => {
       setLevel(next, pinned[next]);
     }
   } else if (m.type === "export") {
-    // one archive: a folder named after the song with the chart and its audio
-    const b = baseName();
-    if (wavBlob) void zip([{ name: `${b}/${b}.tja`, data: m.tja }, { name: `${b}/${b}.wav`, data: wavBlob }]).then((z) => download(`${b}.zip`, z));
+    void saveZip(m.tja);
   } else if (m.type === "error") {
     busy = false;
     progress(null);
@@ -643,7 +642,8 @@ function drawOverview() {
 }
 
 // ---------- generation and playback
-function wav(b: AudioBuffer, t: Trim): Blob {
+/** the cut as float channels, loudness-matched */
+function cutPcm(b: AudioBuffer, t: Trim): Float32Array[] {
   const chans = Array.from({ length: Math.min(2, b.numberOfChannels) }, (_, c) => cutAudio(b.getChannelData(c), b.sampleRate, t));
   const n = chans[0].length, nc = chans.length;
   // loudness: bring the cut to the same RMS (about -13 dBFS) without clipping, so every exported
@@ -656,6 +656,12 @@ function wav(b: AudioBuffer, t: Trim): Blob {
   const rms = Math.sqrt(sq / Math.max(1, n * nc));
   const gain = rms > 1e-4 ? Math.min(0.22 / rms, 0.98 / peak) : 1;
   for (const ch of chans) for (let i = 0; i < n; i++) ch[i] *= gain;
+  return chans;
+}
+
+function wav(b: AudioBuffer, t: Trim): Blob {
+  const chans = cutPcm(b, t);
+  const n = chans[0].length, nc = chans.length;
   const buf = new ArrayBuffer(44 + n * nc * 2);
   const v = new DataView(buf);
   const str = (o: number, s: string) => [...s].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
@@ -736,6 +742,21 @@ function baseName(): string {
   const { title, artist } = meta();
   const s = (artist ? `${artist} - ${title}` : title).replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").trim();
   return s || "chart";
+}
+
+/** one archive with the chart and its audio as Ogg Vorbis, side by side */
+async function saveZip(chart: string) {
+  if (!audio || !trim) return;
+  const b = baseName();
+  ui.dlZip.disabled = true;
+  const label = ui.dlZip.textContent;
+  try {
+    const ogg = await encodeOgg(cutPcm(audio, trim), audio.sampleRate, (f) => (ui.dlZip.textContent = `Packing … ${Math.round(f * 100)}%`));
+    download(`${b}.zip`, await zip([{ name: `${b}.tja`, data: chart }, { name: `${b}.ogg`, data: ogg }]));
+  } finally {
+    ui.dlZip.textContent = label;
+    ui.dlZip.disabled = false;
+  }
 }
 
 function download(name: string, blob: Blob) {
@@ -854,7 +875,7 @@ player.setMusicVolume(0.6);
 sfx.setVolume(0.9);
 ui.dlZip.addEventListener("click", () => {
   const { title, artist } = meta();
-  send({ type: "export", head: { title, subtitle: artist || undefined, genre: ui.genre.value || metaInfo?.genre, wave: `${baseName()}.wav` } });
+  send({ type: "export", head: { title, subtitle: artist || undefined, genre: ui.genre.value || metaInfo?.genre, wave: `${baseName()}.ogg` } });
 });
 
 window.addEventListener("keydown", (ev) => {

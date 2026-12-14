@@ -15,8 +15,9 @@ Keys: Space — play/pause, ← → — seek 5 s, 1–4 — difficulty.
 Drop any track: everything runs in the browser (a Web Worker with onnxruntime-web, WebGPU or WASM). Out of the box it
 cuts the track, picks the genre, the star level of every difficulty and whether there is an Ura, and generates all
 difficulties; the title, artist, genre, star levels, Ura, the cut and the tempo can then be changed by hand. The
-download is one `.zip` with a song folder: a `.tja` with every difficulty (gogo time, demo start, score values) and
-the cut audio as WAV, loudness-matched (`zip.ts`, stored entries).
+download is one `.zip` with a `.tja` with every difficulty (gogo time, demo start, score values) and the cut audio as
+Ogg Vorbis, loudness-matched (`zip.ts`, stored entries; `ogg.ts`, the reference encoder built to WASM by
+`wasm-media-encoders`, MIT, loaded on the first download).
 
 The page is a sequence of screens (any of them can start over with a new track): the track → the part to play
 and its tempo (drag the edges of the cut on the waveform, click it to listen; BPM, half/double, grid shift) → the chart
