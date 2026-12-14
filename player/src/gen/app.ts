@@ -286,14 +286,15 @@ function renderCourses() {
       lab.className = "wura";
       const cb = document.createElement("input");
       cb.type = "checkbox";
-      cb.checked = !off;
+      const want = uraWant ?? !off;
+      cb.checked = want;
       cb.disabled = ad !== 0;
       cb.addEventListener("click", (e) => e.stopPropagation());
-      cb.addEventListener("change", () => setUra(cb.checked));
+      cb.addEventListener("change", () => toggleUra(cb.checked));
       const box = document.createElement("span");
       box.className = "wcheck";
       box.innerHTML = CHECK;
-      lab.append(cb, box, off ? (uraChoice === null ? "add Ura (auto: none)" : "add Ura") : uraChoice === null ? "Ura on (auto)" : "Ura on");
+      lab.append(cb, box, !want ? (uraChoice === null ? "add Ura (auto: none)" : "add Ura") : uraChoice === null ? "Ura on (auto)" : "Ura on");
       lab.title = metaInfo ? `the model gives this song an Ura with p = ${metaInfo.ura.toFixed(2)}` : "";
       lab.addEventListener("click", (e) => e.stopPropagation());
       info.append(lab);
@@ -347,6 +348,23 @@ function setLevel(c: string, lv: number) {
   renderCourses();
   progress("decode", 0);
   send({ type: "regen", course: c, level: lv, levels: Object.fromEntries([...state].map(([k, v]) => [k, v.level])) });
+}
+
+/** the Ura box is shown as clicked at once; adding or dropping Ura waits like the stars do */
+let uraWant: boolean | null = null;
+let uraTimer = 0;
+
+function toggleUra(on: boolean) {
+  uraWant = on;
+  renderCourses();
+  clearTimeout(uraTimer);
+  uraTimer = window.setTimeout(() => {
+    const want = uraWant;
+    uraWant = null;
+    const isOn = state.get("Edit")?.status !== "off" && state.has("Edit");
+    if (want !== null && want !== isOn) setUra(want);
+    else renderCourses();
+  }, LEVEL_WAIT);
 }
 
 function setUra(on: boolean) {
@@ -501,6 +519,8 @@ function resetDrop() {
 /** back to the first step; the model stays loaded */
 function restart() {
   for (const t of levelTimers.values()) clearTimeout(t);
+  clearTimeout(uraTimer);
+  uraWant = null;
   levelTimers.clear();
   player.pause();
   setPlaying(false);
