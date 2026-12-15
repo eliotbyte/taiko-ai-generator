@@ -15,7 +15,35 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Taiko — chart generator</title>
+    <title>Taiko Chart Generator — AI Taiko no Tatsujin chart maker (TJA) from any song</title>
+    <meta name="description" content="Free AI Taiko chart generator: turn any song into a Taiko no Tatsujin style chart for every difficulty, Easy to Oni and Ura, and download the .tja with its audio for OpenTaiko or TJAPlayer. Runs in your browser." />
+    <link rel="canonical" href="https://eliotbyte.github.io/taiko-ai-generator/" />
+    <meta name="theme-color" content="#14132c" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Taiko Chart Generator" />
+    <meta property="og:url" content="https://eliotbyte.github.io/taiko-ai-generator/" />
+    <meta property="og:title" content="Taiko Chart Generator — any song to a Taiko no Tatsujin chart" />
+    <meta property="og:description" content="Drop a song, get a playable Taiko chart for every difficulty and a .tja with the audio. Free, in your browser." />
+    <meta property="og:image" content="https://eliotbyte.github.io/taiko-ai-generator/og.webp" />
+    <meta property="og:image:alt" content="Taiko Chart Generator: a song in, a Taiko chart out" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Taiko Chart Generator",
+        "alternateName": ["Taiko AI chart generator", "TJA chart generator", "Taiko no Tatsujin chart maker"],
+        "url": "https://eliotbyte.github.io/taiko-ai-generator/",
+        "description": "Turns any song into a Taiko no Tatsujin style chart for every difficulty (Easy, Normal, Hard, Oni, Ura) and downloads it as a .tja file with the audio. Runs in the browser; the song is not uploaded.",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "WebGPU or WebAssembly",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "image": "https://eliotbyte.github.io/taiko-ai-generator/og.webp",
+        "sameAs": "https://github.com/eliotbyte/taiko-ai-generator"
+      }
+    </script>
     <link rel="icon" href="/brand/favicon.ico" sizes="any" />
     <link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png" />
     <link rel="apple-touch-icon" href="/brand/icon-180.png" />
@@ -27,7 +55,7 @@
     <img class="mascot" src="/brand/mascot.webp" alt="" aria-hidden="true" onerror="this.remove()" />
     <div id="app" class="game">
       <header class="bar">
-        <h1 class="screen-title" id="screen-title">Loading</h1>
+        <h2 class="screen-title" id="screen-title">Loading</h2>
         <button class="pill yellow" id="restart" type="button" hidden>New track</button>
       </header>
 
@@ -146,6 +174,52 @@
         </nav>
       </section>
     </div>
+
+    <!-- what the page is, as text: for people who scroll down and for search engines -->
+    <main class="about">
+      <h1>Taiko Chart Generator</h1>
+      <p class="about-lead">
+        Make a <b>Taiko no Tatsujin</b> style chart from any song. Drop an MP3, WAV, FLAC, OGG or M4A file and the AI
+        writes a playable Taiko chart for every difficulty: <b>Easy, Normal, Hard, Oni</b> and <b>Ura</b>. You get a
+        <b>.tja</b> file with the song's audio, ready for OpenTaiko, TJAPlayer3 and other TJA simulators.
+      </p>
+      <p>Free, no sign-up. Everything runs in your browser: the song is never uploaded anywhere.</p>
+
+      <h2>How to make a Taiko chart from a song</h2>
+      <ol>
+        <li>Drop the song on the page above.</li>
+        <li>Pick the part to play and check the tempo (BPM): both are found automatically and can be changed.</li>
+        <li>Press <b>Generate</b>. Listen to the chart with the don and ka hit sounds, change the star level of any difficulty.</li>
+        <li>Set the title, artist and genre and download a .zip with the .tja chart and the .ogg audio.</li>
+      </ol>
+
+      <h2>Questions</h2>
+      <h3>What is in the chart?</h3>
+      <p>
+        Don and ka notes, big notes, drumrolls and balloons for every difficulty, gogo time, star levels, the demo start
+        and BPM changes where the song's tempo changes, all in one .tja file.
+      </p>
+      <h3>Where can I play it?</h3>
+      <p>
+        In any Taiko simulator that reads TJA charts, such as OpenTaiko or TJAPlayer3: unzip the download into its song
+        folder.
+      </p>
+      <h3>How long does it take?</h3>
+      <p>
+        A few seconds per difficulty on a browser with WebGPU (recent Chrome or Edge), up to a minute without it. The
+        model is downloaded once, on the first visit.
+      </p>
+      <h3>Is it official?</h3>
+      <p>
+        No. This is a free fan-made tool and is not affiliated with Bandai Namco. Taiko no Tatsujin® is a registered
+        trademark of Bandai Namco Entertainment Inc.
+      </p>
+
+      <p lang="ja" class="about-ja">
+        好きな曲から「太鼓の達人」風の譜面（TJA）を AI が自動で作成する無料ツール。かんたん・ふつう・むずかしい・おに・裏譜面に対応。ブラウザだけで動作し、曲はアップロードされません。
+      </p>
+      <p class="about-src">Source code and how it works: <a href="https://github.com/eliotbyte/taiko-ai-generator">github.com/eliotbyte/taiko-ai-generator</a></p>
+    </main>
     <script type="module" src="/src/gen/app.ts"></script>
   </body>
 </html>
