@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Taiko — original vs model</title>
+    <link rel="icon" href="/brand/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/icon-32.png" />
+    <link rel="apple-touch-icon" href="/brand/icon-180.png" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <header class="top">
+        <div class="brand"><span class="dot don"></span><span class="dot ka"></span>Taiko</div>
+        <select id="track-select" class="track" aria-label="Song"></select>
+        <div class="seg" id="course-seg" role="group" aria-label="Difficulty">
+          <button data-course="Easy">Easy</button>
+          <button data-course="Normal">Normal</button>
+          <button data-course="Hard">Hard</button>
+          <button data-course="Oni" class="on">Oni</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="lane-wrap">
+          <div class="lane-head">
+            <span class="lane-name gt">Original</span>
+            <span class="lane-stats" id="stats-gt"></span>
+          </div>
+          <canvas id="canvas-gt"></canvas>
+        </section>
+        <section class="lane-wrap">
+          <div class="lane-head">
+            <span class="lane-name pred">Model</span>
+            <span class="lane-stats" id="stats-pred"></span>
+          </div>
+          <canvas id="canvas-pred"></canvas>
+        </section>
+      </main>
+
+      <footer class="transport">
+        <button id="btn-play" class="play" type="button" aria-label="Play">▶</button>
+        <span id="time-display" class="time">0:00</span>
+        <input id="seek" class="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Position" />
+        <span id="dur-display" class="time">0:00</span>
+        <div class="seg small" id="sfx-seg" role="group" aria-label="Hit sounds">
+          <span class="seg-label">Hits</span>
+          <button data-sfx="off">off</button>
+          <button data-sfx="gt">original</button>
+          <button data-sfx="pred" class="on">model</button>
+          <button data-sfx="both">both</button>
+        </div>
+        <label class="vol">Music <input id="vol-music" type="range" min="0" max="1" step="0.01" value="0.55" /></label>
+        <label class="vol">Hits <input id="vol-sfx" type="range" min="0" max="1.5" step="0.01" value="1" /></label>
+      </footer>
+      <div class="hint">Space — play/pause · ← → — seek 5 s · 1–4 — difficulty</div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

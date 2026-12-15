@@ -23,6 +23,7 @@ export default defineConfig({
   worker: { format: "es" },
   build: {
     target: "es2022",
-    rollupOptions: { input: { index: path.resolve(here, "index.html"), generate: path.resolve(here, "generate.html") } },
+    // only the generator is published; compare.html (original vs model) is for `npm run dev`
+    rollupOptions: { input: { index: path.resolve(here, "index.html") } },
   },
 });

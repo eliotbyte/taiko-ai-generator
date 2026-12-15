@@ -1,6 +1,6 @@
 # Taiko Chart Generator: details
 
-[← Back](../README.md) · [Open the generator](https://eliotbyte.github.io/taiko-ai-generator/generate.html)
+[← Back](../README.md) · [Open the generator](https://eliotbyte.github.io/taiko-ai-generator/)
 
 ## What you get
 
@@ -32,12 +32,12 @@ docker compose run --rm train-gpu python workspace/slotnet/generate.py --ckpt wo
 ```
 
 The generator page: export the models once (the exported browser models are already in `player/public/model`), then
-open `generate.html`:
+open `player/index.html`:
 
 ```bash
 python workspace/slotnet/export_onnx.py --ckpt workspace/train/outputs/slotnet/cascade-v1/best.pt \
   --meta workspace/train/outputs/meta/meta-v1/best.pt --out player/public/model
-cd player && npm install && npm run dev   # http://localhost:5173/generate.html
+cd player && npm install && npm run dev   # http://localhost:5173/
 ```
 
 Compare generated charts with the originals: `http://localhost:5173` (same dev server).

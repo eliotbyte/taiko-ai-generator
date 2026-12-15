@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://eliotbyte.github.io/taiko-ai-generator/generate.html">
+  <a href="https://eliotbyte.github.io/taiko-ai-generator/">
     <img src="docs/generate-button.png" alt="Generate a chart" width="470" />
   </a>
 </p>
